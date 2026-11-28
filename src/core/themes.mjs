@@ -48,4 +48,5 @@ export function readableOn(hex, p) {
 }
 
 /** A tier colour as text in the theme that is on now (name from <html data-theme>). */
-export const tierInk = (hex, themeName) => (hex ? readableOn(hex, THEMES[themeName] ?? THEMES.dark) : 'inherit');
+// v1.51.2 (security audit): only a real #rrggbb colour; anything else (a crew member's made-up tier) falls back to plain text
+export const tierInk = (hex, themeName) => (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) ? readableOn(hex, THEMES[themeName] ?? THEMES.dark) : 'inherit');

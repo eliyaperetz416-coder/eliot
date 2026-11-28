@@ -67,7 +67,7 @@ function applyDocument() {
 
 function route() {
   const [id, param] = (location.hash.replace(/^#\//, '') || 'workout').split('?')[0].split('/');
-  return screens[id] ? { id, param } : { id: 'workout' };
+  return Object.hasOwn(screens, id) ? { id, param } : { id: 'workout' }; // own screens only: '#/constructor' must not count (v1.51.2)
 }
 
 function render() {

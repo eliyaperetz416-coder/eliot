@@ -1,2 +1,8 @@
-# Claude Code skills live in the repo, not on the site
+# Only the app goes to the site (security audit 28.11): tooling, docs, tests and server code stay in the repo.
 .claude
+docs
+scripts
+tests
+supabase
+video-knowledge
+logo-preview.html

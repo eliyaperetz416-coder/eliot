@@ -25,6 +25,8 @@ export function buildBackup({ data, appVersion, now }) {
   return { format: BACKUP_FORMAT, schemaVersion: BACKUP_VERSION, appVersion, exportedAt: now, checksum: checksum(JSON.stringify(d)), data: d };
 }
 
+const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** True when `d` has the shape of our data (a backup's data, or the snapshot that comes down from the account). */
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
@@ -35,6 +37,9 @@ export function validData(d) {
   for (const w of d.workouts ?? []) if (!w || typeof w.id !== 'string' || !Number.isFinite(w.startedMs)) return false;
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
   for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string') return false;
+  // v1.51.2 (security audit): a crew seat must look like ours, and ids must not be names every object already has
+  if (d.crew != null && (typeof d.crew !== 'object' || Array.isArray(d.crew) || typeof d.crew.token !== 'string' || d.crew.token.length < 32 || d.crew.token.length > 256)) return false;
+  for (const x of d.custom ?? []) if (RESERVED_IDS.has(x.id)) return false;
   return true;
 }
 

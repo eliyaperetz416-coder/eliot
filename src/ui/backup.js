@@ -6,7 +6,17 @@ import { APP_VERSION } from '../version.js';
 import { buildBackup, mergeData, validateBackup } from '../core/backup.mjs';
 
 const blobToDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
-const dataUrlToBlob = (url) => fetch(url).then((r) => r.blob());
+/** A stored photo comes back as a data: URL. Decoded here (fetch(data:) is blocked by the CSP); anything else is ignored (v1.51.2). */
+function dataUrlToBlob(url) {
+  const m = /^data:([\w.+-]+\/[\w.+-]+)?(;base64)?,(.*)$/s.exec(typeof url === 'string' ? url : '');
+  if (!m) return null;
+  try {
+    const raw = m[2] ? atob(m[3]) : decodeURIComponent(m[3]);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i) & 255;
+    return new Blob([bytes], { type: m[1] || 'application/octet-stream' });
+  } catch { return null; }
+}
 /** Settings that belong to the person (they travel with the account); device-only ones (export dates) stay on the phone. */
 const SYNCED_SETTINGS = ['lang', 'theme', 'reducedMotion', 'dumbbellTotal', 'sharePlan', 'weeklyGoal', 'autoRoutineWeight', 'restSound', 'restVibrate', 'restPush', 'morningReminder', 'morningTime'];
 const pickSettings = (src) => Object.fromEntries(SYNCED_SETTINGS.filter((k) => src?.[k] !== undefined).map((k) => [k, src[k]]));
@@ -56,7 +66,7 @@ export async function applyImport(backup, mode) {
   const incoming = backup.data;
   const data = mode === 'merge' ? mergeData(await collectData(), incoming) : incoming;
   const blobs = {};
-  for (const [id, url] of Object.entries(data.blobs ?? {})) blobs[id] = await dataUrlToBlob(url);
+  for (const [id, url] of Object.entries(data.blobs ?? {})) { const b = dataUrlToBlob(url); if (b) blobs[id] = b; }
   const ops = [];
   if (mode === 'replace') for (const s of Object.keys(STORES)) if (s !== 'kv') ops.push(['clear', s]);
   if (data.profile) ops.push(['put', 'profile', data.profile, 'me']);
