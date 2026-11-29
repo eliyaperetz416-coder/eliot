@@ -1,18 +1,19 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { identityPicker } from './identity.js';
 import { flameClass } from './celebrations.js';
 import { t, getLanguage } from '../core/i18n.mjs';
-import { button, list, listRow, numberField, openSheet, segmented, showToast } from './components.js';
+import { button, list, listRow, numberField, openSheet, showToast } from './components.js';
 import { store, saveProfile, bodyweightKg, todayKey } from './store.js';
 import { data } from './data.js';
-import { validateProfile } from '../core/profile.mjs';
+import { validateProfile, identityOf } from '../core/profile.mjs';
 import { formatDate, formatKg, formatNum } from './format.js';
 import { levelFromXp } from '../core/game.mjs';
 import { view } from '../core/streak.mjs';
 
 function editSheet(rerender) {
   const p = store.profile;
-  const form = { name: p.name, sex: p.sex, age: p.age ?? '', weight: String(bodyweightKg() ?? '') };
+  const form = { name: p.name, sex: identityOf(p), age: p.age ?? '', weight: String(bodyweightKg() ?? '') }; // form.sex = identity (v1.53)
   const body = h('div', { class: 'stack' });
   let attempted = false;
   const log = [...store.bwLog].sort((a, b) => b.ms - a.ms);
@@ -29,14 +30,14 @@ function editSheet(rerender) {
     weight.querySelector('input').addEventListener('input', (e) => { form.weight = e.target.value; sync(); });
     body.replaceChildren(
       h('div', { class: 'field' }, h('label', { text: t('ob.name') }), h('div', { class: 'field-box' }, name), err('name', 'ob.err.name')),
-      h('div', { class: 'field' }, h('label', { text: t('ob.curve') }), segmented({ label: t('ob.curve'), value: form.sex, onChange: (x) => { form.sex = x; draw(); }, options: [{ value: 'm', label: t('ob.curve.m') }, { value: 'f', label: t('ob.curve.f') }] }), h('p', { class: 'row-sub', text: t('profile.curve.note') })),
+      h('div', { class: 'field' }, h('label', { text: t('ob.identity') }), identityPicker(form.sex, (x) => { form.sex = x; draw(); }), h('p', { class: 'row-sub', text: t('ob.identity.hint') }), h('p', { class: 'row-sub', text: t('profile.curve.note') })),
       h('div', { class: 'field' }, weight, err('weight', 'ob.err.weight')),
       h('div', { class: 'field' }, age, h('p', { class: 'row-sub', text: t('ob.age.hint') }), err('age', 'ob.err.age')),
       button({ label: t('common.save'), block: true, onClick: async () => {
         attempted = true;
         const r = validateProfile(form);
         if (!r.ok) { sync(); return; }
-        await saveProfile({ ...p, name: r.value.name, sex: r.value.sex, age: r.value.age }, r.value.weight);
+        await saveProfile({ ...p, name: r.value.name, sex: r.value.sex, identity: r.value.identity, age: r.value.age }, r.value.weight);
         sh.close(); showToast({ message: t('profile.saved') }); rerender();
       } }),
       log.length > 1 ? h('div', { class: 'section-label', text: t('profile.bw.history') }) : null,

@@ -2,6 +2,7 @@
 // consent, moving this phone's data to the account, the profile questions, weekly goal, install, notifications, how ranks work.
 // The order lives in core/onboarding-flow.mjs; the progress (skips, answers) is kept in kv 'onboarding' so a reload resumes it.
 import { h } from './dom.js';
+import { identityPicker } from './identity.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { button, numberField, segmented } from './components.js';
@@ -75,7 +76,7 @@ export function onboarding({ onLanguage, onDone, installPrompt = () => null, sig
     await dbPut('kv', true, 'onboarded').catch(() => {});
     if (store.profile) { onDone(null); return; }
     const r = validateProfile(st.form);
-    onDone({ profile: makeProfile({ name: r.value.name, sex: r.value.sex, age: r.value.age, lang: getLanguage() }), weight: r.value.weight });
+    onDone({ profile: makeProfile({ name: r.value.name, sex: r.value.sex, identity: r.value.identity, age: r.value.age, lang: getLanguage() }), weight: r.value.weight });
   }
 
   const langSwitch = () => {
@@ -143,19 +144,19 @@ export function onboarding({ onLanguage, onDone, installPrompt = () => null, sig
       const values = () => ({ name: name.value, sex: form.sex, weight: weight.querySelector('input').value, age: age.querySelector('input').value });
       let tried = false;
       const sync = () => { if (!tried) return; const r = validateProfile(values()); for (const [k, el] of Object.entries(errs)) el.hidden = !r.errors[k]; return r; };
-      const curve = segmented({ label: t('ob.curve'), value: form.sex, onChange: (x) => { form.sex = x; sync(); }, options: [{ value: 'm', label: t('ob.curve.m') }, { value: 'f', label: t('ob.curve.f') }] });
+      const curve = identityPicker(form.sex, (x) => { form.sex = x; sync(); }); // form.sex holds the identity: 'm' | 'f' | 'x' (v1.53)
       for (const el of [name, weight.querySelector('input'), age.querySelector('input')]) el.addEventListener('input', sync);
       return step(t('ob.you.title'),
         h('div', { class: 'stack' },
           h('div', { class: 'field' }, h('label', { for: 'ob-name', text: t('ob.name') }), h('div', { class: 'field-box' }, name), err('name', 'ob.err.name')),
-          h('div', { class: 'field' }, h('label', { text: t('ob.curve') }), curve, h('p', { class: 'row-sub', text: t('ob.curve.hint') }), err('sex', 'ob.err.sex')),
+          h('div', { class: 'field' }, h('label', { text: t('ob.identity') }), curve, h('p', { class: 'row-sub', text: t('ob.identity.hint') }), err('sex', 'ob.err.sex')),
           h('div', { class: 'field' }, weight, err('weight', 'ob.err.weight')),
           h('div', { class: 'field' }, age, err('age', 'ob.err.age'))),
         actions(button({ label: t('common.continue'), block: true, onClick: () => {
           tried = true;
           const r = sync();
           if (!r.ok) return;
-          go({ form: { name: r.value.name, sex: r.value.sex, weight: String(r.value.weight), age: r.value.age == null ? '' : String(r.value.age) }, ageSkipped: r.value.age == null });
+          go({ form: { name: r.value.name, sex: r.value.identity, weight: String(r.value.weight), age: r.value.age == null ? '' : String(r.value.age) }, ageSkipped: r.value.age == null });
         } })));
     },
 

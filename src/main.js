@@ -1,5 +1,6 @@
 import { bottomDrift } from './core/viewport.mjs';
-import { DIR, LANGS, detectLanguage, setDictionaries, setLanguage, t } from './core/i18n.mjs';
+import { DIR, LANGS, detectLanguage, setDictionaries, setGender, setLanguage, t } from './core/i18n.mjs';
+import { identityOf } from './core/profile.mjs';
 import { setReady, applyUpdate, watchForUpdates, onUpdate } from './ui/update-state.js';
 import { APP_VERSION } from './version.js';
 import { THEMES, inkFor, hexToRgb, readableOn } from './core/themes.mjs';
@@ -123,8 +124,8 @@ async function finishOnboarding(result) {
 }
 
 async function boot() {
-  const [he, en] = await Promise.all(LANGS.map((l) => fetch(`src/data/i18n/${l}.json`).then((r) => r.json())));
-  setDictionaries({ he, en });
+  const [he, en, hef] = await Promise.all([...LANGS, 'he-f'].map((l) => fetch(`src/data/i18n/${l}.json`).then((r) => r.json())));
+  setDictionaries({ he, en, 'he-f': hef });
   const settings = await loadSettings();
   await loadData();
   await initStore();
@@ -139,6 +140,9 @@ async function boot() {
   onboarded = !!(await dbGet('kv', 'onboarded').catch(() => null));
   onAuth((s) => { const was = !!session; session = s; if (was !== !!s) render(); });
   // the morning reminder follows the week plan, the saved workouts' names, its time and the language (sent only when changed)
+  // "How do you identify?" (v1.53): the Hebrew speaks to her in the feminine, or mixes both for "prefer not to say". OUR DESIGN.
+  const followGender = () => setGender(identityOf(store.profile));
+  followGender(); subscribe(followGender);
   let morningTimer = null;
   const morningSoon = () => { clearTimeout(morningTimer); morningTimer = setTimeout(syncMorning, 2000); };
   subscribe(morningSoon); onSettings(morningSoon); morningSoon();

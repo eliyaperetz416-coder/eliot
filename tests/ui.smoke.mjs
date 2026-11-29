@@ -45,8 +45,9 @@ async function onboard(page, lang, shotPrefix) {
   await page.waitForSelector('.field-error:visible');
   assert.equal(await page.locator('#ob-name').count(), 1);
   await page.fill('#ob-name', 'Elia');
+  assert.equal(await page.locator('.seg button').count(), 3, 'man, woman, prefer not to say (v1.53)');
   await page.click('.seg button >> nth=0');
-  assert.equal(await page.getAttribute('.seg button >> nth=0', 'aria-pressed'), 'true', 'the chosen curve is marked');
+  assert.equal(await page.getAttribute('.seg button >> nth=0', 'aria-pressed'), 'true', 'the chosen identity is marked');
   await page.fill('#ob-weight', '82,5');
   await page.fill('#ob-age', '30');
   assert.equal(await page.locator('.field-error:visible').count(), 0, 'errors clear while typing');
@@ -2046,6 +2047,8 @@ await check('accounts: a new phone signs in and gets the account data', async ()
   await throughCatchUp(p);
   const got = await p.evaluate(async () => { const { dbGet, dbAll } = await import('./src/ui/db.js'); return { name: (await dbGet('profile', 'me'))?.name, w: (await dbAll('workouts')).length }; });
   assert.deepEqual(got, { name: 'Cloud', w: 1 });
+  // v1.53: a woman's profile (an old one, with only sex 'f') gets the Hebrew in the feminine
+  assert.equal(await p.evaluate(async () => (await import('./src/core/i18n.mjs')).t('home.start')), 'התחילי אימון', 'feminine Hebrew for a woman');
   await c.close();
 });
 

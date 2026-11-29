@@ -76,5 +76,5 @@ test('the lock release takes over at once, the next one asks as usual (ACTIVATE_
 test('the lock screen works offline: its files and both dictionaries are precached', () => {
   const sw = readFileSync(r('sw.js'), 'utf8');
   const list = JSON.parse(sw.match(/const PRECACHE = (\[[\s\S]*?\]);/)[1]);
-  for (const f of ['src/core/maintenance.mjs', 'src/ui/maintenance.js', 'src/data/i18n/he.json', 'src/data/i18n/en.json']) assert.ok(list.includes(f), f);
+  for (const f of ['src/core/maintenance.mjs', 'src/ui/maintenance.js', 'src/data/i18n/he.json', 'src/data/i18n/en.json', 'src/data/i18n/he-f.json']) assert.ok(list.includes(f), f);
 });

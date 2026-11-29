@@ -7,7 +7,13 @@ test('name, curve and bodyweight are required; age is optional', () => {
   assert.equal(validateProfile({ name: 'E', sex: '', weight: '80' }).errors.sex, 'sex');
   assert.equal(validateProfile({ name: 'E', sex: 'm', weight: '' }).errors.weight, 'weight');
   const ok = validateProfile({ name: ' Elia ', sex: 'm', weight: '82,5', age: '' });
-  assert.equal(ok.ok, true); assert.deepEqual(ok.value, { name: 'Elia', sex: 'm', weight: 82.5, age: null });
+  assert.equal(ok.ok, true); assert.deepEqual(ok.value, { name: 'Elia', sex: 'm', identity: 'm', weight: 82.5, age: null });
+});
+
+test('identity "prefer not to say" is stored as x and calculated as m (v1.53)', () => {
+  const r = validateProfile({ name: 'E', identity: 'x', weight: '70' });
+  assert.equal(r.ok, true); assert.equal(r.value.sex, 'm'); assert.equal(r.value.identity, 'x');
+  assert.equal(validateProfile({ name: 'E', identity: 'q', weight: '70' }).errors.sex, 'sex');
 });
 
 test('weight and age ranges; decimal comma accepted', () => {

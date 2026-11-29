@@ -30,6 +30,7 @@ export function startupData() {
   const i18n = readFileSync(join(root, 'src/core/i18n.mjs'), 'utf8');
   const langs = i18n.match(/export const LANGS = \[([^\]]+)\]/)?.[1].match(/'(\w+)'/g)?.map((s) => s.slice(1, -1)) ?? [];
   if (main.includes('src/data/i18n/${l}.json')) files.push(...langs.map((l) => `src/data/i18n/${l}.json`));
+  if (main.includes("'he-f'")) files.push('src/data/i18n/he-f.json'); // the feminine Hebrew (v1.53)
   return [...new Set(files)].sort();
 }
 
