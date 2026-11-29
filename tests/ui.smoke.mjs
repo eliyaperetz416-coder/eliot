@@ -1633,6 +1633,83 @@ for (const lang of ['he', 'en']) {
     await page.reload();
   });
 
+  await check(`${lang}: v1.52: new shop kinds (celebration preview, streak flame), warm-ups planned ahead, own morning text, update card`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    const before = await page.evaluate(async () => { const { store, saveGame } = await import('./src/ui/store.js'); const g = structuredClone(store.game); await saveGame({ ...store.game, drachmas: 5000 }); return g; });
+    await page.goto(`${base}#/shop`);
+    await page.waitForSelector('.shop-row');
+    const labels = await page.locator('.section-label').allTextContents();
+    assert.ok(labels.includes(T('חגיגת עליית דרגה', 'Rank-up celebration')) && labels.includes(T('סגנון להבת הרצף', 'Streak flame')), 'both new kinds listed');
+    const rowOf = (name) => page.locator('.shop-row').filter({ has: page.locator('.row-title', { hasText: new RegExp(`^${name}$`) }) }); // exact title ('Blue Flame' is also in Ice Flame's text)
+    assert.match(await rowOf(T('הנבל של אפולו', "Apollo's Lyre")).textContent(), /300/);
+    assert.match(await rowOf(T('עלייה לאולימפוס', 'Ascent to Olympus')).textContent(), /1000/);
+    // a celebration preview opens the rank-up screen with the effect, then closes
+    await page.getByRole('button', { name: `${T('תצוגה מקדימה', 'Preview')}: ${T('זיקוקים', 'Fireworks')}` }).click();
+    await page.waitForSelector('.rankup .cb-layer .cb-burst', { state: 'attached' }); // the burst points are 0x0 boxes: attached, not visible
+    assert.equal(await page.textContent('.rankup .ru-kicker'), T('תצוגה מקדימה', 'Preview'));
+    await page.locator('.rankup .btn').click();
+    await page.waitForFunction(() => !document.querySelector('.rankup'));
+    // buy and equip the blue flame: Today's flame turns blue
+    await rowOf(T('להבה כחולה', 'Blue Flame')).locator('.btn').last().click();
+    await page.waitForFunction((n) => [...document.querySelectorAll('.shop-row')].some((r) => r.textContent.includes(n) && r.querySelectorAll('.btn').length === 2), T('להבה כחולה', 'Blue Flame'));
+    await rowOf(T('להבה כחולה', 'Blue Flame')).locator('.btn').first().click();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: `${shots}${lang}-shop-v152.png`, fullPage: true });
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-stat svg.fl-blue');
+    await page.evaluate(async (g) => { const { saveGame } = await import('./src/ui/store.js'); await saveGame(g); }, before);
+    // warm-ups planned in a saved workout come first, with automatic weights from the working weight
+    const rid = 'r-warm-test', eid = 'e-warm-test';
+    await page.evaluate(async ({ rid, eid }) => {
+      const { dbPut } = await import('./src/ui/db.js');
+      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Warm test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: eid, exerciseId: 'barbell-bench-press-medium-grip', sets: 2, repsMin: 6, repsMax: 8, restSec: 90, weight: 100, notes: '', warmups: [] }] });
+    }, { rid, eid });
+    await page.reload();
+    await page.goto(`${base}#/routine/${rid}`);
+    await page.waitForSelector(`#rw-${eid}`);
+    await page.getByRole('group', { name: T('סטים של חימום', 'Warm-ups') }).getByRole('button', { name: `${T('סטים של חימום', 'Warm-ups')} +` }).click();
+    await page.getByRole('group', { name: T('סטים של חימום', 'Warm-ups') }).getByRole('button', { name: `${T('סטים של חימום', 'Warm-ups')} +` }).click();
+    await page.waitForSelector(`#rw-${eid}-w1`);
+    assert.match(await page.getAttribute(`#rw-${eid}-w0`, 'placeholder'), /40/);
+    assert.match(await page.getAttribute(`#rw-${eid}-w1`, 'placeholder'), /70/);
+    await page.waitForTimeout(300);
+    await page.locator('main .btn-primary').first().click();
+    await page.waitForSelector('.set-row');
+    const types = await page.locator('.ent-card').first().locator('.set-num').evaluateAll((els) => els.map((e) => [...e.classList].find((c) => c.startsWith('type-'))));
+    assert.deepEqual(types, ['type-warmup', 'type-warmup', 'type-normal', 'type-normal']);
+    const weights = await page.locator('.ent-card').first().locator('.set-row').evaluateAll((rows) => rows.map((r) => r.querySelector('.set-input')?.value));
+    assert.deepEqual(weights, ['40', '70', '100', '100']);
+    await page.evaluate(async (rid) => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); await dbDelete('routines', rid); localStorage.removeItem('dg.draft'); }, rid);
+    await page.goto(`${base}#/workout`); await page.reload();
+    await page.waitForSelector('main .btn-primary');
+    // your own morning text: the workout's name goes in, the preview shows it, it is saved, and it can go back to the app's text
+    await page.goto(`${base}#/settings`);
+    await page.locator('main .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
+    await page.waitForSelector('#mt-train-t');
+    await page.fill('#mt-train-t', T('יאללה ', 'Go '));
+    await page.locator('#mt-train-t').focus();
+    await page.getByRole('button', { name: T('הוסף את שם האימון', "Add the workout's name") }).click();
+    assert.equal(await page.inputValue('#mt-train-t'), T('יאללה {אימון}', 'Go {workout}'));
+    assert.equal(await page.locator('.morning-preview b').first().textContent(), T('יאללה רגליים', 'Go Legs'));
+    await page.screenshot({ path: `${shots}${lang}-morning-edit.png`, fullPage: true });
+    await page.locator('.sheet').getByRole('button', { name: T('שמירה', 'Save') }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    const saved = await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom);
+    assert.equal(saved?.train?.title, T('יאללה {אימון}', 'Go {workout}'));
+    await page.locator('main .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
+    await page.locator('.sheet').getByRole('button', { name: T('חזרה לטקסט של האפליקציה', "Back to the app's text") }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom), null);
+    // an update that is waiting shows a card behind the bell
+    await page.goto(`${base}#/workout`); await page.waitForSelector('.today-top');
+    await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady({ waiting: { postMessage() {} } }); });
+    await page.waitForSelector('.today-bell'); await page.locator('.today-bell').click();
+    await page.waitForSelector('.update-card', { timeout: 5000 });
+    assert.match(await page.textContent('.update-card'), new RegExp(T('יש עדכון חדש זמין', 'A new update is available')));
+    await page.keyboard.press('Escape');
+    await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady(null); });
+  });
+
   await check(`${lang}: shop: app colour, title on the profile, rest sound preview, drachma boost`, async () => {
     const T = (he, en) => L(lang, he, en);
     await page.evaluate(async () => { const { store, saveGame } = await import('./src/ui/store.js'); await saveGame({ ...store.game, drachmas: 3000 }); });

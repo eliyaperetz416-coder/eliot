@@ -1,5 +1,14 @@
 // Shop tab: drachma balance, consumables (restores, XP Shake) and procedurally drawn cosmetics.
 import { h } from './dom.js';
+import { flameClass } from './celebrations.js';
+import { openRankUp } from './post-ui.js';
+import { tierFor } from '../core/ranks.mjs';
+
+/** A look at a rank-up celebration on your current rank (nothing is counted or saved). */
+function previewCelebration(id) {
+  const rating = store.overall?.pending ? 1 : Math.max(1, store.overall?.rating ?? 1);
+  openRankUp({ change: { kind: 'up', to: tierFor(rating) }, before: rating, after: rating, preview: id });
+}
 import { icon } from './icons.js';
 import { t } from '../core/i18n.mjs';
 import { purchase, toggleEquip, activateShake, activateBoost, refundItem, returnsLeft } from '../core/shop.mjs';
@@ -79,7 +88,9 @@ export function shopScreen() {
     const rows = (kind) => h('div', { class: 'list' }, shop.cosmetics.filter((c) => c.kind === kind).map((c) => {
       const owned = inv.owned.includes(c.id), eq = inv.equipped[kind] === c.id;
       const lead = kind === 'theme' ? h('span', { class: 'swatch-dot', style: `background:${c.hex}`, 'aria-hidden': 'true' })
-        : kind === 'sound' ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': `${t('shop.preview')}: ${itemName(c)}`, onclick: () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); playSound(ac, c.sound); } catch { /* no audio */ } } }, icon('bolt')) : null;
+        : kind === 'sound' ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': `${t('shop.preview')}: ${itemName(c)}`, onclick: () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); playSound(ac, c.sound); } catch { /* no audio */ } } }, icon('bolt'))
+        : kind === 'celebration' ? h('button', { class: 'icon-btn', type: 'button', 'aria-label': `${t('shop.look')}: ${itemName(c)}`, onclick: () => previewCelebration(c.id) }, icon('bolt'))
+        : kind === 'flame' ? h('span', { class: 'shop-flame', 'aria-hidden': 'true' }, icon('flame', flameClass(c.id))) : null;
       return h('div', { class: `row shop-row${eq ? ' equipped' : ''}` }, lead,
         h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: itemName(c) }), h('span', { class: 'row-sub', text: itemDesc(c) })),
         h('div', { class: 'shop-actions' }, buyOrEquip(c, owned, eq), owned ? returnBtn(c) : null));
@@ -94,6 +105,8 @@ export function shopScreen() {
       h('div', { class: 'section-label', text: t('shop.themes') }), rows('theme'),
       h('div', { class: 'section-label', text: t('shop.titles') }), rows('title'),
       h('div', { class: 'section-label', text: t('shop.sounds') }), rows('sound'),
+      h('div', { class: 'section-label', text: t('shop.celebrations') }), rows('celebration'),
+      h('div', { class: 'section-label', text: t('shop.flames') }), rows('flame'),
       h('div', { class: 'section-label', text: t('shop.backgrounds') }), tiles('background'),
       h('div', { class: 'section-label', text: t('shop.frames') }), tiles('frame'),
       h('div', { class: 'section-label', text: t('shop.effects') }), tiles('effect'),

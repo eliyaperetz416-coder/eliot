@@ -24,6 +24,24 @@ function weightField(e, onChange) {
   input.addEventListener('input', () => onChange(input.value));
   return h('div', { style: 'padding-block-start:10px' }, f);
 }
+/** Warm-up sets planned ahead (v1.52): how many, and each one's weight (empty = automatic share of the working weight) and reps. */
+function warmupBox(r, e, save, redraw) {
+  const n = e.warmups?.length ?? 0;
+  const base = e.weight ?? previousPerformance(store.workouts, e.exerciseId).find((s) => s.type !== 'warmup')?.weight ?? null;
+  const pcts = R.warmupPcts(n);
+  const rows = (e.warmups ?? []).map((w, i) => {
+    const auto = R.warmupWeight(base, pcts[i]);
+    const f = numberField({ id: `rw-${e.id}-w${i}`, label: t('routines.warmup.n', { n: i + 1, pct: pcts[i] }), unit: t('unit.kg'), value: w.weight == null ? '' : String(w.weight) });
+    const input = f.querySelector('input');
+    input.placeholder = auto != null ? t('routines.warmup.auto', { kg: auto }) : t('routines.warmup.autoPct', { pct: pcts[i] });
+    input.addEventListener('input', () => { R.updateWarmup(r, e.id, i, { weight: input.value }); save(); });
+    return h('div', { class: 'warmup-row' }, f,
+      miniStepper({ label: t('routines.warmup.reps'), value: w.reps, min: 1, max: 30, onChange: (v) => { R.updateWarmup(r, e.id, i, { reps: v }); save(); } }));
+  });
+  return h('div', { class: 'warmup-box' },
+    miniStepper({ label: t('routines.warmups'), value: n, min: 0, max: R.MAX_WARMUPS, onChange: (v) => { R.setWarmupCount(r, e.id, v); save(); redraw(); } }),
+    n ? h('p', { class: 'row-sub', text: t('routines.warmup.hint') }) : null, ...rows);
+}
 const go = (hash) => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 
 /* ---------- starting workouts ---------- */
@@ -228,7 +246,8 @@ export function routineEditScreen(id) {
           miniStepper({ label: t('routines.repsMin'), value: e.repsMin, min: 1, max: 60, onChange: (v) => { R.updateEntry(r, e.id, { repsMin: v }); save(); } }),
           miniStepper({ label: t('routines.repsMax'), value: e.repsMax, min: 1, max: 60, onChange: (v) => { R.updateEntry(r, e.id, { repsMax: v }); save(); } }),
           miniStepper({ label: t('entry.rest'), value: e.restSec, min: 15, max: 600, step: 15, format: formatClock, onChange: (v) => { R.updateEntry(r, e.id, { restSec: v }); save(); } })),
-        weightField(e, (v) => { R.updateEntry(r, e.id, { weight: v }); save(); }));
+        weightField(e, (v) => { R.updateEntry(r, e.id, { weight: v }); save(); }),
+        warmupBox(r, e, save, draw));
     });
     const notes = h('textarea', { class: 'notes-input', rows: 3, placeholder: t('routines.notes'), 'aria-label': t('routines.notes') }, r.notes ?? '');
     notes.addEventListener('input', () => { r.notes = notes.value; save(); });

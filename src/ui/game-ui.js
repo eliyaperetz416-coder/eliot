@@ -1,5 +1,6 @@
 // Level bar, streak, quests, rewards and achievements widgets.
 import { h } from './dom.js';
+import { flameClass } from './celebrations.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { levelFromXp } from '../core/game.mjs';
@@ -74,7 +75,7 @@ export function streakCard(rerender) {
         } })),
         usable.length ? null : h('a', { class: 'btn btn-secondary btn-block', href: '#/shop' }, t('streak.goShop'))));
   }
-  return h('section', { class: 'card streak-card' }, icon('flame', 'flame-icon'),
+  return h('section', { class: 'card streak-card' }, icon('flame', `flame-icon ${flameClass()}`),
     h('div', {}, h('div', { class: 'row-title num', text: t('game.streakDays', { n: sv.current }) }), h('div', { class: 'row-sub', text: sv.current ? t('streak.alive') : t('streak.start') })),
     h('div', { class: 'row-sub num', style: 'margin-inline-start:auto', text: t('streak.best', { n: sv.best }) }));
 }
@@ -98,7 +99,7 @@ export function rewardsCard(r, game) {
     const b = r.breakdown;
     kids.push(h('div', { class: 'reward-lines' }, line(t('rewards.sets'), `+${b.setXp} XP`), b.prXp ? line(t('rewards.prs'), `+${b.prXp} XP`) : null, line(t('rewards.done'), `+${b.completionXp} XP`)));
   }
-  kids.push(h('div', { class: 'streak-line' }, icon('flame', 'flame-icon'), h('span', { text: t('rewards.streak', { n: r.streak }) })));
+  kids.push(h('div', { class: 'streak-line' }, icon('flame', `flame-icon ${flameClass()}`), h('span', { text: t('rewards.streak', { n: r.streak }) })));
   for (const m of r.milestones) kids.push(h('p', { class: 'milestone', text: t('rewards.milestone', { days: m.days, n: m.drachmas }) }));
   for (const id of r.achievements) { const a = data().achievements.find((x) => x.id === id); if (a) kids.push(h('div', { class: 'ach-got' }, icon(a.icon), h('div', {}, h('div', { class: 'row-title', text: t('ach.unlocked', { name: itemName(a) }) }), h('div', { class: 'row-sub' }, h('bdi', { text: t('ach.reward', { n: a.reward }) }))))); }
   for (const key of r.questsCompleted) {

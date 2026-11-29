@@ -15,7 +15,7 @@ export function morningFields() {
   const s = getSettings();
   let tz = 'Asia/Jerusalem';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch { /* old browser: Israel */ }
-  return { morning_on: s.morningReminder !== false, morning_minute: minuteOf(s.morningTime), tz, morning_msgs: morningMessages(store.schedule?.days, { textOf: planText, t }) };
+  return { morning_on: s.morningReminder !== false, morning_minute: minuteOf(s.morningTime), tz, morning_msgs: morningMessages(store.schedule?.days, { textOf: planText, t, custom: s.morningCustom }) };
 }
 
 let lastMorning = null;

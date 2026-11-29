@@ -1,5 +1,7 @@
 import { bottomDrift } from './core/viewport.mjs';
 import { DIR, LANGS, detectLanguage, setDictionaries, setLanguage, t } from './core/i18n.mjs';
+import { setReady, applyUpdate, watchForUpdates, onUpdate } from './ui/update-state.js';
+import { APP_VERSION } from './version.js';
 import { THEMES, inkFor, hexToRgb, readableOn } from './core/themes.mjs';
 import { buildScreens } from './ui/screens.js';
 import { tabBar, showToast, backLink, button } from './ui/components.js';
@@ -181,6 +183,7 @@ async function boot() {
   onCrew(drawNav);
   startCrewWatcher();
   window.addEventListener('hashchange', render);
+  onUpdate(() => { if (!store.draft && (location.hash === '' || location.hash.startsWith('#/workout'))) render(); }); // the bell on Today gets its dot (never mid-workout)
   document.documentElement.dataset.ready = '1';
   requestPersistence();
   registerServiceWorker();
@@ -189,9 +192,16 @@ async function boot() {
 
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
-  const ready = (reg) => showToast({
-    message: t('update.ready'), actionLabel: t('update.reload'), duration: 0,
-    onAction: () => reg.waiting?.postMessage({ type: 'SKIP_WAITING' }),
+  // v1.52: a downloaded update is announced (a notice + a card behind the bell), and installs even without internet
+  const ready = (reg) => {
+    setReady(reg);
+    showToast({ message: t('update.ready'), actionLabel: t('update.reload'), duration: 0, onAction: () => applyUpdate() });
+  };
+  // the new worker asks open pages for their version: an answer means this page will show the notice (old pages never answer,
+  // so the worker takes over by itself and nobody is left on an old version)
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'VERSION?' && e.ports?.[0]) e.ports[0].postMessage({ type: 'VERSION', version: APP_VERSION });
+    if (e.data?.type === 'GO' && typeof e.data.hash === 'string') location.hash = e.data.hash;
   });
   navigator.serviceWorker.register('sw.js').then((reg) => {
     if (reg.waiting && navigator.serviceWorker.controller) ready(reg);
@@ -201,9 +211,9 @@ function registerServiceWorker() {
         if (w.state === 'installed' && navigator.serviceWorker.controller) ready(reg);
       });
     });
+    watchForUpdates(reg);
   }).catch(() => { /* offline support is optional; app still runs */ });
   let reloading = false;
-  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'GO' && typeof e.data.hash === 'string') location.hash = e.data.hash; });
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloading) return; reloading = true; location.reload();
   });

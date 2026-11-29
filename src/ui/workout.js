@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { flameClass } from './celebrations.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
 import { button } from './components.js';
@@ -68,7 +69,7 @@ function topBar() {
       h('span', { class: 'today-ring', style: `--p:${Math.round(lv.progress * 100)}%` }, h('b', { class: 'display num', text: String(lv.level) })),
       h('span', { class: 'today-level-label', text: t('today.level') })),
     h('div', { class: 'today-stats' },
-      h('a', { class: 'today-stat', href: '#/calendar', 'aria-label': t('today.streak.aria', { days: t('game.streakDays', { n: sv.current }) }) }, icon('flame'), h('span', { class: 'display num', text: String(sv.current) })),
+      h('a', { class: 'today-stat', href: '#/calendar', 'aria-label': t('today.streak.aria', { days: t('game.streakDays', { n: sv.current }) }) }, icon('flame', flameClass()), h('span', { class: 'display num', text: String(sv.current) })),
       h('a', { class: 'today-stat', href: '#/shop', 'aria-label': t('today.drachmas.aria', { n: formatNum(g.drachmas, 0) }) }, icon('coin'), h('span', { class: 'display num', text: formatNum(g.drachmas, 0) })),
       h('button', { class: 'icon-btn today-bell', type: 'button', 'aria-label': news ? t('today.bell.n', { n: news }) : t('today.bell'), onclick: () => openBellSheet() },
         icon('bell'), news ? h('i', { class: 'bell-dot', 'aria-hidden': 'true' }) : null)));

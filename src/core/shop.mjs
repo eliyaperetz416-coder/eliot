@@ -2,10 +2,11 @@
 import { canRestore, restore, view, RESTORES } from './streak.mjs';
 
 export const CONSUMABLE_IDS = ['super', 'mega', 'revive', 'xpshake', 'dboost'];
-export const SLOT_OF = { background: 'background', frame: 'frame', effect: 'effect', theme: 'theme', title: 'title', sound: 'sound' };
+// celebration = the rank-up moment, flame = the streak flame (v1.52, a friend's request)
+export const SLOT_OF = { background: 'background', frame: 'frame', effect: 'effect', theme: 'theme', title: 'title', sound: 'sound', celebration: 'celebration', flame: 'flame' };
 
 export function newInventory() {
-  return { super: 0, mega: 0, revive: 0, xpshake: 0, dboost: 0, shakeActive: false, boostActive: false, owned: [], equipped: { background: null, frame: null, effect: null, theme: null, title: null, sound: null } };
+  return { super: 0, mega: 0, revive: 0, xpshake: 0, dboost: 0, shakeActive: false, boostActive: false, owned: [], equipped: { background: null, frame: null, effect: null, theme: null, title: null, sound: null, celebration: null, flame: null } };
 }
 
 export function priceOf(shop, id) {

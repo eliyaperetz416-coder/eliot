@@ -18,7 +18,7 @@ function dataUrlToBlob(url) {
   } catch { return null; }
 }
 /** Settings that belong to the person (they travel with the account); device-only ones (export dates) stay on the phone. */
-const SYNCED_SETTINGS = ['lang', 'theme', 'reducedMotion', 'dumbbellTotal', 'sharePlan', 'weeklyGoal', 'autoRoutineWeight', 'restSound', 'restVibrate', 'restPush', 'morningReminder', 'morningTime'];
+const SYNCED_SETTINGS = ['lang', 'theme', 'reducedMotion', 'dumbbellTotal', 'sharePlan', 'weeklyGoal', 'autoRoutineWeight', 'restSound', 'restVibrate', 'restPush', 'morningReminder', 'morningTime', 'morningCustom'];
 const pickSettings = (src) => Object.fromEntries(SYNCED_SETTINGS.filter((k) => src?.[k] !== undefined).map((k) => [k, src[k]]));
 
 /** Everything that belongs to the user, as plain JSON (photos become data URLs). The draft is not included. */

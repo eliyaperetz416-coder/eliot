@@ -149,3 +149,25 @@ test('missedEntries: exercises with no ticked working set, ready for a one-time 
     { exerciseId: 'c', sets: 1, repsMin: 12, repsMax: 12, restSec: 60, weight: null, notes: '' },
   ]);
 });
+
+test('warm-up sets planned ahead: automatic share of the working weight, editable, first in the workout (v1.52)', async () => {
+  const R = await import('../src/core/routines.mjs');
+  const r = R.newRoutine({ name: 'w' }); R.addToRoutine(r, [{ id: 'bench' }]);
+  const e = r.entries[0];
+  R.updateEntry(r, e.id, { weight: 100 });
+  R.setWarmupCount(r, e.id, 3);
+  assert.deepEqual(e.warmups.map((w) => w.reps), [10, 6, 3]);
+  R.updateWarmup(r, e.id, 1, { weight: '65' });
+  let d = R.draftFromEntries(r.entries, {});
+  assert.deepEqual(d.entries[0].sets.map((s) => [s.type, s.weight, s.reps]), [['warmup', 40, 10], ['warmup', 65, 6], ['warmup', 80, 3], ['normal', 100, null], ['normal', 100, null], ['normal', 100, null]]);
+  assert.deepEqual(d.entries[0].sets.map((s) => s.idx), [0, 1, 2, 3, 4, 5]);
+  // no planned weight: last time's working sets set the base (its warm-ups are ignored)
+  R.updateEntry(r, e.id, { weight: null });
+  d = R.draftFromEntries(r.entries, { previous: () => [{ type: 'warmup', weight: 20, reps: 10 }, { type: 'normal', weight: 60, reps: 8 }] });
+  assert.deepEqual(d.entries[0].sets.map((s) => s.weight), [25, 65, 47.5, 60, 60, 60]);
+  assert.equal(R.warmupWeight(null, 50), null);
+  R.setWarmupCount(r, e.id, 0);
+  assert.equal(R.draftFromEntries(r.entries, {}).entries[0].sets.length, 3);
+  R.setWarmupCount(r, e.id, 9);
+  assert.equal(e.warmups.length, R.MAX_WARMUPS);
+});

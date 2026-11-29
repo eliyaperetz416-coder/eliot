@@ -79,7 +79,7 @@ test('XP Shake doubles the next rewarded workout only, then is used up', () => {
 
 test('migrateGame fills missing fields', () => {
   const g = migrateGame({ xp: 50, inventory: { super: 2 } });
-  assert.equal(g.xp, 50); assert.equal(g.inventory.super, 2); assert.deepEqual(g.inventory.equipped, { background: null, frame: null, effect: null, theme: null, title: null, sound: null }); assert.equal(g.inventory.dboost, 0); assert.equal(g.inventory.boostActive, false);
+  assert.equal(g.xp, 50); assert.equal(g.inventory.super, 2); assert.deepEqual(g.inventory.equipped, { background: null, frame: null, effect: null, theme: null, title: null, sound: null, celebration: null, flame: null }); assert.equal(g.inventory.dboost, 0); assert.equal(g.inventory.boostActive, false);
   assert.deepEqual(migrateGame(null), newGame());
 });
 

@@ -1,5 +1,6 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
+import { flameClass } from './celebrations.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { button, list, listRow, numberField, openSheet, segmented, showToast } from './components.js';
 import { store, saveProfile, bodyweightKg, todayKey } from './store.js';
@@ -63,7 +64,7 @@ export function profileScreen() {
           title ? h('div', { class: 'profile-title', text: getLanguage() === 'he' ? title.nameHe : title.nameEn }) : null,
           h('div', { class: 'profile-stats row-sub' },
             h('span', { class: 'num', text: t('game.level', { n: lv.level }) }),
-            h('span', { class: 'profile-stat' }, icon('flame'), h('span', { class: 'num', text: String(sv.current) })),
+            h('span', { class: 'profile-stat' }, icon('flame', flameClass()), h('span', { class: 'num', text: String(sv.current) })),
             h('span', { class: 'profile-stat' }, icon('coin'), h('span', { class: 'num', text: formatNum(g.drachmas, 0) })))),
         h('a', { class: 'icon-btn profile-gear', href: '#/settings', 'aria-label': t('set.title') }, icon('settings'))),
       h('nav', { class: 'profile-tiles', 'aria-label': t('tab.profile') },

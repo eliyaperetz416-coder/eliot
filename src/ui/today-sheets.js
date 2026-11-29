@@ -11,6 +11,7 @@ import { planFor, markDone, isDone } from '../core/schedule.mjs';
 import { planText } from './schedule.js';
 import { questsCard, streakCard } from './game-ui.js';
 import { newsCard, newsUnseen } from './whats-new.js';
+import { update, applyUpdate } from './update-state.js';
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
@@ -51,6 +52,14 @@ function makeupCard(close) {
       button({ label: t('makeup.dismiss'), variant: 'secondary', onClick: async () => { await clearMakeup(); close(); rerender(); } })));
 }
 
+/** A downloaded update waits (v1.52): one tap installs it, with or without internet. */
+function updateCard() {
+  if (!update.ready) return null;
+  return h('section', { class: 'card card-accent update-card' },
+    h('b', { text: t('update.ready') }), h('span', { class: 'row-sub', text: t('update.offline') }),
+    button({ label: t('update.reload'), icon: 'refresh', block: true, onClick: () => applyUpdate() }));
+}
+
 function crewCard(close) {
   if (!(crew.local && crew.unread)) return null;
   return h('a', { class: 'card card-accent crew-unread', href: '#/crew', onclick: () => close() },
@@ -60,14 +69,14 @@ function crewCard(close) {
 /** How many things wait behind the bell (the dot on it). */
 export function bellCount() {
   const key = todayKey();
-  return (newsUnseen() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
+  return (update.ready ? 1 : 0) + (newsUnseen() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
     + planFor(store.schedule, key).filter((e) => e.kind !== 'workout' && e.kind !== 'rest' && !isDone(store.schedule, key, e.id)).length;
 }
 
 export function openBellSheet() {
   let sh = null;
   const close = () => sh?.close();
-  const items = [newsUnseen() ? newsCard(close) : null, crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
+  const items = [updateCard(), newsUnseen() ? newsCard(close) : null, crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
   sh = openSheet({ title: t('today.bell'), content: h('div', { class: 'stack bell-list' },
     items.length ? items : h('p', { class: 'row-sub center', text: t('today.bell.empty') })) });
   return sh;

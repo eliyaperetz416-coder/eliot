@@ -1,5 +1,6 @@
 // Finishing a workout: summary sheet -> post -> result screen -> rank-up reveal.
 import { h } from './dom.js';
+import { celebrate } from './celebrations.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
@@ -87,7 +88,8 @@ export function openFinishSheet() {
     } }));
 }
 
-export function openRankUp({ change, before, after }) {
+/** The rank-up screen. `preview` = a celebration id from the shop: a look at it on your current rank, with nothing counted. */
+export function openRankUp({ change, before, after, preview = null }) {
   const to = change.to;
   const first = change.kind === 'first';
   const em = emblem({ tier: to.tier, divisionIndex: to.divisionIndex ?? 0, size: 200, label: t(`tier.${to.tier}`) });
@@ -97,12 +99,13 @@ export function openRankUp({ change, before, after }) {
   const ov = h('div', { class: 'rankup', role: 'dialog', 'aria-modal': 'true', 'aria-label': first ? t('ru.first') : t('ru.up') },
     h('div', { class: 'ru-rays', 'aria-hidden': 'true' }),
     h('div', { class: 'ru-body' },
-      h('div', { class: 'ru-kicker display', text: first ? t('ru.first') : t('ru.up') }),
+      h('div', { class: 'ru-kicker display', text: preview ? t('shop.look') : first ? t('ru.first') : t('ru.up') }),
       h('div', { class: 'ru-emblem' }, em),
       h('div', { class: 'ru-tier display', text: to.tier === 'greekgod' ? t('tier.greekgod') : `${t(`tier.${to.tier}`)} ${to.division}` }),
       num,
       button({ label: t('ru.continue'), block: true, onClick: close })));
   if (store.game.inventory.equipped.effect === 'fx_dust' && !reducedMotion()) for (let i = 0; i < 36; i++) ov.append(h('span', { class: 'dust', style: `left:${Math.round(Math.random() * 100)}%;animation-delay:${(Math.random() * 2).toFixed(2)}s;animation-duration:${(2 + Math.random() * 2).toFixed(2)}s` }));
+  celebrate(ov, preview ?? undefined);
   document.getElementById('overlay-root').append(ov);
   document.getElementById('app').inert = true;
   ov.querySelector('button').focus();

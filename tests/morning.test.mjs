@@ -31,3 +31,18 @@ test('morning time: "HH:MM" to minutes, anything odd falls back to 08:00', () =>
   assert.equal(minuteOf(''), 480);
   assert.equal(minuteOf(undefined), 480);
 });
+
+test('morning: your own words replace the app text, {workout} / {אימון} becomes today\'s plan (v1.52)', async () => {
+  const { cleanCustom, TITLE_MAX } = await import('../src/core/morning.mjs');
+  const days = { 1: [{ id: 'a', kind: 'workout', name: 'Legs' }], 3: [{ id: 'b', kind: 'rest' }] };
+  const custom = { train: { title: 'קדימה ל-{אימון}!', body: '' }, rest: { title: '', body: 'Sleep well, {workout} tomorrow' }, none: { title: '  ', body: '' } };
+  const m = morningMessages(days, { textOf, t, custom });
+  assert.equal(m[1].title, 'קדימה ל-Legs!');
+  assert.equal(m[1].body, 'morning.train.body', 'an empty field keeps the app text');
+  assert.equal(m[3].title, 'morning.rest.title');
+  assert.equal(m[3].body, 'Sleep well,  tomorrow', 'no workout on a rest day');
+  assert.equal(m[0].title, 'morning.none.title', 'blank text counts as not set');
+  assert.equal(cleanCustom({ none: { title: ' ', body: '' } }), null);
+  assert.equal(cleanCustom('x'), null);
+  assert.equal(cleanCustom({ train: { title: 'x'.repeat(200) } }).train.title.length, TITLE_MAX);
+});

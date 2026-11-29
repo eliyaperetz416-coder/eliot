@@ -433,6 +433,116 @@
       "nameHe": "דופק",
       "descEn": "A fast electronic pulse",
       "descHe": "דופק אלקטרוני מהיר"
+    },
+    {
+      "id": "sd_lyre",
+      "kind": "sound",
+      "price": 300,
+      "sound": "lyre",
+      "nameEn": "Apollo's Lyre",
+      "nameHe": "הנבל של אפולו",
+      "descEn": "A bright plucked arpeggio",
+      "descHe": "פריטה עולה ומבריקה"
+    },
+    {
+      "id": "sd_horn",
+      "kind": "sound",
+      "price": 300,
+      "sound": "horn",
+      "nameEn": "Spartan Horn",
+      "nameHe": "קרן ספרטנית",
+      "descEn": "A deep war-horn call",
+      "descHe": "תקיעת קרן מלחמה עמוקה"
+    },
+    {
+      "id": "cb_confetti",
+      "kind": "celebration",
+      "price": 100,
+      "nameEn": "Confetti",
+      "nameHe": "קונפטי",
+      "descEn": "Colourful confetti when you rank up",
+      "descHe": "קונפטי צבעוני נופל כשעולים דרגה"
+    },
+    {
+      "id": "cb_sparkle",
+      "kind": "celebration",
+      "price": 150,
+      "nameEn": "Sparkles",
+      "nameHe": "ניצוצות",
+      "descEn": "Little stars twinkle around the emblem",
+      "descHe": "כוכבים קטנים מנצנצים סביב הסמל"
+    },
+    {
+      "id": "cb_fireworks",
+      "kind": "celebration",
+      "price": 200,
+      "nameEn": "Fireworks",
+      "nameHe": "זיקוקים",
+      "descEn": "Fireworks burst across the sky",
+      "descHe": "זיקוקים מתפוצצים בשמיים"
+    },
+    {
+      "id": "cb_thunder",
+      "kind": "celebration",
+      "price": 300,
+      "nameEn": "Thunder of Zeus",
+      "nameHe": "רעם של זאוס",
+      "descEn": "A flash and lightning strikes around you",
+      "descHe": "הבזק וברקים מכים סביבך"
+    },
+    {
+      "id": "cb_olympus",
+      "kind": "celebration",
+      "price": 1000,
+      "nameEn": "Ascent to Olympus",
+      "nameHe": "עלייה לאולימפוס",
+      "descEn": "Rare: a golden pillar of light, a spinning laurel and gold rising to the sky",
+      "descHe": "נדיר: עמוד אור זהוב, זר דפנה מסתובב וזהב שעולה לשמיים"
+    },
+    {
+      "id": "fl_blue",
+      "kind": "flame",
+      "price": 100,
+      "nameEn": "Blue Flame",
+      "nameHe": "להבה כחולה",
+      "descEn": "Your streak flame burns blue",
+      "descHe": "להבת הרצף בכחול חם"
+    },
+    {
+      "id": "fl_green",
+      "kind": "flame",
+      "price": 150,
+      "nameEn": "Greek Fire",
+      "nameHe": "אש יוונית",
+      "descEn": "A green flame like the legendary Greek fire",
+      "descHe": "להבה ירוקה כמו האש היוונית האגדית"
+    },
+    {
+      "id": "fl_violet",
+      "kind": "flame",
+      "price": 200,
+      "nameEn": "Violet Flame",
+      "nameHe": "להבה סגולה",
+      "descEn": "A glowing violet flame",
+      "descHe": "להבה סגולה זוהרת"
+    },
+    {
+      "id": "fl_ice",
+      "kind": "flame",
+      "price": 300,
+      "nameEn": "Ice Flame",
+      "nameHe": "להבת קרח",
+      "descEn": "A white-blue flame with a frosty glow",
+      "descHe": "להבה לבנה-תכלת עם זוהר של כפור"
+    },
+    {
+      "id": "fl_phoenix",
+      "kind": "flame",
+      "price": 1000,
+      "nameEn": "Phoenix",
+      "nameHe": "עוף החול",
+      "descEn": "Rare: a living flame that shifts colour, flickers and glows like the phoenix",
+      "descHe": "נדיר: להבה חיה שמשנה צבעים, מהבהבת וזוהרת כמו עוף החול"
     }
   ]
 }

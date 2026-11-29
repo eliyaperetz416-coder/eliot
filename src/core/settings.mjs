@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   restPush: true,          // end-of-rest notification when the phone is locked
   morningReminder: true,   // OUR DESIGN (25.11): a morning notification with today's plan
   morningTime: '08:00',    // when it comes (the phone's own time zone)
+  morningCustom: null,     // v1.52: your own words for the morning reminder ({ train, rest, none } × { title, body }); null = the app's
   lastExportAt: null,
   reminderSnoozedUntil: null, // export reminder hidden until this time
 });

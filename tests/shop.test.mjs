@@ -7,19 +7,25 @@ import { newGame, shop } from './helpers.mjs';
 const rich = (n = 5000) => { const g = newGame(); g.drachmas = n; return g; };
 
 test('catalog: cosmetics and comforts priced 100-1000 with both languages, 5 consumables with the agreed prices', () => {
-  const kinds = ['background', 'frame', 'effect', 'theme', 'title', 'sound'];
-  assert.equal(shop.cosmetics.length, 40);
+  const kinds = ['background', 'frame', 'effect', 'theme', 'title', 'sound', 'celebration', 'flame'];
+  assert.equal(shop.cosmetics.length, 52); // v1.52: +2 sounds, +5 rank-up celebrations, +5 streak flames
   for (const c of shop.cosmetics) {
     assert.ok(c.price >= 100 && c.price <= 1000, c.id);
     assert.ok(c.nameEn && c.nameHe && c.descEn && c.descHe, c.id);
     assert.ok(kinds.includes(c.kind), c.id);
     if (['background', 'frame', 'effect'].includes(c.kind)) assert.ok(c.art, `${c.id} needs art`);
     if (c.kind === 'theme') assert.match(c.hex, /^#[0-9a-f]{6}$/i, c.id);
-    if (c.kind === 'sound') assert.ok(['bell', 'gong', 'whistle', 'pulse'].includes(c.sound), c.id);
+    if (c.kind === 'sound') assert.ok(['bell', 'gong', 'whistle', 'pulse', 'lyre', 'horn'].includes(c.sound), c.id);
   }
-  assert.equal(new Set([...shop.cosmetics, ...shop.consumables].map((x) => x.id)).size, 45, 'unique ids');
+  assert.equal(new Set([...shop.cosmetics, ...shop.consumables].map((x) => x.id)).size, 57, 'unique ids');
   assert.deepEqual(Object.fromEntries(shop.consumables.map((c) => [c.id, c.price])), { super: 150, mega: 300, revive: 500, xpshake: 100, dboost: 120 });
   for (const kind of kinds) assert.ok(shop.cosmetics.filter((c) => c.kind === kind).length >= 4, kind);
+  // v1.52 (a friend's request): each new kind runs from 100 up to one rare item at 1000; the two new sounds are 300
+  for (const kind of ['celebration', 'flame']) {
+    const prices = shop.cosmetics.filter((c) => c.kind === kind).map((c) => c.price);
+    assert.deepEqual(prices, [100, 150, 200, 300, 1000], kind);
+  }
+  assert.deepEqual(shop.cosmetics.filter((c) => c.sound === 'lyre' || c.sound === 'horn').map((c) => c.price), [300, 300]);
   assert.equal(priceOf(shop, 'nope'), null);
 });
 
@@ -51,9 +57,9 @@ test('equip: only owned items, one per slot, toggles off', () => {
   assert.equal(toggleEquip(g, shop, 'fx_glow').ok, false, 'not owned');
   g = toggleEquip(g, shop, 'bg_storm').game; assert.equal(g.inventory.equipped.background, 'bg_storm');
   g = toggleEquip(g, shop, 'bg_dawn').game; assert.equal(g.inventory.equipped.background, 'bg_dawn', 'replaces the previous background');
-  g = toggleEquip(g, shop, 'fr_laurel').game; assert.deepEqual(g.inventory.equipped, { background: 'bg_dawn', frame: 'fr_laurel', effect: null, theme: null, title: null, sound: null });
+  g = toggleEquip(g, shop, 'fr_laurel').game; assert.deepEqual(g.inventory.equipped, { background: 'bg_dawn', frame: 'fr_laurel', effect: null, theme: null, title: null, sound: null, celebration: null, flame: null });
   g = toggleEquip(g, shop, 'bg_dawn').game; assert.equal(g.inventory.equipped.background, null, 'equipping again unequips');
-  assert.deepEqual(newInventory().equipped, { background: null, frame: null, effect: null, theme: null, title: null, sound: null });
+  assert.deepEqual(newInventory().equipped, { background: null, frame: null, effect: null, theme: null, title: null, sound: null, celebration: null, flame: null });
 });
 
 test('XP Shake lifecycle: buy, activate once, only one active at a time', () => {

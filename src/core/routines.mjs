@@ -26,6 +26,42 @@ export function cleanWeight(v) {
   if (!Number.isFinite(n) || n < 0) return null;
   return Math.min(1000, Math.round(n * 100) / 100);
 }
+/**
+ * Warm-up sets planned ahead (v1.52, a friend's request: before, warm-ups could only be added during the workout). OUR DESIGN.
+ * Each warm-up is { weight: kg | null, reps }. weight null = automatic: a share of the working weight, rounded to 2.5 kg.
+ * The shares grow towards the working weight (1 set: 50 %; 2: 40/70 %; 3: 40/60/80 %; 4: 30/50/70/85 %), reps go down.
+ */
+export const MAX_WARMUPS = 4;
+const WARMUP_PCTS = { 1: [50], 2: [40, 70], 3: [40, 60, 80], 4: [30, 50, 70, 85] };
+export const warmupPcts = (n) => WARMUP_PCTS[n] ?? [];
+export const warmupRepsFor = (pct) => (pct <= 50 ? 10 : pct <= 70 ? 6 : 3);
+/** The automatic weight of a warm-up: pct % of the working weight, rounded to 2.5 kg (at least 2.5), or null when there is none. */
+export function warmupWeight(base, pct) {
+  if (!(base > 0) || !(pct > 0)) return null;
+  return Math.max(2.5, Math.round((base * pct) / 100 / 2.5) * 2.5);
+}
+function cleanWarmups(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, MAX_WARMUPS).map((w) => ({ weight: cleanWeight(w?.weight), reps: Math.min(30, Math.max(1, Math.round(Number(w?.reps) || 1))) }));
+}
+/** Sets how many warm-ups an exercise has; ones you already edited stay, new ones are automatic. */
+export function setWarmupCount(r, entryId, n, now = Date.now()) {
+  const e = r.entries.find((x) => x.id === entryId);
+  if (!e) throw new Error('entry not found');
+  const count = Math.min(MAX_WARMUPS, Math.max(0, Math.round(n)));
+  const pcts = warmupPcts(count), old = e.warmups ?? [];
+  e.warmups = pcts.map((pct, i) => (old[i] && old.length === count ? old[i] : { weight: old[i]?.weight ?? null, reps: warmupRepsFor(pct) }));
+  r.updatedMs = now;
+  return e;
+}
+export function updateWarmup(r, entryId, i, patch, now = Date.now()) {
+  const e = r.entries.find((x) => x.id === entryId);
+  if (!e?.warmups?.[i]) throw new Error('warm-up not found');
+  e.warmups[i] = cleanWarmups([{ ...e.warmups[i], ...patch }])[0];
+  r.updatedMs = now;
+  return e;
+}
+
 export function updateEntry(r, entryId, patch, now = Date.now()) {
   const e = r.entries.find((x) => x.id === entryId);
   if (!e) throw new Error('entry not found');
@@ -35,6 +71,7 @@ export function updateEntry(r, entryId, patch, now = Date.now()) {
   next.repsMax = Math.min(60, Math.max(next.repsMin, Math.round(next.repsMax)));
   next.restSec = clampRest(next.restSec);
   next.weight = cleanWeight(next.weight);
+  next.warmups = cleanWarmups(next.warmups);
   Object.assign(e, next);
   r.updatedMs = now;
   return e;
@@ -76,15 +113,20 @@ export function groupByFolder(folders, routines) {
 export function draftFromEntries(entries, { name = '', routineId = null, planDayId = null, now = Date.now(), previous = () => [], suggest = null } = {}) {
   const w = newWorkout({ now, name, routineId, planDayId });
   for (const e of entries) {
-    const prev = previous(e.exerciseId);
+    const prev = previous(e.exerciseId).filter((s) => s.type !== 'warmup'); // working sets follow last time's working sets, not its warm-ups
     const sg = suggest?.(e) ?? null;
-    const sets = Array.from({ length: e.sets }, (_, i) => {
+    const planned = cleanWeight(e.weight);
+    const warm = cleanWarmups(e.warmups);
+    const pcts = warmupPcts(warm.length);
+    // warm-ups first (their automatic weight follows the working weight of the first set)
+    const base = sg ? sg.weight : planned ?? prev[0]?.weight ?? null;
+    const warmSets = warm.map((w, i) => newSet(i, { type: 'warmup', weight: w.weight ?? warmupWeight(base, pcts[i]), reps: w.reps }));
+    const sets = [...warmSets, ...Array.from({ length: e.sets }, (_, i) => {
       const p = prev[i] ?? prev[prev.length - 1];
-      const planned = cleanWeight(e.weight);
       const weight = sg ? sg.weight : planned ?? p?.weight ?? null;
       const reps = sg ? null : p?.reps ?? null;
-      return newSet(i, { weight: weight ?? null, reps: reps ?? null });
-    });
+      return newSet(warmSets.length + i, { weight: weight ?? null, reps: reps ?? null });
+    })];
     const entry = { id: uid(), exerciseId: e.exerciseId, supersetGroup: null, restSec: e.restSec, notes: e.notes ?? '', sets };
     entry.target = { repsMin: e.repsMin, repsMax: e.repsMax, sets: e.sets, ...(sg ? { action: sg.action, find: sg.action === 'find' } : {}) };
     w.entries.push(entry);

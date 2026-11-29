@@ -12,7 +12,53 @@ import { signedInWithin, REAUTH_S } from '../core/pkce.mjs';
 import { syncNow, syncState, onSync } from './sync.js';
 import { dbGet, dbPut, dbDelete } from './db.js';
 import { enablePush, setRestPush } from './push.js';
+import { morningMessages, cleanCustom, CASES, TITLE_MAX, BODY_MAX, WORKOUT_TOKENS } from '../core/morning.mjs';
 import { crew, leaveCrew, enablePush as enableCrewPush } from './crew-state.js';
+
+/**
+ * Your own words for the morning reminder (v1.52, a friend's request). Three messages: a training day, a rest day and a day
+ * with nothing planned. {workout} (or its Hebrew twin) becomes today's plan. Empty = the app's text. OUR DESIGN.
+ */
+function morningTextSheet(onDone) {
+  const he = getLanguage() === 'he', token = WORKOUT_TOKENS[he ? 'he' : 'en'];
+  const cur = cleanCustom(getSettings().morningCustom) ?? {};
+  const example = t('set.morning.example');
+  const fields = {};
+  const preview = (k) => h('div', { class: 'morning-preview', 'aria-live': 'polite' });
+  const section = (k) => {
+    const title = h('input', { class: 'text-input', id: `mt-${k}-t`, maxlength: TITLE_MAX, dir: 'auto', value: cur[k]?.title ?? '', placeholder: t(`morning.${k}.title`, { what: example }) });
+    const body = h('textarea', { class: 'notes-input', id: `mt-${k}-b`, rows: 2, maxlength: BODY_MAX, dir: 'auto', placeholder: t(`morning.${k}.body`) }, cur[k]?.body ?? '');
+    const pv = preview(k);
+    const show = () => {
+      const m = morningMessages({ 0: k === 'train' ? [{ kind: 'workout' }] : k === 'rest' ? [{ kind: 'rest' }] : [] }, { textOf: () => example, t, custom: { [k]: { title: title.value, body: body.value } } })[0];
+      pv.replaceChildren(h('b', { dir: 'auto', text: m.title }), h('span', { dir: 'auto', text: m.body }));
+    };
+    title.addEventListener('input', show); body.addEventListener('input', show); show();
+    fields[k] = { title, body };
+    const addWorkout = k === 'train' ? button({ label: t('set.morning.addWorkout'), variant: 'ghost', icon: 'plus', onClick: () => {
+      const el = document.activeElement === body ? body : title;
+      const at = el.selectionStart ?? el.value.length;
+      el.value = `${el.value.slice(0, at)}${token}${el.value.slice(el.selectionEnd ?? at)}`.slice(0, Number(el.maxLength));
+      el.dispatchEvent(new Event('input')); el.focus();
+    } }) : null;
+    return h('section', { class: 'card stack morning-edit' },
+      h('h3', { class: 'row-title', text: t(`set.morning.case.${k}`) }),
+      h('label', { class: 'row-sub', for: title.id, text: t('set.morning.titleLabel') }), h('div', { class: 'field-box' }, title),
+      h('label', { class: 'row-sub', for: body.id, text: t('set.morning.bodyLabel') }), body,
+      addWorkout, h('div', { class: 'row-sub', text: t('set.morning.preview') }), pv);
+  };
+  const sh = openSheet({ title: t('set.morning.edit'), tall: true, content: h('div', { class: 'stack' },
+    h('p', { class: 'row-sub', text: t('set.morning.edit.hint', { token }) }),
+    ...CASES.map(section),
+    button({ label: t('common.save'), block: true, onClick: async () => {
+      const raw = Object.fromEntries(CASES.map((k) => [k, { title: fields[k].title.value, body: fields[k].body.value }]));
+      await updateSettings({ morningCustom: cleanCustom(raw) });
+      sh.close(); showToast({ message: t('set.morning.saved') }); onDone?.();
+    } }),
+    button({ label: t('set.morning.reset'), variant: 'secondary', block: true, onClick: async () => {
+      await updateSettings({ morningCustom: null }); sh.close(); showToast({ message: t('set.morning.resetDone') }); onDone?.();
+    } })) });
+}
 
 // Deleting needs a Google sign-in from the last 15 minutes (the server checks the same, migration 020): a phone left open
 // on a table cannot be used to erase the account. Before signing in again we note it, so the app comes back to this sheet.
@@ -116,6 +162,7 @@ export function settingsScreen({ onLanguage }) {
           el.addEventListener('change', async () => { if (/^\d{2}:\d{2}$/.test(el.value)) await updateSettings({ morningTime: el.value }); });
           return el;
         })())),
+      s.morningReminder === false ? null : list([listRow({ title: t('set.morning.edit'), icon: 'edit', onClick: () => morningTextSheet(draw) })]),
 
       h('div', { class: 'section-label', text: t('set.look') }),
       h('div', { class: 'field' }, h('label', { text: t('set.language') }),

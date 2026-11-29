@@ -989,3 +989,41 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 .wod-progress { display: grid; gap: var(--s-3); padding-block-start: var(--s-2); }
 .wod-clock-long { font-size: 34px; line-height: 1.2; text-align: center; } /* a capped score is words, not a clock */
 .wod-progress a.row { text-decoration: none; color: inherit; } /* the rows are links to the result, not underlined text */
+
+/* v1.52: rank-up celebrations and streak-flame styles from the shop (OUR DESIGN). Only transform/opacity animate. */
+.cb-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.rankup .ru-body { position: relative; z-index: 1; }
+.cb { position: absolute; display: block; }
+.cb-confetti { top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: cbfall linear both; }
+@keyframes cbfall { to { transform: translate(var(--drift), 110vh) rotate(var(--spin)); opacity: .3; } }
+.cb-spark { width: 14px; height: 14px; background: radial-gradient(circle, #fff 0 18%, #ffd76a 30%, transparent 62%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); transform: scale(var(--s)); animation: cbtwinkle 1.6s ease-in-out infinite both; opacity: 0; }
+@keyframes cbtwinkle { 50% { opacity: 1; transform: scale(calc(var(--s) * 1.3)) rotate(45deg); } }
+.cb-burst { width: 0; height: 0; }
+.cb-burst i { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); transform: rotate(var(--a)) translateY(0); opacity: 0; animation: cbburst 1.4s cubic-bezier(.2, .7, .3, 1) infinite both; }
+@keyframes cbburst { 10% { opacity: 1; } 100% { transform: rotate(var(--a)) translateY(-90px); opacity: 0; } }
+.cb-flash { inset: 0; background: #e8f4ff; opacity: 0; animation: cbflash 2.4s ease-out both; }
+@keyframes cbflash { 4% { opacity: .55; } 10% { opacity: 0; } 22% { opacity: .35; } 30%, 100% { opacity: 0; } }
+.cb-bolt { top: 0; width: 46px; height: 46vh; background: linear-gradient(#fff, #9fd3ff 60%, transparent); clip-path: polygon(55% 0, 20% 45%, 48% 45%, 15% 100%, 80% 38%, 52% 38%, 85% 0); filter: drop-shadow(0 0 10px #7df9ff); opacity: 0; animation: cbbolt 2s ease-out infinite both; }
+@keyframes cbbolt { 0% { opacity: 0; } 4% { opacity: 1; } 14% { opacity: .2; } 18% { opacity: .9; } 30%, 100% { opacity: 0; } }
+.cb-pillar { inset-block: 0; inset-inline: 32%; background: linear-gradient(90deg, transparent, rgb(255 215 106 / .35) 30%, rgb(255 241 184 / .6) 50%, rgb(255 215 106 / .35) 70%, transparent); filter: blur(6px); transform: scaleY(0); transform-origin: bottom; animation: cbpillar 1.4s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes cbpillar { to { transform: scaleY(1); } }
+.cb-laurel { left: 50%; top: 40%; width: 300px; height: 300px; margin: -150px 0 0 -150px; border-radius: 50%; border: 3px dashed rgb(255 215 106 / .8); box-shadow: 0 0 30px rgb(255 196 61 / .5), inset 0 0 30px rgb(255 196 61 / .35); animation: cbspin 9s linear infinite, fade 1.2s both; }
+@keyframes cbspin { to { transform: rotate(360deg); } }
+.cb-rise { bottom: -10px; width: 6px; height: 6px; border-radius: 50%; background: #ffd76a; box-shadow: 0 0 10px #ffc43d; animation: cbrise ease-out infinite both; }
+@keyframes cbrise { from { opacity: 0; } 15% { opacity: 1; } to { transform: translate(var(--drift), -105vh); opacity: 0; } }
+.flame-skin.fl-blue { color: #4fa3ff; filter: drop-shadow(0 0 8px rgb(79 163 255 / .7)); }
+.flame-skin.fl-green { color: #3ddc84; filter: drop-shadow(0 0 8px rgb(61 220 132 / .7)); }
+.flame-skin.fl-violet { color: #b46bff; filter: drop-shadow(0 0 8px rgb(180 107 255 / .75)); }
+.flame-skin.fl-ice { color: #dff6ff; filter: drop-shadow(0 0 6px #7df9ff) drop-shadow(0 0 12px rgb(125 249 255 / .5)); }
+.flame-skin.fl-phoenix { color: #ff8a3d; filter: drop-shadow(0 0 10px rgb(255 138 61 / .8)); animation: phoenix 2.4s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes phoenix { 0%, 100% { color: #ff8a3d; transform: scale(1); } 25% { color: #ffd76a; transform: scale(1.08) rotate(-3deg); } 50% { color: #ff3d6e; transform: scale(.96); } 75% { color: #ffc43d; transform: scale(1.06) rotate(3deg); } }
+.shop-flame { width: 32px; height: 32px; display: grid; place-items: center; flex: none; }
+.shop-flame svg { width: 28px; height: 28px; color: #ff8a3d; }
+:root[data-motion="reduce"] .flame-skin.fl-phoenix { animation: none; }
+@media (prefers-reduced-motion: reduce) { .flame-skin.fl-phoenix { animation: none; } }
+/* v1.52: warm-up sets planned in a saved workout */
+.warmup-box { display: grid; gap: var(--s-2); padding-block-start: 10px; }
+.warmup-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); align-items: end; }
+/* v1.52: morning reminder text editor */
+.morning-edit h3 { margin: 0; }
+.morning-preview { display: grid; gap: 2px; padding: var(--s-3); border-radius: 14px; background: var(--surface-3); }
