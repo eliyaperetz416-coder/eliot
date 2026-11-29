@@ -46,3 +46,8 @@ test('identity: the curve stays man/woman, "prefer not" is calculated like a man
   assert.equal(identityOf({ sex: 'm', identity: 'x' }), 'x');
   assert.equal(identityOf(null), 'm');
 });
+
+test('feminine overrides change whole words only, word for word', () => {
+  for (const [k, v] of Object.entries(hef)) assert.equal(v.split(/\s+/).length, he[k].split(/\s+/).length, k);
+  assert.equal(hef['ob.check.failed'], 'לא הצלחנו לבדוק את החשבון. בדקי חיבור ונסי שוב.');
+});
