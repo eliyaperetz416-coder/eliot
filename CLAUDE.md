@@ -14,6 +14,13 @@ Every change goes through the demo app before the real app:
 - Database (Supabase) changes have no separate demo database: test every migration first on a local Postgres in a sandbox, keep it backward compatible with the app version that is live, and apply it only after that.
 - The demo shares the real Supabase backend: never create fake crews, accounts or messages there while testing.
 
+## Release queue (several threads work in parallel)
+- Only the "testing and releases" thread (לנהל בדיקות ושחרור גרסאות) pushes to `staging` and moves `main`. Domain threads never push to `staging` or `main` themselves.
+- A domain thread works on its own branch (`claude/...`), runs the unit tests and the smoke checks for what it changed, then sends the releases thread: branch name, what changed (one line), what to check on the phone, and any Supabase migration.
+- Domain threads do not bump the version or stamp `sw.js`; the releases thread gives each release the next version number when it takes it from the queue (avoids two threads writing the same version).
+- The releases thread takes one release at a time: rebase it onto `staging`, bump + stamp, tests, push `staging`, Elia checks the demo, then `main`. The next one waits until the previous one is on `main` or dropped.
+- The queue is kept in the project files at `releases/queue.md`.
+
 ## Standing rules
 - Everything free; no AI APIs inside the app; kilograms only; Hebrew and English texts kept in parity; tier names stay in English.
 - Mark our own design choices with "OUR DESIGN" in code and docs; add a section to `docs/ASSUMPTIONS.md` and `docs/ASSUMPTIONS.he.md`, then `node scripts/build-numbers.mjs`. Bump `src/version.js` and `package.json`, then `node scripts/stamp-sw.mjs` (before starting smoke runs, never during one).
