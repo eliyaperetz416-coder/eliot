@@ -11,7 +11,8 @@ const shots = new URL(`../docs/stage-${process.env.STAGE ?? 3}/`, import.meta.ur
 mkdirSync(shots, { recursive: true });
 const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+// CHROMIUM_PATH: the cloud sandbox's Chromium by default; GitHub Actions sets it to the one Playwright installs.
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' });
 const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
 const errors = [];
 let failed = 0;
