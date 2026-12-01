@@ -1,14 +1,14 @@
 // Consistency bonus on the overall rank. OUR DESIGN: strength stays the main thing, showing up adds a little on top.
-// At most 40 points (v1.34; it was 20). It is worked out from your workouts, so it fades by itself if you stop.
+// At most 14 points (v1.54; it was 100). It is worked out from your workouts, so it fades by itself if you stop.
 
 export const BONUS = Object.freeze({
   WINDOW_DAYS: 28,       // training days counted in the last 4 weeks
-  DAY_POINTS_EACH: 2.5,  // points per training day (rounded), up to the cap (x2.5 in v1.35)
-  DAY_POINTS_CAP: 50,
+  DAY_POINTS_EACH: 0.5,  // points per training day (rounded), up to the cap (v1.54: 0.5, was 2.5)
+  DAY_POINTS_CAP: 7,
   GAP_DAYS: 3,           // the streak breaks after a gap longer than 3 days (same rule as the game streak)
-  STREAK_POINTS_PER_WEEK: 5,
-  STREAK_POINTS_CAP: 50, // 5 points per full week of streak, up to 50
-  MAX: 100,
+  STREAK_POINTS_PER_WEEK: 1,
+  STREAK_POINTS_CAP: 7,  // 1 point per full week of streak, up to 7 (v1.54, was 5 up to 50)
+  MAX: 14,
 });
 
 const DAY = 86400000;

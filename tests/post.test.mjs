@@ -49,8 +49,8 @@ test('"Rank pending" until 3 ranked exercises exist; the third creates the first
   assert.equal(r2.summary.rankChange.kind, 'first');
   const muscles = aggregate([563, 652, 597]); // chest, back, quads each one exercise
   assert.equal(r2.summary.overallAfter.strength, muscles);
-  assert.equal(r2.summary.overallAfter.bonus, 13); // two training days (+5) and three muscle groups trained this week (+8)
-  assert.equal(r2.summary.overallAfter.rating, muscles + 13);
+  assert.equal(r2.summary.overallAfter.bonus, 2); // two training days (+1) and three muscle groups trained this week (+1); one set each, so no activity points
+  assert.equal(r2.summary.overallAfter.rating, muscles + 2);
   assert.equal(tierFor(muscles).tier, 'diamond');
 });
 

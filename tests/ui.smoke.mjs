@@ -922,7 +922,9 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.wod-clock-card');
     await page.goto(`${base}#/ladder`);
     await page.waitForSelector('.bonus-card');
-    assert.match(await page.locator('.bonus-row', { hasText: T('WOD', 'Benchmark') }).textContent(), /\+10\/40/);
+    assert.match(await page.locator('.bonus-row', { hasText: T('WOD', 'Benchmark') }).textContent(), /\+3\/6/); // v1.54: 2 per WOD + 1 for a personal best, up to 6
+    assert.match(await page.locator('.bonus-total').textContent(), /\/ 150/, 'v1.54: at most 150 on top of strength');
+    assert.match(await page.locator('.bonus-row', { hasText: T('ימי אימון:', 'Training days:') }).textContent(), /\/100/, 'the permanent activity row');
     // clean up so later checks see the same history as before
     await page.goto(`${base}#/history`); await page.locator('.hist-row').first().click();
     await page.getByRole('button', { name: T('מחיקת התוצאה', 'Delete the score') }).click();

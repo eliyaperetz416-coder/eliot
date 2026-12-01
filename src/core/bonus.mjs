@@ -1,28 +1,37 @@
 // Rank bonuses on top of strength (OUR DESIGN, v1.34). Strength (your best sets) stays the main thing; these are the other ways to rise
 // when you cannot add weight. Each one has its own maximum. Everything is worked out from your workouts, so all of them except the
-// milestones fade by themselves if you stop. Pure.
+// activity points fade by themselves if you stop. Pure.
 import { consistencyBonus, BONUS } from './consistency.mjs';
 import { muscleRatings } from './ranks.mjs';
+import { isValidWorkout } from './game.mjs';
+import { dateKey } from './workout.mjs';
 
 export const PARTS = Object.freeze({
-  VOLUME_MAX: 38,          // this week's volume vs your average week over the 4 weeks before: 1.25 points per 1% more, up to +30%
-  VOLUME_PER_PCT: 1.25,
-  COVER_PER_GROUP: 2.5,    // points per main muscle group trained in the last 7 days (rounded)
-  COVER_MAX: 25,
-  BALANCE_MAX: 13,         // weakest main group relative to your strongest one (needs all 10 groups ranked)
-  MILESTONES: Object.freeze([[25, 8], [50, 15], [100, 25], [200, 38]]), // permanent: workouts done -> points
+  // v1.54 (Elia 01.12: "a mix of everything"): strength stays the base. The parts that fade add up to at most 50
+  // (they were 379 in v1.53, almost four tiers), and permanent activity points (up to 100) replace the workout milestones.
+  VOLUME_MAX: 6,           // this week's volume vs your average week over the 4 weeks before: 0.2 points per 1% more, up to +30%
+  VOLUME_PER_PCT: 0.2,
+  COVER_PER_GROUP: 0.4,    // points per main muscle group trained in the last 7 days (rounded)
+  COVER_MAX: 4,
+  BALANCE_MAX: 2,          // weakest main group relative to your strongest one (needs all 10 groups ranked)
   GOAL_WEEKS: 5,           // the current week and the 4 before it
-  GOAL_POINTS_PER_WEEK: 5, // for each week with at least your weekly goal of training days
-  GOAL_MAX: 25,
-  QUEST_DAILY_LP: 5,       // v1.36: quests give rank points (LP) instead of drachmas. A claimed daily quest counts for 5 ...
-  QUEST_WEEKLY_LP: 20,     // ... and the weekly one for 20, for 28 days after you claim it
+  GOAL_POINTS_PER_WEEK: 1, // for each week with at least your weekly goal of training days
+  GOAL_MAX: 5,
+  QUEST_DAILY_LP: 1,       // v1.36: quests give rank points (LP). A claimed daily quest counts for 1 ...
+  QUEST_WEEKLY_LP: 4,      // ... and the weekly one for 4, for 28 days after you claim it
   QUEST_WINDOW_DAYS: 28,
-  QUEST_MAX: 100,
-  WOD_LP: 5,               // v1.45: each benchmark workout (Cindy, Fran, Murph...) done in the last 28 days ...
-  WOD_PR_LP: 5,            // ... and 5 more when it was a personal best
+  QUEST_MAX: 13,
+  WOD_LP: 2,               // v1.45: each benchmark workout (Cindy, Fran, Murph...) done in the last 28 days ...
+  WOD_PR_LP: 1,            // ... and 1 more when it was a personal best
   WOD_WINDOW_DAYS: 28,
-  WOD_MAX: 40,
-});
+  WOD_MAX: 6,
+  // v1.54, permanent (never fades): 2 points per training day with a valid workout (one day counts once) and 1 per all-time
+  // personal record set that day (at most 2 a day). OUR DESIGN, from the activity-points draft.
+  ACTIVITY_PER_DAY: 2,
+  ACTIVITY_PER_PR: 1,
+  ACTIVITY_PR_PER_DAY_MAX: 2,
+  ACTIVITY_MAX: 100,
+})
 export const MAIN_GROUPS = Object.freeze(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs']);
 
 let questClaims = {};
@@ -66,11 +75,19 @@ export function balanceBonus(workouts, byId, ratings, now) {
   return { cover: hit.size, trained: [...hit], coverPoints, balancePoints, points: coverPoints + balancePoints };
 }
 
-export function milestoneBonus(workouts) {
-  const n = new Set(workouts.filter((w) => w.endedMs).map((w) => w.id ?? w.endedMs)).size;
-  let points = 0, next = null;
-  for (const [count, pts] of PARTS.MILESTONES) { if (n >= count) points = pts; else if (!next) next = { count, pts }; }
-  return { points, workouts: n, next };
+/** Permanent activity points (v1.54): 2 per training day with a valid workout, +1 per all-time PR set that day (at most 2), up to 100. */
+export function activityBonus(workouts, now = Infinity) {
+  const dayOf = (w) => w.dateKey ?? dateKey(w.endedMs);
+  const byDay = new Map();
+  for (const w of workouts) {
+    if (!w.endedMs || w.endedMs > now || !isValidWorkout(w)) continue;
+    const prs = w.wod ? (w.wod.pr ? 1 : 0) : (w.entries ?? []).reduce((n, e) => n + (e.sets ?? []).filter((s) => s.done && s.type !== 'warmup' && s.prAllTime).length, 0);
+    const k = dayOf(w);
+    byDay.set(k, (byDay.get(k) ?? 0) + prs);
+  }
+  let raw = 0, prs = 0;
+  for (const n of byDay.values()) { const p = Math.min(PARTS.ACTIVITY_PR_PER_DAY_MAX, n); prs += p; raw += PARTS.ACTIVITY_PER_DAY + p * PARTS.ACTIVITY_PER_PR; }
+  return { points: Math.min(PARTS.ACTIVITY_MAX, raw), days: byDay.size, prs };
 }
 
 /** LP from quests you claimed in the last 28 days (daily keys start with 'd:', the weekly one with 'w:'). */
@@ -106,18 +123,20 @@ export function goalBonus(workouts, now, goal = defaultGoal) {
 
 /**
  * Everything that adds to the overall rating besides strength. `ratings` is { exerciseId: bestRating }.
- * Returns { total, max, parts: { consistency, volume, balance, milestones, goal } } (each part has its own `points`).
+ * Returns { total, max, parts: { consistency, volume, balance, activity, goal, quests, wods } } (each part has its own `points`).
  */
 export function rankBonus({ workouts, byId, ratings, now = Date.now(), weeklyGoal, claims } = {}) {
   const consistency = consistencyBonus(workouts, now);
   const volume = volumeBonus(workouts, now);
   const balance = balanceBonus(workouts, byId, ratings, now);
-  const milestones = milestoneBonus(workouts);
+  const activity = activityBonus(workouts, now);
   const goal = goalBonus(workouts, now, weeklyGoal ?? defaultGoal);
   const quests = questBonus(claims ?? questClaims, now);
   const wods = wodBonus(workouts, now);
-  const parts = { consistency: { ...consistency, points: consistency.total }, volume, balance, milestones, goal, quests, wods };
+  const parts = { consistency: { ...consistency, points: consistency.total }, volume, balance, activity, goal, quests, wods };
   const total = Object.values(parts).reduce((n, p) => n + p.points, 0);
   return { total, max: MAX_BONUS, parts };
 }
-export const MAX_BONUS = BONUS.MAX + PARTS.VOLUME_MAX + PARTS.COVER_MAX + PARTS.BALANCE_MAX + PARTS.MILESTONES[PARTS.MILESTONES.length - 1][1] + PARTS.GOAL_MAX + PARTS.QUEST_MAX + PARTS.WOD_MAX;
+export const MAX_BONUS = BONUS.MAX + PARTS.VOLUME_MAX + PARTS.COVER_MAX + PARTS.BALANCE_MAX + PARTS.GOAL_MAX + PARTS.QUEST_MAX + PARTS.WOD_MAX + PARTS.ACTIVITY_MAX;
+/** The parts that fade when you stop (everything except activity): at most 50. */
+export const MAX_FADING = MAX_BONUS - PARTS.ACTIVITY_MAX;
