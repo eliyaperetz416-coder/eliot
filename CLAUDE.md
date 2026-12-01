@@ -9,7 +9,7 @@ Every change goes through the demo app before the real app:
 1. Commit and push to the `staging` branch (never straight to `main`).
 2. Vercel builds the demo from `staging` (a preview deployment, its own address, separate from the real app; it opens after a Vercel login).
 3. Run the checks: unit tests (`node --test tests/*.test.mjs`, must end with `# fail 0`), the smoke checks for what changed (`ONLY="..." STAGE=99 node tests/ui.smoke.mjs`), and confirm the `staging` deployment is READY and loads. GitHub Actions (`.github/workflows/tests.yml`) also runs the unit tests and the full smoke on every push to `staging` and `main`; its run for the commit must be green.
-4. Only when everything passes, bring the same commit to `main` (fast-forward `main` to `staging`) — that is the real app. Then tag that commit with its version (`git tag vX.Y.Z && git push origin vX.Y.Z`) so it is easy to roll back to.
+4. Only when everything passes, bring the same commit to `main` (fast-forward `main` to `staging`) — that is the real app. When the Actions run on `main` is green it tags the commit with its version (`vX.Y.Z`, from `src/version.js`) by itself, so it is easy to roll back to; a version that was already tagged keeps its first tag.
 5. If anything fails on the demo, fix it on `staging`; `main` is not touched.
 - Database (Supabase) changes have no separate demo database: test every migration first on a local Postgres in a sandbox, keep it backward compatible with the app version that is live, and apply it only after that.
 - The demo shares the real Supabase backend: never create fake crews, accounts or messages there while testing.

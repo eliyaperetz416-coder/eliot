@@ -41,3 +41,23 @@ jobs:
           name: smoke-screenshots
           path: docs/stage-99/
           retention-days: 7
+  # After both pass on main (the real app), mark the commit with its version, e.g. v1.54.0, so it is easy to roll back to.
+  tag:
+    if: github.ref == 'refs/heads/main'
+    needs: [unit, smoke]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag the release
+        run: |
+          v="v$(node -e "import('./src/version.js').then(m => console.log(m.APP_VERSION))")"
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            echo "$v already tagged at $(git rev-list -n1 "$v")"
+          else
+            git tag "$v" "$GITHUB_SHA" && git push origin "$v" && echo "tagged $v"
+          fi
