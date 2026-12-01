@@ -18,7 +18,11 @@ Every change goes through the demo app before the real app:
 - Only the "testing and releases" thread (לנהל בדיקות ושחרור גרסאות) pushes to `staging` and moves `main`. Domain threads never push to `staging` or `main` themselves.
 - A domain thread works on its own branch (`claude/...`), runs the unit tests and the smoke checks for what it changed, then sends the releases thread: branch name, what changed (one line), what to check on the phone, and any Supabase migration.
 - Domain threads do not bump the version or stamp `sw.js`; the releases thread gives each release the next version number when it takes it from the queue (avoids two threads writing the same version).
-- The releases thread takes one release at a time: rebase it onto `staging`, bump + stamp, tests, push `staging`, Elia checks the demo, then `main`. The next one waits until the previous one is on `main` or dropped.
+- The releases thread takes one release at a time: rebase it onto `staging`, bump + stamp, tests, push `staging`, then `main`. The next one waits until the previous one is on `main` or dropped.
+- Two kinds of release (Elia, 2026-12-01: not every update needs a demo check). Every release still goes through `staging`, the tests and the green Actions run.
+  - Small: texts, small visual fixes, internal cleanups, tests/tooling. Goes to `main` as soon as the checks pass, without waiting for Elia.
+  - Big: rank/points math, sync, the database, anything that changes existing users' data, new screens or features. Waits on the demo until Elia approves.
+  - The Hebrew message for each release says which kind it was.
 - The queue is kept in the project files at `releases/queue.md`.
 
 ## Standing rules
