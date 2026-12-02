@@ -46,6 +46,27 @@ export const PATTERNS = {
   bridge: { g: 'glutes', f: ['hip-thrust', 'cable-glute', 'pull-through'] },
   abs: { g: 'abs', f: ['cable-crunch', 'ab-machine', 'cable-rotation', 'pallof', 'side-bend-db', 'side-bend-bb'], bodyweight: true },
 };
+/**
+ * OUR DESIGN (home and dumbbell-only plans, 2026-12-01): fallback exercises for a pattern, used ONLY when the chosen equipment leaves the
+ * pattern with no exercise of its usual families (a bodyweight-only plan used to get days of 1-2 exercises, a dumbbell-only plan no squat).
+ * Listed by id, in order of preference; they may belong to a neighbouring muscle group (a hip extension for the hinge).
+ */
+export const HOME_FALLBACK = {
+  squat: ['dumbbell-squat', 'dumbbell-squat-to-a-bench', 'air-squat'],
+  lunge: ['split-squat-with-dumbbells', 'dumbbell-rear-lunge', 'step-up-with-knee-raise'],
+  hinge: ['hyperextensions-with-no-hyperextension-bench', 'butt-lift-bridge'],
+  hrow: ['inverted-row-with-straps', 'chin-up'],
+  ipress: ['push-ups-with-feet-elevated'],
+  fly: ['push-up-wide'],
+  vpress: ['handstand-push-up'],
+  triceps: ['dips-triceps-version'],
+  curl: ['chin-up'],
+  bridge: ['butt-lift-bridge', 'glute-kickback'],
+  deadlift: ['hyperextensions-with-no-hyperextension-bench'],
+};
+/** Fallbacks too hard for a beginner (OUR DESIGN). */
+const HARD_FOR_BEGINNER = new Set(['handstand-push-up']);
+
 const EXCLUDE = /guillotine|neck|behind|sissy|jefferson|zercher|overhead-squat|one-leg|pistol|single|one-arm|alternat|lying-one|bench-pull|rear-pull|mixed|zottman|drag|spider|jm-press|olympic|box-squat|side-split|kneeling|wide-stance|narrow|reverse|lying|incline-hammer|svend|bradford|good-morning-off|hanging-bar|seated-good|t-bar|weighted-bench|bench-dip/;
 
 const S = (p, pri, main = false, only = null) => ({ p, pri, main, only });
@@ -76,6 +97,11 @@ function candidates(pattern, ctx, equipSet) {
     if (P.f.includes(ex.family)) return true;
     return !!P.bodyweight && ex.muscleGroup === 'abs' && ex.type === 'bodyweight' && !/hanging|ab-roller|rollout|knee-hip|jackknife|pike/.test(ex.id);
   });
+  if (!list.length && HOME_FALLBACK[pattern]) {
+    const byId = new Map(ctx.exercises.map((ex) => [ex.id, ex]));
+    return HOME_FALLBACK[pattern].map((id) => byId.get(id))
+      .filter((ex) => ex && equipSet.has(ex.equipment) && !(ctx.experience === 'beginner' && HARD_FOR_BEGINNER.has(ex.id)));
+  }
   const rank = (ex) => { const i = P.f.indexOf(ex.family); return i < 0 ? 99 : i; };
   const std = (ex) => (ratio(ex) >= 0.75 && ratio(ex) <= 1.3 ? 0 : 1);
   return list.sort((a, b) => std(a) - std(b) || rank(a) - rank(b) || Math.abs(ratio(a) - 1) - Math.abs(ratio(b) - 1) || a.id.localeCompare(b.id));
@@ -142,6 +168,7 @@ export function generatePlan(input, ctx, now = Date.now()) {
   ratioOf = ctx.ratios ?? null;
   const goal = GOALS.includes(input.goal) ? input.goal : 'hypertrophy';
   const experience = EXPERIENCE.includes(input.experience) ? input.experience : 'beginner';
+  ctx = { ...ctx, experience };
   const days = Math.min(6, Math.max(2, Math.round(input.days ?? 3)));
   const weeks = PLAN_WEEKS.includes(input.weeks) ? input.weeks : 4;
   const equipment = (input.equipment?.length ? input.equipment : GYM_EQUIPMENT).filter((e) => GYM_EQUIPMENT.includes(e));
@@ -150,7 +177,10 @@ export function generatePlan(input, ctx, now = Date.now()) {
   const seed = input.seed ?? now;
   const warnings = [];
 
-  const sessions = SPLITS[days].map((type) => {
+  // OUR DESIGN: with bodyweight only, push/pull/legs and upper/lower days run out of exercises (2 a day), so every day is full body.
+  const homeOnly = equipment.length === 1 && equipment[0] === 'bodyweight';
+  const split = homeOnly ? Array.from({ length: days }, (_, i) => ['fullA', 'fullB', 'fullC'][i % 3]) : SPLITS[days];
+  const sessions = split.map((type) => {
     const slots = [];
     for (const s of TEMPLATES[type].filter((x) => !x.only || x.only.includes(goal))) {
       if (candidates(s.p, ctx, equipSet).length) { slots.push({ ...s, sets: 0 }); continue; }
@@ -178,7 +208,7 @@ export function generatePlan(input, ctx, now = Date.now()) {
         const block = sl.main ? 0 : Math.floor((w - 1) / 3);
         const rng = mulberry32(hashSeed(`${seed}:${di}:${si}:${sl.p}:${block}`));
         const ex = pick(candidates(sl.p, ctx, equipSet), rng, used);
-        if (!ex) return;
+        if (!ex || used.has(ex.id)) return; // never the same exercise twice in one day (a fallback can serve two patterns)
         used.add(ex.id);
         const rs = repScheme(goal, sl, ex);
         entries.push({

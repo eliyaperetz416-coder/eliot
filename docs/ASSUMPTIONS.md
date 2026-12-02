@@ -391,3 +391,10 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → "Accent colour": **Fixed** (default, as before: the theme's gold or bronze, or a colour bought in the shop) or **By rank** (the colour of your current overall tier, the same one Today's crest shows).
 - **Order:** "By rank" wins over a shop colour while it is on; before your first overall rank it falls back to the shop colour or the theme's. Greek God uses the cyan end of its gradient.
 - The colour is made readable in each theme (dark / marble) the same way as every other accent, and the choice syncs between devices like the theme.
+
+
+## Plans for home (bodyweight only) and dumbbells only
+- **Before, a plan with only "bodyweight" chosen gave days of 1-2 exercises, and a dumbbell-only plan had no squat.** OUR DESIGN fix in `src/core/generator.mjs`.
+- **Fallback exercises (`HOME_FALLBACK`):** used only when the chosen equipment leaves a movement with no exercise of its usual kind. For example: squat → dumbbell squat or air squat; hinge → back extension or glute bridge; row → chin-up; incline press → feet-elevated push-up; overhead press → handstand push-up (never for beginners); triceps → dips. With the full gym nothing changes.
+- **Bodyweight only = full body every day.** Push/pull/legs and upper/lower days have too few bodyweight exercises, so a bodyweight-only plan of any length rotates three full-body days.
+- **The same exercise never appears twice in one day.**

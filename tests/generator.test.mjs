@@ -132,3 +132,29 @@ test('preset workout templates (PPL, Upper/Lower, AB, Full Body, Bro split)', ()
   for (const d of dumbbells) for (const e of d.entries) assert.equal(byId[e.exerciseId].equipment, 'dumbbell');
   assert.equal(typeof mulberry32(1)(), 'number');
 });
+
+test('home (bodyweight only) and dumbbell-only plans get full days from the fallback exercises', () => {
+  const extra = JSON.parse(readFileSync(new URL('../src/data/extra-exercises.json', import.meta.url), 'utf8')).exercises;
+  const have = new Set(exercises.map((e) => e.id));
+  const lib = [...exercises, ...extra.filter((e) => !have.has(e.id))];
+  const libById = Object.fromEntries(lib.map((e) => [e.id, e]));
+  const gen = (o) => generatePlan({ seed: 'test', ...o }, { exercises: lib, ratios: cal.ratios }, 1_750_000_000_000);
+  const byId = libById;
+  for (const goal of GOALS) for (const days of [2, 3, 4, 5, 6]) for (const experience of EXPERIENCE) {
+    const home = gen({ goal, days, experience, weeks: 4, equipment: ['bodyweight'] });
+    for (const d of home.days) {
+      assert.ok(d.entries.length >= 3, `bodyweight ${goal}/${days}/${experience}: day ${d.week}.${d.day} has ${d.entries.length}`);
+      assert.equal(new Set(d.entries.map((e) => e.exerciseId)).size, d.entries.length, 'no exercise twice in a day');
+      for (const e of d.entries) assert.equal(byId[e.exerciseId].equipment, 'bodyweight');
+      if (experience === 'beginner') assert.ok(!d.entries.some((e) => e.exerciseId === 'handstand-push-up'), 'no handstand push-ups for beginners');
+    }
+    const db = gen({ goal, days, experience, weeks: 4, equipment: ['dumbbell'] });
+    assert.ok(db.days.filter((d) => d.week === 1).some((d) => d.entries.some((e) => e.pattern === 'squat')), `dumbbell ${goal}/${days}: has a squat`);
+    for (const d of db.days) for (const e of d.entries) assert.equal(byId[e.exerciseId].equipment, 'dumbbell');
+  }
+});
+
+test('fallback exercises are only used when the usual families have nothing', () => {
+  const full = gen({ goal: 'hypertrophy', days: 3, experience: 'intermediate', weeks: 4 });
+  for (const d of full.days) for (const e of d.entries) assert.ok(!['air-squat', 'dumbbell-squat'].includes(e.exerciseId) || e.pattern !== 'squat', 'full gym keeps the usual squats');
+});
