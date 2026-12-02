@@ -1064,8 +1064,9 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/routine/${rid}`);
     await page.waitForSelector(`#rw-${entryId}`);
     await page.fill(`#rw-${entryId}`, '62.5');
-    await page.waitForTimeout(300);
-    await page.reload();
+    // wait until the weight is saved, not a fixed 300 ms (too short on a slow GitHub runner)
+    await page.waitForFunction(async (rid) => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('routines')).find((r) => r.id === rid)?.entries?.[0]?.weight == 62.5; }, rid, { timeout: 10000 });
+    await reloadPage(page);
     await page.waitForSelector(`#rw-${entryId}`);
     assert.equal(await page.inputValue(`#rw-${entryId}`), '62.5');
     await page.screenshot({ path: `${shots}${lang}-routine-weight.png`, fullPage: true });
