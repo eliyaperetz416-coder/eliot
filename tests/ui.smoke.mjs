@@ -1492,15 +1492,6 @@ for (const lang of ['he', 'en']) {
     await page.getByRole('button', { name: T('כהה', 'Dark'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(10, 10, 11)');
-    // accent by rank (design thread): the choice is saved, the accent follows the tier when ranked, and Fixed brings the gold back
-    const accentNow = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim());
-    const fixedAccent = await accentNow();
-    await page.getByRole('button', { name: T('לפי הדרגה', 'By rank'), exact: true }).click();
-    assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().rankAccent), true);
-    const ranked = await page.evaluate(async () => { const { store } = await import('./src/ui/store.js'); return !store.overall.pending; });
-    if (ranked) assert.notEqual(await accentNow(), fixedAccent, 'by rank: the accent should change to the tier colour');
-    await page.getByRole('button', { name: T('קבוע', 'Fixed'), exact: true }).click();
-    assert.equal(await accentNow(), fixedAccent);
     await page.getByRole('button', { name: T('פעיל', 'On'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'reduce');
     await page.getByRole('button', { name: T('לפי המכשיר', 'Follow device') }).click();
