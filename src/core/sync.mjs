@@ -36,3 +36,30 @@ export function newerApp(a, b) {
   for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] ?? 0) - (y[i] ?? 0); if (d) return d > 0; }
   return false;
 }
+
+/* ---- Slim sync (OUR DESIGN, v1.55, performance thread) ----
+ * The account copy is the whole snapshot, sent again on every change, and the server caps it (MAX_SYNC_BYTES). About a third
+ * of a posted workout is numbers the app works out again from the sets anyway (recalcAll in post.mjs: rating, 1RM, metric,
+ * record flags). They are left out of the upload, and the workout is marked `slim`; a phone that receives slim
+ * workouts works them out again when it starts (store.js, rehydrateSlim) and keeps the full copy itself. The backup file
+ * stays full. Older apps never read a slim copy: a newer app wrote it, so they stop at 'old-app' (newerApp above). */
+export const COMPUTED_SET_FIELDS = ['metric', 'oneRM', 'rating', 'prFirst', 'prWeekly', 'prAllTime'];
+
+/** A copy of the snapshot without what can be computed again. Never changes `data`. */
+export function slimForSync(data) {
+  if (!data || !Array.isArray(data.workouts)) return data;
+  const workouts = data.workouts.map((w) => {
+    if (!w || !Array.isArray(w.entries)) return w;
+    const entries = w.entries.map((e) => (Array.isArray(e?.sets) ? { ...e, sets: e.sets.map((s) => {
+      if (!s || typeof s !== 'object') return s;
+      const out = { ...s };
+      for (const k of COMPUTED_SET_FIELDS) delete out[k];
+      if (out.done) delete out.touched; // only an unfinished set of a live workout needs it
+      return out;
+    }) } : e));
+    return { ...w, entries, slim: 1 }; // stats stay: small, and their duration cannot always be worked out again
+  });
+  return { ...data, workouts };
+}
+
+export const hasSlim = (workouts) => (workouts ?? []).some((w) => w?.slim);

@@ -8,7 +8,7 @@ import { collectData, applyImport, resetAll } from './backup.js';
 import { store, subscribe } from './store.js';
 import { onSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
-import { decideSync, tooBig, hasLocalData, snapshotHash, newerApp, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
+import { decideSync, tooBig, hasLocalData, snapshotHash, newerApp, slimForSync, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
 import { mergeData, validData } from '../core/backup.mjs';
 import { APP_VERSION } from '../version.js';
 
@@ -45,7 +45,7 @@ async function remoteFull(uid) {
 
 /** Writes the snapshot only if the server still holds `expected` (null = no row yet). -> { status: 'ok', version } | 'conflict' | 'too-big' | 'rejected' */
 async function write(uid, data, expected, meta) {
-  const row = { user_id: uid, data, app_version: APP_VERSION };
+  const row = { user_id: uid, data: slimForSync(data), app_version: APP_VERSION }; // the phone keeps the full copy (core/sync.mjs)
   if (!meta.consentSent && meta.consentAt) { row.consent_at = new Date(meta.consentAt).toISOString(); row.consent_version = meta.consentVersion; }
   const body = JSON.stringify(row);
   if (tooBig(body)) return 'too-big';

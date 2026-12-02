@@ -1,7 +1,8 @@
 // App state: profile, bodyweight log, posted workouts, draft, bests. Loaded once, persisted to IndexedDB.
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
+import { bestsFrom, ratingsOf, afterEdit, rankIndex, recalcAll } from '../core/post.mjs';
+import { hasSlim } from '../core/sync.mjs';
 import { overallRating } from '../core/ranks.mjs';
 import { rankBonus, setWeeklyGoal, setQuestClaims } from '../core/bonus.mjs';
 import { getSettings } from './storage.js';
@@ -70,10 +71,21 @@ export async function initStore() {
   store.bwLog = bw.sort((a, b) => a.ms - b.ms);
   store.workouts = workouts.map(migrateWorkout).filter(Boolean).sort((a, b) => a.startedMs - b.startedMs);
   store.draft = newestDraft(draftDb, lsDraft());
+  await rehydrateSlim();
   // v1.51.1: WOD days from before v1.50.4 never counted for the streak; the history puts them back (never lowers it)
   const healed = healStreak(store.game, store.workouts, todayKey());
   if (healed !== store.game) { store.game = healed; await dbPut('game', healed, 'me').catch(() => {}); }
   recompute();
+}
+
+/** Workouts that came from the account without their computed numbers (core/sync.mjs, slimForSync): work them out again
+ *  over the whole history (record flags depend on what came before) and keep the full copy on this phone. */
+async function rehydrateSlim() {
+  if (!hasSlim(store.workouts)) return;
+  const kept = new Map(store.workouts.map((w) => [w.id, w.stats]));
+  store.workouts = recalcAll(store.workouts, data().byId);
+  for (const w of store.workouts) { const was = kept.get(w.id); if (was?.durationSec != null) w.stats.durationSec = was.durationSec; delete w.slim; }
+  await dbBatch(store.workouts.map((w) => ['put', 'workouts', w])).catch(() => {});
 }
 
 export const bodyweightKg = () => latestBodyweight(store.bwLog);

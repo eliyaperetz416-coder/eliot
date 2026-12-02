@@ -2140,6 +2140,34 @@ await check('accounts: two phones — an old phone pulls newer data (never pushe
   await c.close();
 });
 
+await check('accounts: slim sync — the upload leaves out ratings and records, a phone that pulls works them out again', async () => {
+  const t0 = Date.now() - 3 * 86400e3;
+  const set = (idx, weight, reps, at) => ({ idx, type: 'normal', weight, reps, done: true, doneAt: at, bwAtSet: 60 });
+  const w = (id, ms, sets) => ({ id, schemaVersion: 1, startedMs: ms, endedMs: ms + 3600e3, dateKey: new Date(ms).toISOString().slice(0, 10), name: '', notes: '', entries: [{ id: `${id}-e`, exerciseId: 'barbell-bench-press-medium-grip', supersetGroup: null, restSec: 120, notes: '', sets }], stats: { volume: 0, workingSets: sets.length, prs: 0, durationSec: 3600 }, slim: 1 });
+  const data = { ...cloudData([]), workouts: [w('s-1', t0, [set(0, 50, 5, t0 + 1000)]), w('s-2', t0 + 86400e3, [set(0, 60, 5, t0 + 86400e3 + 1000)])] };
+  const c = await phone(); const acct = await installFakeSupabase(c, { remote: { data, version: 1 } });
+  const p = await c.newPage(); p.on('pageerror', (e) => errors.push(`slim sync: ${e.message}`));
+  await p.goto(base); await p.waitForSelector('#google'); await p.check('#consent'); await p.click('#google');
+  await throughCatchUp(p);
+  await p.waitForTimeout(1500);
+  const local = await p.evaluate(async () => (await (await import('./src/ui/db.js')).dbAll('workouts')).sort((a, b) => a.startedMs - b.startedMs));
+  assert.equal(local.length, 2);
+  assert.ok(local.every((x) => !x.slim), 'the full copy is kept on the phone');
+  assert.ok(local.every((x) => x.entries[0].sets[0].rating > 0 && x.entries[0].sets[0].oneRM > 0), 'ratings worked out again');
+  assert.equal(local[1].entries[0].sets[0].prAllTime, true, 'records worked out again over the history');
+  assert.equal(local[1].stats.durationSec, 3600, 'the duration from the account stays');
+  // a change here: the upload is slim
+  await p.evaluate(async () => { const { dbPut } = await import('./src/ui/db.js'); await dbPut('workouts', { id: 'here-1', startedMs: Date.now(), endedMs: Date.now(), entries: [], stats: { workingSets: 0 } }); });
+  const n0 = acct.uploads.length;
+  await syncAndSettle(p);
+  assert.ok(acct.uploads.length > n0, 'uploaded');
+  const up = acct.remote.data.workouts;
+  assert.equal(up.length, 3);
+  assert.ok(up.every((x) => x.slim === 1), 'marked slim');
+  assert.ok(up.flatMap((x) => x.entries.flatMap((e) => e.sets)).every((s) => !('rating' in s) && !('oneRM' in s) && !('prAllTime' in s) && s.bwAtSet === 60), 'no computed numbers, inputs kept');
+  await c.close();
+});
+
 await check('accounts: a new phone whose first account check fails waits and retries, instead of starting as a new person', async () => {
   const c = await phone(); await installFakeSupabase(c, { remote: { data: cloudData(['a-1']) }, failReads: 1 });
   const p = await c.newPage(); await p.goto(base); await p.waitForSelector('#google');
