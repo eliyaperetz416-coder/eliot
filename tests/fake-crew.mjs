@@ -1,6 +1,7 @@
 // An in-memory stand-in for the crew database (same rules as the SQL functions) so UI tests do not need the network.
 export function createFakeCrew() {
   const reqInbox = [];
+  const feedbackInbox = [];
   const groups = new Map(); // code -> { name, members: [] , messages: [] }
   const byToken = new Map(); // token -> { group, member }
   let msgId = 0;
@@ -122,6 +123,14 @@ export function createFakeCrew() {
       reqInbox.push({ id, device: p_device, name: String(p_name).trim(), links: (p_links ?? []).filter((x) => /^https:\/\//.test(x)), status: 'new', reply: '' });
       return id;
     },
+    submit_feedback({ p_device, p_kind, p_body, p_version, p_screen, p_lang }) {
+      if (!p_device || String(p_device).length < 32) fail('bad_token');
+      if (!String(p_body ?? '').trim()) fail('bad_body');
+      if (!['bug', 'idea', 'other'].includes(p_kind)) fail('bad_kind');
+      if (feedbackInbox.filter((x) => x.device === p_device).length >= 5) fail('too_many');
+      feedbackInbox.push({ id: feedbackInbox.length + 1, device: p_device, kind: p_kind, body: String(p_body).trim(), version: p_version, screen: p_screen, lang: p_lang });
+      return feedbackInbox.length;
+    },
     my_exercise_requests({ p_device }) { return reqInbox.filter((r) => r.device === p_device).map(({ id, status, reply }) => ({ id, status, reply })); },
   };
   const calls = [];
@@ -139,5 +148,5 @@ export function createFakeCrew() {
       return route.fulfill({ status: 400, headers, body: JSON.stringify({ code: 'P0001', message: e.message }) });
     }
   }
-  return { handle, calls, groups, links, reqInbox, OWNER_KEY, install: (ctx) => ctx.route(/supabase\.co\/rest\/v1\/rpc\//, handle) };
+  return { handle, calls, groups, links, reqInbox, feedbackInbox, OWNER_KEY, install: (ctx) => ctx.route(/supabase\.co\/rest\/v1\/rpc\//, handle) };
 }
