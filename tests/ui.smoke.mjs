@@ -201,7 +201,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.sheet .bell-list .news-card.card-accent');
     await page.click('.sheet .news-card .btn');
     await page.waitForSelector('.sheet .news-list');
-    assert.equal(await page.locator('.sheet .news-list li').count(), 8);
+    assert.equal(await page.locator('.sheet .news-list li').count(), 11); // v1.54: 3 items about the rank update on top
     await page.screenshot({ path: `${shots}${lang}-whats-new.png` });
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
@@ -2069,7 +2069,7 @@ await check('accounts: an old phone moves its data (and crew spot) to the accoun
   await p.waitForSelector('.ob-step .ob-actions .btn-ghost', { timeout: 10000 });
   await p.click('.ob-step .ob-actions .btn-ghost'); // notifications: not now
   await p.waitForSelector('.ob-step .news-list');
-  assert.equal(await p.locator('.ob-step .news-list li').count(), 8);
+  assert.equal(await p.locator('.ob-step .news-list li').count(), 11);
   await p.click('.ob-step .ob-actions .btn');
   await p.waitForSelector('.tabbar', { timeout: 10000 });
   assert.equal(await p.locator('.today-bell .bell-dot').count(), 0, 'what is new was seen in the questions: no dot');

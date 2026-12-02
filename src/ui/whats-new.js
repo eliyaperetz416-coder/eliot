@@ -6,8 +6,8 @@ import { t } from '../core/i18n.mjs';
 import { button, openSheet } from './components.js';
 import { dbGet, dbPut } from './db.js';
 
-export const NEWS_ID = '1.50';
-const ITEMS = ['news.1', 'news.2', 'news.3', 'news.4', 'news.5', 'news.6', 'news.7', 'news.8'];
+export const NEWS_ID = '1.54'; // v1.54: the rank update (Elia 02.12: tell users what happened, without too many details)
+const ITEMS = ['news.9', 'news.10', 'news.11', 'news.1', 'news.2', 'news.3', 'news.4', 'news.5', 'news.6', 'news.7', 'news.8'];
 let seen = true;
 
 /** Call once at start (before the first render). */
