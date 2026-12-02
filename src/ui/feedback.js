@@ -1,5 +1,5 @@
 // "Report a problem or suggest an idea" (OUR DESIGN). Sent straight to the closed feedback inbox on the server
-// (migration 024); Claude reads it when Elia asks. Only the text, its kind, the app version and where it was opened are
+// (migration 025); Claude reads it when Elia asks. Only the text, its kind, the app version and where it was opened are
 // sent; the phone is known only by the same random device code as exercise requests. If sending fails, the text stays.
 import { h } from './dom.js';
 import { icon } from './icons.js';

@@ -1,4 +1,4 @@
--- 024: the feedback "inbox" (OUR DESIGN, Elia 2026-12-01). Additive only: a new closed table and one function; nothing existing changes.
+-- 025: the feedback "inbox" (OUR DESIGN, Elia 2026-12-01). Additive only: a new closed table and one function; nothing existing changes.
 -- A user sends a bug report, an idea or anything else from Settings (or from the "something went wrong" screen). Claude reads the new
 -- ones with SQL when Elia asks (docs/REQUESTS.md). Same safety pattern as 011_exercise_requests: RLS on with no policies, the
 -- function is the only way in, the phone is known only by the sha256 of a random device code, and there are daily limits.
