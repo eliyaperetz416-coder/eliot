@@ -24,6 +24,7 @@ Every change goes through the demo app before the real app:
   - Big: rank/points math, sync, the database, anything that changes existing users' data, new screens or features. Waits on the demo until Elia approves.
   - The Hebrew message for each release says which kind it was.
 - The queue is kept in the project files at `releases/queue.md`.
+- Every release must reach people who have not updated (Elia, 2026-12-02, "very important"): the app's update card ("A new update is available", behind the bell) must offer the new version. Before `main`: `sw.js` is stamped and its `BUILD` differs from `main`'s, and `ONLY="update card" STAGE=99 node tests/ui.smoke.mjs` passes. After `main`: the live `/sw.js` has the new `BUILD`.
 
 ## Standing rules
 - Everything free; no AI APIs inside the app; kilograms only; Hebrew and English texts kept in parity; tier names stay in English.
