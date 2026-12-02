@@ -344,7 +344,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForTimeout(400);
     const n = await page.locator('.ex-row').count();
     assert.ok(n >= 1 && n < 20, `rows after search: ${n}`);
-    for (const [q, want] of [['מקרבים', /קירוב|אדקשן|Adductor/], ['הולובאדי', /הולו|Hollow/]]) {
+    for (const [q, want] of [['מקרבים', /קירוב|Adductor/], ['הולובאדי', /הולו|Hollow/]]) {
       await page.fill('.search-input', q);
       await page.waitForTimeout(400);
       assert.match(await page.locator('.ex-row').first().textContent(), want, q);
