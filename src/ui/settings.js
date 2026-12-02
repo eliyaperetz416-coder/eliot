@@ -187,6 +187,7 @@ export function settingsScreen({ onLanguage }) {
 
       h('div', { class: 'section-label', text: t('set.more') }),
       list([
+        listRow({ title: t('fb.title'), icon: 'chat', onClick: () => { location.hash = '#/feedback'; } }),
         listRow({ title: t('set.install'), icon: 'download', onClick: installSheet }),
         listRow({ title: t('set.numbers'), icon: 'info', onClick: () => { location.hash = '#/numbers'; } }),
         listRow({ title: t('set.credits'), icon: 'shield', onClick: creditsSheet }),

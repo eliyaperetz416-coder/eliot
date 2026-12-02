@@ -91,13 +91,14 @@ function render() {
     el = h('main', { class: 'screen' },
       h('h1', { class: 'display', text: t('crash.title') }), h('p', { class: 'row-sub', text: t('crash.body') }),
       h('div', { class: 'stack' },
-        button({ label: t('crash.home'), block: true, onClick: () => { location.hash = '#/profile'; } })));
+        button({ label: t('crash.home'), block: true, onClick: () => { location.hash = '#/profile'; } }),
+        button({ label: t('fb.crash'), variant: 'secondary', block: true, onClick: () => { location.hash = '#/feedback/crash'; } })));
   }
   dispose = el._dispose ?? null;
   if (!session) el.prepend(h('div', { class: 'card card-accent signin-banner', role: 'status' },
     h('p', { text: t('sync.banner') }), button({ label: t('sync.banner.go'), icon: 'refresh', onClick: () => startGoogleSignIn() })));
   app.replaceChildren(el);
-  const tab = { exercises: 'workouts', exercise: 'workouts', custom: 'workouts', requests: 'workouts', routines: 'workouts', routine: 'workouts', plans: 'workouts', plan: 'workouts', schedule: 'workouts', wods: 'workouts', wod: 'workouts', history: 'workouts', achievements: 'profile', settings: 'profile', calendar: 'profile', numbers: 'profile', privacy: 'profile', result: 'workout', progress: 'ranks', ladder: 'ranks', weakest: 'ranks', card: 'ranks', shop: 'profile', }[id] ?? id;
+  const tab = { exercises: 'workouts', exercise: 'workouts', custom: 'workouts', requests: 'workouts', routines: 'workouts', routine: 'workouts', plans: 'workouts', plan: 'workouts', schedule: 'workouts', wods: 'workouts', wod: 'workouts', history: 'workouts', achievements: 'profile', settings: 'profile', calendar: 'profile', numbers: 'profile', privacy: 'profile', feedback: 'profile', result: 'workout', progress: 'ranks', ladder: 'ranks', weakest: 'ranks', card: 'ranks', shop: 'profile', }[id] ?? id;
   currentTab = tab;
   // Safety net: every sub-screen (any screen that is not a tab root) has a way back, even in empty/error states.
   if (id !== tab && !el.querySelector('.back-link')) el.prepend(backLink(`#/${tab}`, t(`tab.${tab}`)));

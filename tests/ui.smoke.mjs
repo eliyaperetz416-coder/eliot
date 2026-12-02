@@ -13,7 +13,7 @@ const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
 // CHROMIUM_PATH: the cloud sandbox's Chromium by default; GitHub Actions sets it to the one Playwright installs.
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' });
-const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
+const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'feedback', 'calendar', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
 const errors = [];
 let failed = 0;
 const ONLY = process.env.ONLY;
@@ -165,7 +165,7 @@ for (const lang of ['he', 'en']) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', hasTouch: true });
   const reqFake = createFakeCrew(); // the exercise-request inbox never reaches the real server in tests
   const account = await installFakeSupabase(ctx);
-  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(submit_exercise_request|my_exercise_requests)/, reqFake.handle);
+  await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(submit_exercise_request|my_exercise_requests|submit_feedback)/, reqFake.handle);
   const page = watch(await ctx.newPage());
   page.on('console', (m) => m.type() === 'error' && errors.push(`${lang}: ${m.text()}`));
   page.on('pageerror', (e) => errors.push(`${lang}: ${e.message}`));
@@ -923,6 +923,41 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-requests.png`, fullPage: true });
     await page.reload();
     await page.waitForSelector('.req-card');
+  });
+
+  await check(`${lang}: feedback (report a problem or idea from Settings, sent to the inbox, kept on failure)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    await page.goto(`${base}#/settings`);
+    await page.locator('.row', { hasText: T('דיווח על בעיה או רעיון', 'Report a problem or idea') }).click();
+    await page.waitForSelector('#fb-text');
+    assert.ok(page.url().endsWith('#/feedback'));
+    await page.click('main .btn-primary');
+    await page.waitForSelector('.field-error'); // empty text is not sent
+    assert.equal(reqFake.feedbackInbox.length, 0);
+    await page.getByRole('button', { name: T('רעיון', 'Idea'), exact: true }).click();
+    await page.fill('#fb-text', 'A timer sound choice please');
+    await page.click('main .btn-primary');
+    await page.waitForFunction(() => document.querySelector('#fb-text')?.value === '');
+    assert.equal(reqFake.feedbackInbox.length, 1);
+    assert.equal(reqFake.feedbackInbox[0].kind, 'idea');
+    assert.equal(reqFake.feedbackInbox[0].body, 'A timer sound choice please');
+    assert.equal(reqFake.feedbackInbox[0].screen, 'settings');
+    assert.equal(reqFake.feedbackInbox[0].lang, lang);
+    assert.match(reqFake.feedbackInbox[0].version, /^\d+\.\d+\.\d+$/);
+    await page.screenshot({ path: `${shots}${lang}-feedback.png`, fullPage: true });
+    // the server refuses: the text stays so nothing is lost
+    await page.route(/rpc\/submit_feedback/, (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"boom"}' }));
+    await page.fill('#fb-text', 'Second message');
+    await page.click('main .btn-primary');
+    await page.locator('.toast', { hasText: T('לא הצלחנו לשלוח', 'Could not send') }).waitFor();
+    assert.equal(await page.inputValue('#fb-text'), 'Second message');
+    assert.equal(reqFake.feedbackInbox.length, 1);
+    await page.unroute(/rpc\/submit_feedback/);
+    await page.goto(`${base}#/feedback/crash`);
+    await page.waitForSelector('#fb-text');
+    await page.click('main .btn-primary');
+    await page.waitForFunction(() => document.querySelector('#fb-text')?.value === '');
+    assert.equal(reqFake.feedbackInbox.at(-1).screen, 'crash');
   });
 
   await check(`${lang}: benchmark workouts (WODs): list, info, timer survives a reload, score, personal best, history, rank bonus`, async () => {

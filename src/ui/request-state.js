@@ -7,7 +7,7 @@ import { store, saveRequests } from './store.js';
 import { getLanguage } from '../core/i18n.mjs';
 
 let device = null;
-async function deviceCode() {
+export async function deviceCode() {
   device ??= (await dbGet('kv', 'reqDevice').catch(() => null)) ?? null;
   if (!device) { device = newToken(); await dbPut('kv', device, 'reqDevice').catch(() => {}); }
   return device;
