@@ -380,6 +380,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Feedback inbox: report a problem or an idea
 - **Settings > "Report a problem or idea"** (and a "Report this problem" button on the "something went wrong" screen) opens a short form: what it is (problem / idea / other) and free text up to 1000 characters. OUR DESIGN.
-- It is sent straight to a closed table on the server (`feedback`, migration 024), the same way as exercise requests: no name, no email; only the text, its kind, the app version and where the form was opened. The phone is known only by the same random device code as exercise requests (its sha256 on the server).
+- It is sent straight to a closed table on the server (`feedback`, migration 025), the same way as exercise requests: no name, no email; only the text, its kind, the app version and where the form was opened. The phone is known only by the same random device code as exercise requests (its sha256 on the server).
 - Limits: 5 messages a day per phone, 200 a day overall, at most 1000 waiting. If sending fails, the text stays in the form so nothing is lost.
 - Claude reads the new messages when Elia asks (steps in `docs/REQUESTS.md`). There is no in-app answer yet.
