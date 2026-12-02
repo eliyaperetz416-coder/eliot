@@ -386,3 +386,9 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → "Accent colour": **Fixed** (default, as before: the theme's gold or bronze, or a colour bought in the shop) or **By rank** (the colour of your current overall tier, the same one Today's crest shows).
 - **Order:** "By rank" wins over a shop colour while it is on; before your first overall rank it falls back to the shop colour or the theme's. Greek God uses the cyan end of its gradient.
 - The colour is made readable in each theme (dark / marble) the same way as every other accent, and the choice syncs between devices like the theme.
+
+## v1.54.4: the rank bonus goes up to 400
+- **Elia dropped about 8 divisions after v1.54.0** while his crew stayed where they were (a member's leaderboard rating only changes when that member opens the app, so the others would have dropped later). Elia chose (02.12) **at most 400 on top of strength**: the permanent activity points stay at up to 100, and the parts that fade are now **at most 300** (they were 50 in v1.54.0 and 379 before). OUR DESIGN.
+- Parts: training days 3 each up to 42; streak 6 per full week up to 42; weekly volume 1.2 per 1% more up to 36; groups trained this week 2.4 each up to 24; balance up to 12; weekly goal 6 per week up to 30; quests 6 LP daily and 24 weekly up to 78; WODs 12 each and 6 more for a personal best up to 36.
+- Example (made-up lifters): 2 weeks at 3 a week gives about 194 (191 before v1.54, 52 in v1.54.0); a month at 3 a week about 260 (226 before). So ranks are back about where they were, a little higher for those who train often.
+- The "What's new" card was rewritten (`NEWS_ID` 1.54.4): ranks are back about where they were, and the activity points stay for good.
