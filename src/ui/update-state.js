@@ -18,7 +18,7 @@ export function applyUpdate() {
   return true;
 }
 
-const CHECK_EVERY_MS = 30 * 60 * 1000, MIN_GAP_MS = 10 * 60 * 1000;
+const CHECK_EVERY_MS = 30 * 60 * 1000, MIN_GAP_MS = 60 * 1000; // v1.55: was 10 minutes, so a phone back in the app soon after a check could miss a release for up to 30 minutes (Elia, 02.12)
 let lastCheck = 0;
 /** Asks for a new version now and then while the app is open: every 30 minutes, when the internet comes back, when you return to the app. */
 export function watchForUpdates(reg) {
