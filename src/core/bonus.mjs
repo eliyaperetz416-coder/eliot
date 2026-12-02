@@ -7,24 +7,25 @@ import { isValidWorkout } from './game.mjs';
 import { dateKey } from './workout.mjs';
 
 export const PARTS = Object.freeze({
-  // v1.54 (Elia 01.12: "a mix of everything"): strength stays the base. The parts that fade add up to at most 50
-  // (they were 379 in v1.53, almost four tiers), and permanent activity points (up to 100) replace the workout milestones.
-  VOLUME_MAX: 6,           // this week's volume vs your average week over the 4 weeks before: 0.2 points per 1% more, up to +30%
-  VOLUME_PER_PCT: 0.2,
-  COVER_PER_GROUP: 0.4,    // points per main muscle group trained in the last 7 days (rounded)
-  COVER_MAX: 4,
-  BALANCE_MAX: 2,          // weakest main group relative to your strongest one (needs all 10 groups ranked)
+  // v1.54 (Elia 01.12: "a mix of everything"): strength stays the base, permanent activity points (up to 100) replace the
+  // workout milestones. The parts that fade: 379 in v1.53, 50 in v1.54.0, 300 since v1.54.4 (Elia 02.12, after dropping
+  // about 8 divisions: at most 400 on top of strength in total).
+  VOLUME_MAX: 36,          // this week's volume vs your average week over the 4 weeks before: 1.2 points per 1% more, up to +30%
+  VOLUME_PER_PCT: 1.2,
+  COVER_PER_GROUP: 2.4,    // points per main muscle group trained in the last 7 days (rounded)
+  COVER_MAX: 24,
+  BALANCE_MAX: 12,         // weakest main group relative to your strongest one (needs all 10 groups ranked)
   GOAL_WEEKS: 5,           // the current week and the 4 before it
-  GOAL_POINTS_PER_WEEK: 1, // for each week with at least your weekly goal of training days
-  GOAL_MAX: 5,
-  QUEST_DAILY_LP: 1,       // v1.36: quests give rank points (LP). A claimed daily quest counts for 1 ...
-  QUEST_WEEKLY_LP: 4,      // ... and the weekly one for 4, for 28 days after you claim it
+  GOAL_POINTS_PER_WEEK: 6, // for each week with at least your weekly goal of training days
+  GOAL_MAX: 30,
+  QUEST_DAILY_LP: 6,       // v1.36: quests give rank points (LP). A claimed daily quest counts for 6 ...
+  QUEST_WEEKLY_LP: 24,     // ... and the weekly one for 24, for 28 days after you claim it
   QUEST_WINDOW_DAYS: 28,
-  QUEST_MAX: 13,
-  WOD_LP: 2,               // v1.45: each benchmark workout (Cindy, Fran, Murph...) done in the last 28 days ...
-  WOD_PR_LP: 1,            // ... and 1 more when it was a personal best
+  QUEST_MAX: 78,
+  WOD_LP: 12,              // v1.45: each benchmark workout (Cindy, Fran, Murph...) done in the last 28 days ...
+  WOD_PR_LP: 6,            // ... and 6 more when it was a personal best
   WOD_WINDOW_DAYS: 28,
-  WOD_MAX: 6,
+  WOD_MAX: 36,
   // v1.54, permanent (never fades): 2 points per training day with a valid workout (one day counts once) and 1 per all-time
   // personal record set that day (at most 2 a day). OUR DESIGN, from the activity-points draft.
   ACTIVITY_PER_DAY: 2,
@@ -138,5 +139,5 @@ export function rankBonus({ workouts, byId, ratings, now = Date.now(), weeklyGoa
   return { total, max: MAX_BONUS, parts };
 }
 export const MAX_BONUS = BONUS.MAX + PARTS.VOLUME_MAX + PARTS.COVER_MAX + PARTS.BALANCE_MAX + PARTS.GOAL_MAX + PARTS.QUEST_MAX + PARTS.WOD_MAX + PARTS.ACTIVITY_MAX;
-/** The parts that fade when you stop (everything except activity): at most 50. */
+/** The parts that fade when you stop (everything except activity): at most 300. */
 export const MAX_FADING = MAX_BONUS - PARTS.ACTIVITY_MAX;

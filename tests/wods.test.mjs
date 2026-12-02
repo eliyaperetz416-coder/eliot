@@ -74,11 +74,11 @@ test('clock', () => {
   assert.equal(clockState(byId.fran, 5000, 10).remaining, 595);
 });
 
-test('WODs add rank points: 2 each and 1 more for a personal best, last 28 days, at most 6', async () => {
+test('WODs add rank points: 12 each and 6 more for a personal best, last 28 days, at most 36', async () => {
   const { wodBonus, PARTS } = await import('../src/core/bonus.mjs');
   const now = 100 * 86400000;
   const r = (days, pr) => ({ id: `${days}-${pr}`, endedMs: now - days * 86400000, entries: [], wod: { id: 'fran', division: 'rx', pr } });
-  assert.deepEqual(wodBonus([r(1, true), r(2, false), r(40, true)], now), { points: 5, done: 2, prs: 1 });
+  assert.deepEqual(wodBonus([r(1, true), r(2, false), r(40, true)], now), { points: 30, done: 2, prs: 1 });
   assert.equal(wodBonus(Array.from({ length: 10 }, (_, i) => r(i, true)), now).points, PARTS.WOD_MAX);
   assert.equal(wodBonus([{ id: 'x', endedMs: now, entries: [] }], now).points, 0, 'normal workouts do not count');
 });
