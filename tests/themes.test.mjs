@@ -60,3 +60,22 @@ test('readableOn leaves a colour that already reads alone', () => {
   assert.equal(readableOn(THEMES.marble.accent, THEMES.marble).toLowerCase(), THEMES.marble.accent.toLowerCase());
   assert.equal(readableOn(THEMES.dark.accent, THEMES.dark).toLowerCase(), THEMES.dark.accent.toLowerCase());
 });
+
+test('accent by rank (design thread): rank colour above the shop colour above the theme; unranked falls back', async () => {
+  const { accentSource } = await import('../src/core/themes.mjs');
+  const base = { themeAccent: THEMES.dark.accent };
+  assert.equal(accentSource(base), THEMES.dark.accent);
+  assert.equal(accentSource({ ...base, equippedHex: '#ff5577' }), '#ff5577');
+  assert.equal(accentSource({ ...base, equippedHex: '#ff5577', rankAccent: true, tierColor: TIER_COLORS.diamond }), TIER_COLORS.diamond);
+  assert.equal(accentSource({ ...base, equippedHex: '#ff5577', rankAccent: true, tierColor: null }), '#ff5577');
+  assert.equal(accentSource({ ...base, rankAccent: false, tierColor: TIER_COLORS.diamond }), THEMES.dark.accent);
+  assert.equal(accentSource({ ...base, rankAccent: true, tierColor: 'red' }), THEMES.dark.accent);
+  assert.equal(DEFAULT_SETTINGS.rankAccent, false);
+  assert.equal(migrateSettings({ schemaVersion: 3, theme: 'marble' }).rankAccent, false);
+  // every tier colour stays readable as text, and its button ink too, in both themes
+  for (const p of [THEMES.dark, THEMES.marble]) for (const hex of [...Object.values(TIER_COLORS), '#7df9ff']) {
+    const c = readableOn(hex, p);
+    assert.ok(contrast(c, p.bg) >= 4.5, `${hex} on ${p.bg}`);
+    assert.ok(contrast(inkFor(c), c) >= 4.5, `ink on ${hex}`);
+  }
+});

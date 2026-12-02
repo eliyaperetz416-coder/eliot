@@ -50,3 +50,15 @@ export function readableOn(hex, p) {
 /** A tier colour as text in the theme that is on now (name from <html data-theme>). */
 // v1.51.2 (security audit): only a real #rrggbb colour; anything else (a crew member's made-up tier) falls back to plain text
 export const tierInk = (hex, themeName) => (typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex) ? readableOn(hex, THEMES[themeName] ?? THEMES.dark) : 'inherit');
+
+/**
+ * Which colour is the accent (OUR DESIGN, v1.54 design thread): "by rank" on and ranked -> the current tier's colour
+ * (Greek God: its cyan end); else a colour bought in the shop and equipped; else the theme's own (gold / bronze).
+ * `tierColor` is the tier's #rrggbb or null when unranked. The caller makes it readable with readableOn().
+ */
+export function accentSource({ themeAccent, equippedHex = null, rankAccent = false, tierColor = null }) {
+  const ok = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+  if (rankAccent && ok(tierColor)) return tierColor;
+  if (ok(equippedHex)) return equippedHex;
+  return themeAccent;
+}
