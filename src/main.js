@@ -3,8 +3,7 @@ import { DIR, LANGS, detectLanguage, setDictionaries, setGender, setLanguage, t 
 import { identityOf } from './core/profile.mjs';
 import { setReady, applyUpdate, watchForUpdates, onUpdate } from './ui/update-state.js';
 import { APP_VERSION } from './version.js';
-import { THEMES, inkFor, hexToRgb, readableOn, accentSource } from './core/themes.mjs';
-import { tierFor, TIER_COLORS, GREEK_GOD_GRADIENT } from './core/ranks.mjs';
+import { THEMES, inkFor, hexToRgb, readableOn } from './core/themes.mjs';
 import { buildScreens } from './ui/screens.js';
 import { tabBar, showToast, backLink, button } from './ui/components.js';
 import { loadSettings, requestPersistence, getSettings, updateSettings, onSettings } from './ui/storage.js';
@@ -40,14 +39,12 @@ const drawNav = () => nav.replaceChildren(store.profile && TABS.some((x) => x.id
 
 const lang2 = () => document.documentElement.lang;
 /** Colours (OUR DESIGN, redesign): the chosen theme (dark / marble, src/core/themes.mjs); a colour bought in the shop and
- *  equipped replaces the accent, and "accent by rank" (Settings) puts the current tier's colour above both. iOS "increase contrast" and "reduce transparency" still win. */
+ *  equipped replaces the accent. iOS "increase contrast" and "reduce transparency" still win. */
 function applyTheme() {
   const name = getSettings().theme === 'marble' ? 'marble' : 'dark';
   const p = THEMES[name];
   const equipped = data().shop.cosmetics.find((c) => c.id === store.game.inventory.equipped.theme);
-  const tr = store.overall && !store.overall.pending ? tierFor(store.overall.rating) : null; // the same rank Today's crest shows
-  const tierColor = !tr || tr.unranked ? null : (tr.tier === 'greekgod' ? GREEK_GOD_GRADIENT[1] : TIER_COLORS[tr.tier]);
-  const accent = readableOn(accentSource({ themeAccent: p.accent, equippedHex: equipped?.hex, rankAccent: getSettings().rankAccent === true, tierColor }), p); // the accent is also text: dark enough on marble, light enough on dark
+  const accent = readableOn(equipped?.hex ?? p.accent, p); // the accent is also text: dark enough on marble, light enough on dark
   const more = matchMedia('(prefers-contrast: more)').matches;
   const solid = more || matchMedia('(prefers-reduced-transparency: reduce)').matches;
   const html = document.documentElement;
