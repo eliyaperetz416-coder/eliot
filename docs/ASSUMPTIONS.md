@@ -381,3 +381,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Server: the job log keeps 3 days (migration 024)
 - **The server's scheduled jobs write one log line per run, and nothing deleted them.** The rest-alert job runs every 5 seconds, so by 01.12 the log was 33 MB of the 51 MB database and would have filled the free 500 MB in about 5 months. A nightly job (`demigod-cron-log-cleanup`, 02:53 UTC) now keeps only the last 3 days of that log. Only log lines go; no user, crew or app data is touched. OUR DESIGN.
+
+## Accent colour by rank (design thread, 01.12)
+- **OUR DESIGN.** Settings → Look → "Accent colour": **Fixed** (default, as before: the theme's gold or bronze, or a colour bought in the shop) or **By rank** (the colour of your current overall tier, the same one Today's crest shows).
+- **Order:** "By rank" wins over a shop colour while it is on; before your first overall rank it falls back to the shop colour or the theme's. Greek God uses the cyan end of its gradient.
+- The colour is made readable in each theme (dark / marble) the same way as every other accent, and the choice syncs between devices like the theme.
