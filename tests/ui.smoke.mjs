@@ -57,6 +57,8 @@ const withLimit = (name, p) => {
 };
 const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
+// A reload can be cut short (net::ERR_ABORTED) when the app reloads itself at the same moment (seen once on GitHub Actions); then wait for the page it reloaded to.
+const reloadPage = (page) => page.reload().catch((e) => { if (!/ERR_ABORTED|frame was detached/.test(e.message)) throw e; return page.waitForLoadState('load'); });
 
 async function onboard(page, lang, shotPrefix) {
   const shot = (n) => (shotPrefix ? page.screenshot({ path: `${shots}${shotPrefix}-onb-${n}.png` }) : null);
@@ -1024,7 +1026,7 @@ for (const lang of ['he', 'en']) {
       await dbPut('game', { ...store.game, streak: { ...store.game.streak, current: 5, best: Math.max(5, store.game.streak.best), lastWorkoutDate: addDays(today, -1), broken: null } }, 'me');
       return { before, todayDone: store.workouts.some((w) => w.dateKey === today) };
     });
-    await page.goto(`${base}#/workout`); await page.reload();
+    await page.goto(`${base}#/workout`); await reloadPage(page);
     await page.waitForSelector('.today-top .today-stat');
     const start = Number(await flame());
     await page.evaluate(async () => {
@@ -1035,7 +1037,7 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/wods`); await page.waitForSelector('.wod-card'); // back to Today the way a person does
     await page.goto(`${base}#/workout`);
     await page.waitForFunction((n) => document.querySelector('.today-top a.today-stat[href="#/calendar"] .display')?.textContent === String(n), saved.todayDone ? start : start + 1);
-    await page.reload(); await page.waitForSelector('.today-top .today-stat');
+    await reloadPage(page); await page.waitForSelector('.today-top .today-stat');
     assert.equal(Number(await flame()), saved.todayDone ? start : start + 1, 'kept after a reload');
     // a streak lost on a WOD day (before WODs counted) comes back from the history on start
     await page.evaluate(async () => {
@@ -1044,11 +1046,11 @@ for (const lang of ['he', 'en']) {
       await dbPut('workouts', old);
       await dbPut('game', { ...store.game, streak: { ...store.game.streak, current: 0, lastWorkoutDate: null } }, 'me');
     });
-    await page.reload(); await page.waitForSelector('.today-top .today-stat');
+    await reloadPage(page); await page.waitForSelector('.today-top .today-stat');
     assert.ok(Number(await flame()) >= 1, 'healed from the history');
     // clean up: the WOD and the game as they were
     await page.evaluate(async (before) => { const { dbPut, dbDelete } = await import('./src/ui/db.js'); await dbDelete('workouts', 't-streak-wod'); await dbPut('game', before, 'me'); }, saved.before);
-    await page.reload(); await page.waitForSelector('.today-top .today-stat');
+    await reloadPage(page); await page.waitForSelector('.today-top .today-stat');
   });
 
   await check(`${lang}: saved workout with a planned weight starts with that weight`, async () => {
