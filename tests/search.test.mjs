@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { normalize, searchExercises, editDistance } from '../src/core/search.mjs';
+import { mergeExtras } from '../src/ui/data.js';
 
-const { exercises } = JSON.parse(readFileSync(new URL('../src/data/exercises.json', import.meta.url)));
-const hay = (e) => [e.nameEn, e.nameHe, e.equipment, e.muscleGroup];
+const base = JSON.parse(readFileSync(new URL('../src/data/exercises.json', import.meta.url))).exercises;
+const extra = JSON.parse(readFileSync(new URL('../src/data/extra-exercises.json', import.meta.url)));
+// Same haystack as the app's search: names + aliases (aliases keep the old translated Hebrew names, v1.55)
+const exercises = mergeExtras(structuredClone(base), extra);
+const hay = (e) => [e.nameEn, e.nameHe, e.equipment, e.muscleGroup, ...(e.aliases ?? [])];
 const find = (q) => searchExercises(exercises, q, hay).map((e) => e.id);
 
 test('normalize: niqqud, final letters, punctuation, case', () => {
@@ -44,4 +48,13 @@ test('editDistance', () => {
   assert.equal(editDistance('abc', 'abc'), 0);
   assert.equal(editDistance('abc', 'abd'), 1);
   assert.ok(editDistance('abc', 'xyzzy') > 2);
+});
+
+test('gym-English Hebrew names (Elia 2026-12-01), and the old translated name still finds each exercise', () => {
+  const byId = Object.fromEntries(exercises.map((e) => [e.id, e]));
+  assert.equal(byId['barbell-bench-press-medium-grip'].nameHe, "ברבל בנץ' פרס");
+  assert.ok(find("בנץ' פרס").includes('barbell-bench-press-medium-grip'));
+  assert.ok(find('לחיצת חזה עם מוט').includes('barbell-bench-press-medium-grip'), 'old name');
+  assert.ok(find('לחיצת רגליים').includes('leg-press'), 'old name');
+  assert.ok(find('מכרעים').some((id) => id.includes('lunge')), 'old word');
 });
