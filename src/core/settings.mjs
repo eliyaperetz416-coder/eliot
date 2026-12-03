@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   reducedMotion: false,
   dumbbellTotal: false,    // OUR DESIGN: type the total of both dumbbells (stored per hand); off = type one dumbbell
   sharePlan: false,        // OUR DESIGN: show your weekly plan to your crew (off until you switch it on)
+  gymBusy: 'normal',       // OUR DESIGN (03.12): how busy your gym is, for the workout length estimate: 'quiet' | 'normal' | 'busy'
   weeklyGoal: 3,           // OUR DESIGN: training days per week you aim for; each week you reach it adds rank points
   autoRoutineWeight: true, // raise the planned weight of a saved workout when you lift more
   restSound: true,         // OUR DESIGN (accounts): end-of-rest sound

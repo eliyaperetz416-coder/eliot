@@ -1,5 +1,6 @@
 // Saved workouts: prepare them in advance, then pick "which workout today?" when starting.
 import { h } from './dom.js';
+import { shareButton } from './share-workout.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as R from '../core/routines.mjs';
@@ -259,6 +260,7 @@ export function routineEditScreen(id) {
         button({ label: t('live.addExercise'), variant: 'secondary', icon: 'workout', block: true, onClick: () => openExercisePicker({ title: t('pick.title'), onPick: (list) => { R.addToRoutine(r, list); save(); draw(); } }) }),
         notes,
         button({ label: t('routines.startNow'), block: true, icon: 'bolt', onClick: () => { if (r.entries.length) startFromRoutine(r); } }),
+        shareButton(() => r.name || t('routines.untitled'), () => r.entries),
         h('div', { class: 'btn-pair' },
           button({ label: t('routines.duplicate'), variant: 'secondary', onClick: async () => { const c = R.duplicateRoutine(r, Date.now(), ` ${t('routines.copy')}`); await saveRoutine(c); go(`#/routine/${c.id}`); } }),
           button({ label: t('common.delete'), variant: 'danger', onClick: async () => { await confirmDelete(r); if (!store.routines.some((x) => x.id === r.id)) go('#/routines'); } }))));
