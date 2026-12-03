@@ -147,6 +147,9 @@ export function settingsScreen({ onLanguage }) {
       h('div', { class: 'section-label', text: t('set.training') }),
       h('div', { class: 'field' }, h('label', { text: t('set.goal') }),
         segmented({ label: t('set.goal'), value: String(s.weeklyGoal ?? 3), onChange: async (v) => { await updateSettings({ weeklyGoal: Number(v) }); recompute(); draw(); }, options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: String(n) })) })),
+      h('div', { class: 'field' }, h('label', { text: t('set.busy') }),
+        segmented({ label: t('set.busy'), value: ['quiet', 'busy'].includes(s.gymBusy) ? s.gymBusy : 'normal', onChange: async (v) => { await updateSettings({ gymBusy: v }); draw(); }, options: ['quiet', 'normal', 'busy'].map((v) => ({ value: v, label: t(`set.busy.${v}`) })) }),
+        h('p', { class: 'row-sub', text: t('set.busy.hint') })),
       h('div', { class: 'field' }, h('label', { text: t('set.autoweight') }),
         segmented({ label: t('set.autoweight'), value: s.autoRoutineWeight === false ? 'off' : 'on', onChange: async (v) => { await updateSettings({ autoRoutineWeight: v === 'on' }); draw(); }, options: [{ value: 'on', label: t('set.autoweight.on') }, { value: 'off', label: t('set.autoweight.off') }] })),
       h('div', { class: 'section-label', text: t('set.rest') }),
@@ -169,8 +172,6 @@ export function settingsScreen({ onLanguage }) {
         segmented({ label: t('set.language'), value: getLanguage(), onChange: (l) => onLanguage(l), options: [{ value: 'he', label: t('lang.he'), lang: 'he' }, { value: 'en', label: t('lang.en'), lang: 'en' }] })),
       h('div', { class: 'field' }, h('label', { text: t('set.theme') }),
         segmented({ label: t('set.theme'), value: s.theme === 'marble' ? 'marble' : 'dark', onChange: async (v) => { await updateSettings({ theme: v }); draw(); }, options: [{ value: 'dark', label: t('set.theme.dark') }, { value: 'marble', label: t('set.theme.marble') }] })),
-      h('div', { class: 'field' }, h('label', { text: t('set.accent') }),
-        segmented({ label: t('set.accent'), value: s.rankAccent === true ? 'rank' : 'fixed', onChange: async (v) => { await updateSettings({ rankAccent: v === 'rank' }); draw(); }, options: [{ value: 'fixed', label: t('set.accent.fixed') }, { value: 'rank', label: t('set.accent.rank') }] })),
       h('div', { class: 'field' }, h('label', { text: t('set.motion') }),
         segmented({ label: t('set.motion'), value: s.reducedMotion ? 'on' : 'off', onChange: async (v) => { await updateSettings({ reducedMotion: v === 'on' }); draw(); }, options: [{ value: 'off', label: t('set.motion.off') }, { value: 'on', label: t('set.motion.on') }] })),
 

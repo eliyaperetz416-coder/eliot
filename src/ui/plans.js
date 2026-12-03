@@ -8,6 +8,7 @@ import { data } from './data.js';
 import { store, savePlan, deletePlan } from './store.js';
 import { startFromPlanDay } from './routines.js';
 import { planDayLabel } from './plan-names.js';
+import { shareButton } from './share-workout.js';
 
 const nameOf = (ex) => (ex ? (getLanguage() === 'he' ? ex.nameHe : ex.nameEn) : t('exercise.unknown')); // a deleted custom exercise must not break a list
 const go = (hash) => { location.hash = hash; };
@@ -80,7 +81,8 @@ export function planScreen(id) {
           h('div', {}, h('div', { class: 'row-title', text: `${t('plan.day', { n: d.day })} · ${planDayLabel(plan, d)}` }), h('div', { class: 'row-sub', text: d.deload ? t('plan.deload.hint') : t('plan.sets', { n: d.entries.reduce((n, e) => n + e.sets, 0) }) })),
           done ? h('span', { class: 'pr-badge pr-week', text: t('plan.done') }) : null),
         h('ul', { class: 'plan-list' }, d.entries.map((e) => h('li', {}, exThumb(byId[e.exerciseId], 44), h('span', { class: 'plan-name', text: nameOf(byId[e.exerciseId]) }), h('span', { class: 'num plan-sr', dir: 'ltr', text: `${e.sets}×${e.repsMin}-${e.repsMax}` })))),
-        done ? null : button({ label: t('routines.start'), variant: isNext ? 'primary' : 'secondary', block: true, icon: 'workout', onClick: () => startFromPlanDay(plan, d) }));
+        done ? null : button({ label: t('routines.start'), variant: isNext ? 'primary' : 'secondary', block: true, icon: 'workout', onClick: () => startFromPlanDay(plan, d) }),
+        shareButton(() => planDayLabel(plan, d), () => d.entries));
     });
     root.replaceChildren(
       h('a', { class: 'back-link', href: '#/plans' }, icon('chevron', 'chev back-chev'), t('plans.title')),

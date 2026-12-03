@@ -1,7 +1,7 @@
 // Playwright smoke test at 390x844, Hebrew + English. Saves screenshots to docs/stage-N/ (STAGE env, default 3).
 import { chromium } from 'playwright';
 import { serve } from './serve.mjs';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
 import { createFakeCrew } from './fake-crew.mjs';
@@ -649,6 +649,26 @@ for (const lang of ['he', 'en']) {
     await page.waitForFunction((n) => document.querySelectorAll('.routine-row').length === n - 1, before);
   });
 
+  await check(`${lang}: share workout: a plan day sends a picture plus the exercise list; gym busyness setting`, async () => {
+    await page.evaluate(() => { window.__shared = null; navigator.canShare = () => true; navigator.share = async (d) => { window.__shared = { text: d.text, files: (d.files ?? []).map((f) => ({ name: f.name, type: f.type, size: f.size })) }; }; });
+    await page.goto(`${base}#/plan/new`);
+    await page.waitForSelector('.seg');
+    await page.click('main .btn-primary');
+    await page.waitForSelector('.plan-day');
+    await page.evaluate(() => { window.__shared = null; navigator.canShare = () => true; navigator.share = async (d) => { const f = d.files?.[0]; const url = f ? await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); }) : null; window.__shared = { text: d.text, url, files: (d.files ?? []).map((x) => ({ name: x.name, type: x.type, size: x.size })) }; }; });
+    const day = page.locator('.plan-day').first();
+    const rows = await day.locator('.plan-list li').count();
+    await day.locator('.btn').last().click();
+    await page.waitForFunction(() => window.__shared);
+    const got = await page.evaluate(() => window.__shared);
+    assert.equal(got.files.length, 1); assert.equal(got.files[0].type, 'image/png'); assert.ok(got.files[0].size > 5000, 'a real picture');
+    assert.equal(got.text.split('\n').length, rows + 1, 'title line + one line per exercise');
+    assert.match(got.text, /×/);
+    writeFileSync(`${shots}${lang}-share-workout.png`, Buffer.from(got.url.split(',')[1], 'base64'));
+    await page.goto(`${base}#/settings`);
+    await page.waitForSelector('.seg');
+    assert.ok((await page.textContent('main')).includes(lang === 'he' ? 'כמה עמוס' : 'How busy'), 'the gym busyness setting is there');
+  });
   await check(`${lang}: generated plan: form, plan view, start a day with targets, find-weight prefill`, async () => {
     if (ONLY) await postThree(page);
     await page.goto(`${base}#/plans`);
@@ -1492,15 +1512,6 @@ for (const lang of ['he', 'en']) {
     await page.getByRole('button', { name: T('כהה', 'Dark'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(10, 10, 11)');
-    // accent by rank (design thread): the choice is saved, the accent follows the tier when ranked, and Fixed brings the gold back
-    const accentNow = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim());
-    const fixedAccent = await accentNow();
-    await page.getByRole('button', { name: T('לפי הדרגה', 'By rank'), exact: true }).click();
-    assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().rankAccent), true);
-    const ranked = await page.evaluate(async () => { const { store } = await import('./src/ui/store.js'); return !store.overall.pending; });
-    if (ranked) assert.notEqual(await accentNow(), fixedAccent, 'by rank: the accent should change to the tier colour');
-    await page.getByRole('button', { name: T('קבוע', 'Fixed'), exact: true }).click();
-    assert.equal(await accentNow(), fixedAccent);
     await page.getByRole('button', { name: T('פעיל', 'On'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'reduce');
     await page.getByRole('button', { name: T('לפי המכשיר', 'Follow device') }).click();

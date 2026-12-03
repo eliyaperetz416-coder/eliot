@@ -20,6 +20,7 @@ import { levelFromXp } from '../core/game.mjs';
 import { questBoard } from '../core/quests.mjs';
 import { tierFor } from '../core/ranks.mjs';
 import { emblem } from './emblem.js';
+import { workoutMinutes } from './estimate.js';
 import { shownOverall } from './store.js';
 import { openBellSheet, openQuestsSheet, bellCount } from './today-sheets.js';
 
@@ -37,7 +38,7 @@ export function startWorkout({ repeat } = {}) {
 /** What the big card offers: the nearest workout you planned this week, else the next day of the plan, else the saved workout you used last, else a free workout. */
 function nextUp() {
   const byId = data().byId;
-  const count = (entries) => workoutSize(entries) ?? {};
+  const count = (entries) => { const s = workoutSize(entries); return s ? { ...s, minutes: workoutMinutes(entries) ?? s.minutes } : {}; };
   const plan = activePlan();
   const day = plan ? nextPlanDay(plan) : null;
   const today = todayKey();
