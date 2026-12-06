@@ -201,7 +201,8 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.sheet .bell-list .news-card.card-accent');
     await page.click('.sheet .news-card .btn');
     await page.waitForSelector('.sheet .news-list');
-    assert.equal(await page.locator('.sheet .news-list li').count(), 11); // v1.54: 3 items about the rank update on top
+    const newsLines = (await (await fetch(`${base}src/data/news.json`)).json()).reduce((n, e) => n + e.en.length, 0);
+    assert.equal(await page.locator('.sheet .news-all .news-list li').count(), newsLines, 'every update, each under its version (v1.56)');
     await page.screenshot({ path: `${shots}${lang}-whats-new.png` });
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
@@ -1791,6 +1792,19 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.update-card', { timeout: 5000 });
     assert.match(await page.textContent('.update-card'), new RegExp(T('יש עדכון חדש זמין', 'A new update is available')));
     await page.keyboard.press('Escape');
+    // v1.56: the waiting version tells what is in it, and the card lists it (Elia 06.12)
+    await page.evaluate(async () => {
+      const u = await import('./src/ui/update-state.js');
+      u.setReady({ waiting: { postMessage(msg, ports) { if (msg?.type === 'NEWS?') ports[0].postMessage({ type: 'NEWS', news: { v: '9.9.9', he: ['שורה לבדיקה'], en: ['A test line'] } }); } } });
+    });
+    await page.waitForFunction(async () => (await import('./src/ui/update-state.js')).update.news?.v === '9.9.9'); // the answer arrived
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.waitForSelector('.today-bell'); await page.locator('.today-bell').click();
+    const pending = page.locator('.sheet .update-card:has(.news-pending li)');
+    await pending.waitFor({ timeout: 5000 });
+    assert.match(await pending.textContent(), /9\.9\.9/);
+    assert.match(await pending.textContent(), new RegExp(T('שורה לבדיקה', 'A test line')));
+    await page.keyboard.press('Escape');
     await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady(null); });
   });
 
@@ -2098,7 +2112,7 @@ await check('accounts: an old phone moves its data (and crew spot) to the accoun
   await p.waitForSelector('.ob-step .ob-actions .btn-ghost', { timeout: 10000 });
   await p.click('.ob-step .ob-actions .btn-ghost'); // notifications: not now
   await p.waitForSelector('.ob-step .news-list');
-  assert.equal(await p.locator('.ob-step .news-list li').count(), 11);
+  assert.equal(await p.locator('.ob-step .news-all .news-list li').count(), (await (await fetch(`${base}src/data/news.json`)).json()).reduce((n, e) => n + e.en.length, 0));
   await p.click('.ob-step .ob-actions .btn');
   await p.waitForSelector('.tabbar', { timeout: 10000 });
   assert.equal(await p.locator('.today-bell .bell-dot').count(), 0, 'what is new was seen in the questions: no dot');

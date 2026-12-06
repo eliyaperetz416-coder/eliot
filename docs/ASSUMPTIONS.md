@@ -397,3 +397,7 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → "Accent colour": **Fixed** (default, as before: the theme's gold or bronze, or a colour bought in the shop) or **By rank** (the colour of your current overall tier, the same one Today's crest shows).
 - **Order:** "By rank" wins over a shop colour while it is on; before your first overall rank it falls back to the shop colour or the theme's. Greek God uses the cyan end of its gradient.
 - The colour is made readable in each theme (dark / marble) the same way as every other accent, and the choice syncs between devices like the theme.
+
+## What's new shows the latest update (Elia, 06.12)
+- **OUR DESIGN.** Every release has its own entry in `src/data/news.json` (newest first, `v` = the app version, the same number of Hebrew and English lines). The card behind the bell shows the newest entry; "All updates" lists every entry under its version. The bell has a dot until the newest entry was seen (opening the bell counts). A unit test fails when the newest entry is not the app's own version, so no release ships without its notes.
+- **An update that is downloaded but not installed shows what is in it.** The page asks the waiting new version (`NEWS?` message to its service worker), which answers from its own cache, so it works offline too. A waiting version older than v1.56 does not answer; then the card only says that an update is ready, as before.

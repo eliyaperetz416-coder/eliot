@@ -1,0 +1,71 @@
+[
+ {
+  "v": "1.56.0",
+  "he": [
+   "צבע לפי הדרגה: בהגדרות > מראה > \"צבע הדגשה\" אפשר לבחור שהכפתורים יקבלו את צבע הדרגה שלך.",
+   "מסך העדכונים מראה עכשיו מה השתנה בכל עדכון. ואם יש עדכון שמחכה להתקנה, בפעמון רואים מה יש בו."
+  ],
+  "en": [
+   "Colour by rank: in Settings > Look > \"Accent colour\" the buttons can take the colour of your rank.",
+   "This screen now shows what changed in every update. And when an update is waiting to be installed, the bell shows what is in it."
+  ]
+ },
+ {
+  "v": "1.55.0",
+  "he": [
+   "שיתוף אימון: באימון שמור או ביום בתוכנית, \"שתף אימון\" יוצר תמונה ורשימה לשליחה.",
+   "זמן אימון אמיתי יותר: כולל מנוחה, חימום והמתנה למכשירים, ולומד מהאימונים שלך. בהגדרות אפשר לבחור כמה עמוס בחדר הכושר.",
+   "האפליקציה בודקת אם יש עדכון חדש בכל פעם שחוזרים אליה."
+  ],
+  "en": [
+   "Share a workout: on a saved workout or a plan day, \"Share workout\" makes a picture and a list to send.",
+   "A truer workout length: it counts rest, warm-ups and waiting for machines, and learns from your workouts. In Settings you can choose how busy your gym is.",
+   "The app looks for a new update every time you come back to it."
+  ]
+ },
+ {
+  "v": "1.54.4",
+  "he": [
+   "דרגות: אחרי השינוי של אתמול הרבה דרגות ירדו. תיקנו את זה, והדרגה שלך חזרה בערך למקום.",
+   "חדש: נקודות פעילות. כל יום אימון וכל שיא אישי מוסיפים נקודות דרגה שנשארות לתמיד.",
+   "שאר הבונוס (רצף, משימות, יעד שבועי, WOD) עובד כמו קודם, והוא דועך אם מפסיקים להתאמן."
+  ],
+  "en": [
+   "Ranks: after yesterday's change many ranks went down. We fixed it, and your rank is back about where it was.",
+   "New: activity points. Every training day and every personal record add rank points that stay for good.",
+   "The rest of the bonus (streak, quests, weekly goal, WOD) works as before and fades if you stop training."
+  ]
+ },
+ {
+  "v": "1.54.3",
+  "he": [
+   "שמות התרגילים חזרו לשמות בעברית שהיו קודם."
+  ],
+  "en": [
+   "Exercise names in Hebrew are back to the earlier ones."
+  ]
+ },
+ {
+  "v": "1.53.0",
+  "he": [
+   "חשבון Google: האימונים, הדרגות וההגדרות נשמרים בענן ועוברים איתך לכל טלפון.",
+   "עיצוב חדש: מסך בית חדש, תפריט צף, ובהגדרות אפשר לבחור ערכה בהירה (שיש).",
+   "סמלי דרגות חדשים: לכל דרגה סמל משלה, מהקסדה של Bronze ועד המקדש של Greek God.",
+   "קבוצות לכולם: כל אחד יכול לפתוח קבוצה. המנהיג יכול לשנות שם, לתת קוד חדש, להוציא חבר ולהעביר את ההנהגה.",
+   "תזכורת בוקר: כל בוקר, בשעה שבוחרים בהגדרות, הודעה עם מה שתכננת להיום.",
+   "סוף מנוחה: התראה כשהמנוחה נגמרת, גם כשהטלפון בכיס.",
+   "מסך אימון ממוקד: התרגיל הנוכחי פתוח, ושיא חדש מסומן מיד.",
+   "אבטחה: גיבוי יומי של כל המידע, ומחיקת חשבון רק אחרי התחברות מחדש עם Google."
+  ],
+  "en": [
+   "Google account: your workouts, ranks and settings are saved in the cloud and follow you to any phone.",
+   "New design: a new Today screen, a floating tab bar, and a light (marble) theme in Settings.",
+   "New rank crests: every tier has its own symbol, from the Bronze helmet to the Greek God temple.",
+   "Crews for everyone: anyone can open a crew. The leader can rename it, give a new code, remove a member and hand over the lead.",
+   "Morning reminder: every morning, at the time you choose in Settings, a notification with what you planned for today.",
+   "End of rest: a notification when your rest is over, even with the phone in your pocket.",
+   "Focused workout screen: the current exercise stays open, and a new record is marked at once.",
+   "Security: a daily backup of all the data, and deleting the account only after signing in with Google again."
+  ]
+ }
+]

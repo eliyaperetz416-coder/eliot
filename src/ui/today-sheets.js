@@ -10,7 +10,7 @@ import { startMakeup } from './routines.js';
 import { planFor, markDone, isDone } from '../core/schedule.mjs';
 import { planText } from './schedule.js';
 import { questsCard, streakCard } from './game-ui.js';
-import { newsCard, newsUnseen } from './whats-new.js';
+import { newsCard, newsUnseen, markNewsSeen, pendingList } from './whats-new.js';
 import { update, applyUpdate } from './update-state.js';
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -55,8 +55,11 @@ function makeupCard(close) {
 /** A downloaded update waits (v1.52): one tap installs it, with or without internet. */
 function updateCard() {
   if (!update.ready) return null;
+  const list = pendingList(update.news);
   return h('section', { class: 'card card-accent update-card' },
-    h('b', { text: t('update.ready') }), h('span', { class: 'row-sub', text: t('update.offline') }),
+    h('b', { text: update.news?.v ? `${t('update.ready')} · ${t('update.version', { v: update.news.v })}` : t('update.ready') }),
+    list ? h('span', { class: 'row-sub', text: t('update.whats') }) : null, list,
+    h('span', { class: 'row-sub', text: t('update.offline') }),
     button({ label: t('update.reload'), icon: 'refresh', block: true, onClick: () => applyUpdate() }));
 }
 
@@ -79,6 +82,7 @@ export function openBellSheet() {
   const items = [updateCard(), newsUnseen() ? newsCard(close) : null, crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
   sh = openSheet({ title: t('today.bell'), content: h('div', { class: 'stack bell-list' },
     items.length ? items : h('p', { class: 'row-sub center', text: t('today.bell.empty') })) });
+  markNewsSeen(); // v1.56: the card itself lists what changed, so opening the bell is seeing it
   return sh;
 }
 
