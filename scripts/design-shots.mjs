@@ -29,13 +29,13 @@ await page.click('.choose-other'); await page.waitForSelector('.sheet .row');
 await page.locator('.sheet .row', { hasText: /Empty workout|אימון ריק/ }).click();
 const add = async (q) => { await page.waitForSelector('.sheet .pick-row'); await page.fill('.picker .search-input', q); await page.waitForTimeout(350); await page.locator('.picker .pick-row').first().click(); await page.click('.pick-footer .btn'); await page.waitForTimeout(200); };
 const log = async (i, w, r) => { const card = page.locator('.ent-card').nth(i); if (!(await card.locator('.set-row').count())) { await card.locator('.ent-row').click(); await card.locator('.set-row').first().waitFor(); } const row = card.locator('.set-row').first(); await row.locator('.set-input').nth(0).fill(String(w)); await row.locator('.set-input').nth(1).fill(String(r)); await row.locator('.set-v').click(); await page.waitForTimeout(200); };
-await add('barbell bench press'); await shot('20-live-empty'); await log(0, 100, 5); await shot('21-live-one-set');
+await add('barbell bench press'); await shot('20-live-empty'); await log(0, 100, 5); await page.waitForTimeout(1300); await shot('21-live-one-set');
 await page.click('.live-actions .btn-secondary'); await add('barbell squat'); await log(1, 140, 5);
 await page.click('.live-actions .btn-secondary'); await add('barbell deadlift'); await log(2, 180, 5);
 await shot('22-live');
 await page.click('.live-head .btn'); await page.waitForSelector('.sheet .btn-primary'); await shot('23-finish-sheet');
 await page.click('.sheet .btn-primary'); await page.waitForSelector('main .stats-grid');
 if (await page.waitForSelector('.rankup', { timeout: 3000 }).then(() => true, () => false)) { await shot('24-rankup'); await page.click('.rankup button'); }
-await shot('25-result');
+await shot('25-result'); await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await shot('26-result-end');
 for (const r of [...routes, 'exercises', 'exercise/barbell-bench-press-medium-grip', 'progress', 'settings', 'shop']) { await page.goto(`${base}#/${r}`); await shot(`30-${r.replace(/\//g, '_')}`); }
 await browser.close(); server.close();

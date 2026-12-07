@@ -227,13 +227,21 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.evaluate(() => location.hash), '#/exercises', 'a long swipe goes back');
   });
 
-  await check(`${lang}: Today (crest, week, next workout row, bell, quests, still under reduced motion)`, async () => {
+  await check(`${lang}: Today (crest, starter workout, next workout row, bell, quests, still under reduced motion)`, async () => {
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-crest .emblem svg');
-    assert.equal(await page.locator('.today-week .day').count(), 7);
-    assert.equal(await page.locator('.today-week .day.today').count(), 1);
-    assert.equal(await page.locator('.today-next').count(), 0, 'nothing planned yet: no next-workout row');
-    assert.ok(await page.locator('.today-start.choose-other').count() === 1, 'start opens the chooser while nothing is planned');
+    // never trained (design round 2): a ready beginner workout with its exercises, the start button right under it, no empty week
+    assert.equal(await page.locator('.today-starter').count(), 1, 'a new user gets the ready first workout');
+    assert.equal(await page.locator('.today-starter-list li').count(), 6, 'its six exercises are listed');
+    assert.equal(await page.locator('.today-week').count(), 0, 'no empty week rings before the first workout');
+    assert.equal(await page.locator('.today-start.choose-other').count(), 0, 'start begins the ready workout, not the chooser');
+    assert.ok(await page.evaluate(() => document.querySelector('.today-start').getBoundingClientRect().bottom <= document.querySelector('.tabbar').getBoundingClientRect().top), 'the start button is above the tab bar without scrolling');
+    assert.equal(await page.locator('.tabbar .tab-name').count(), 5, 'every tab has its name under the icon');
+    assert.equal(await page.textContent('.tab[aria-current="page"] .tab-name'), L(lang, 'היום', 'Today'));
+    await page.click('.today-starter-other');
+    await page.waitForSelector('.sheet .row');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
     // what is new (Elia 27.11): a card behind the bell for everyone, with a dot until its details were seen once
     assert.equal(await page.locator('.today-bell .bell-dot').count(), 1, 'the update notice puts a dot on the bell');
     await page.click('.today-bell');
@@ -263,10 +271,10 @@ for (const lang of ['he', 'en']) {
     assert.ok(bg.top < 0 && bg.top + bg.h > bg.vh, `background ${JSON.stringify(bg)}`);
     // the floating bar sits inside the screen (never pushed past the bottom edge, where iOS does not draw)
     assert.ok(await page.evaluate(() => { const b = document.querySelector('.tabbar').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }), 'the whole bar is on screen');
-    // a notched iPhone: Today still fits the screen without scrolling
+    // a notched iPhone: the new user's start button is still reachable above the tab bar without scrolling
     await page.evaluate(() => document.documentElement.style.setProperty('--safe-t', '47px'));
     await page.waitForTimeout(100);
-    assert.ok(await page.evaluate(() => document.scrollingElement.scrollHeight <= innerHeight + 1), 'Today does not scroll with a notch');
+    assert.ok(await page.evaluate(() => document.querySelector('.today-start').getBoundingClientRect().bottom <= document.querySelector('.tabbar').getBoundingClientRect().top), 'start stays above the bar with a notch');
     await page.evaluate(() => document.documentElement.style.removeProperty('--safe-t'));
     // iOS "increase contrast" switched on while the app is open takes effect at once
     await page.emulateMedia({ contrast: 'more' });
@@ -422,6 +430,9 @@ for (const lang of ['he', 'en']) {
     assert.ok(await page.locator('.fb-rating').count() === 1, 'rating preview shown');
     assert.ok(await page.locator('.pr-badge').count() >= 1, 'first record badge shown');
     assert.equal(await page.locator('#rest-root:not([hidden])').count(), 1, 'rest timer running');
+    // design round 2: in the live workout the rest timer takes the tab bar's place instead of stacking on it
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.tabbar')).visibility === 'hidden', null, { timeout: 3000 });
+    assert.ok(await page.evaluate(() => { const r = document.getElementById('rest-root').getBoundingClientRect(); return innerHeight - r.bottom < 40; }), 'the rest timer sits at the bottom, where the tab bar was');
     await page.screenshot({ path: `${shots}${lang}-live.png` });
 
     // kill and reopen: the draft must come back exactly
@@ -447,6 +458,7 @@ for (const lang of ['he', 'en']) {
     await page.click('.sheet .btn-primary');
     await page.waitForSelector('.rankup', { timeout: 5000 });
     await page.waitForTimeout(1600);
+    assert.match(await page.evaluate(() => getComputedStyle(document.querySelector('.rankup')).backgroundColor), /^rgb\(/, 'the rank-up screen is solid: nothing of the screen behind shows through');
     await page.screenshot({ path: `${shots}${lang}-rankup.png` });
     await page.click('.rankup button');
     await page.waitForSelector('main .stats-grid');

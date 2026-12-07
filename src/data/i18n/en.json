@@ -1262,5 +1262,9 @@
   "set.busy.busy": "Busy",
   "set.busy.hint": "Adds waiting time for machines and bars to the workout length. The length also learns from how long your own workouts take.",
   "update.version": "Version {v}",
-  "update.whats": "What's in it:"
+  "update.whats": "What's in it:",
+  "today.starter.title": "First workout: full body",
+  "today.starter.sub": "Ready for you, beginner friendly",
+  "today.starter.tip": "Start with a light weight you can lift 12 times with good form. Warm up with 5 minutes of walking or cycling first.",
+  "today.starter.other": "Another workout"
 }

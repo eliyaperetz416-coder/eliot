@@ -72,6 +72,8 @@ button.row:active { background: var(--surface-2); }
 .tab { position: relative; display: grid; place-items: center; align-content: center; gap: 5px; min-height: var(--tap); border: 0; background: none; color: var(--text-mute); text-decoration: none; transition: color var(--dur-2); }
 .tab-on { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0; transition: opacity var(--dur-2); }
 .tab[aria-current="page"] .tab-on { opacity: 1; }
+.tab { gap: 3px; } .tab-name { font-size: 10.5px; font-weight: 600; line-height: 1; letter-spacing: .01em; white-space: nowrap; }
+.tab-on { display: none; } /* the name now says which tab is open; high contrast underlines the open one (below) */
 .tab svg { width: 24px; height: 24px; transition: transform var(--dur-2) var(--ease); }
 .tab[aria-current="page"] { color: var(--accent); }
 .tab[aria-current="page"] svg { transform: translateY(-1px); }
@@ -229,6 +231,11 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 :root[dir="rtl"] .rest-prog { transform-origin: right; }
 .rest-bar > * { position: relative; z-index: 1; }
 .rest-mid { flex: 1; display: grid; justify-items: center; line-height: 1.1; }
+/* Design round 2 (OUR DESIGN): in the live workout the rest timer takes the tab bar's place instead of stacking on it;
+   the tab bar comes back when the rest ends. On any other screen the timer still floats above the tab bar. */
+body:has(main.live) .rest-bar { inset-block-end: var(--island-gap); }
+.tabbar { transition: opacity var(--dur-2), translate var(--dur-2) var(--ease), visibility var(--dur-2); }
+body:has(main.live):has(#rest-root:not([hidden])) .tabbar { opacity: 0; translate: 0 24px; pointer-events: none; visibility: hidden; }
 .rest-label { font-size: 11px; color: var(--text-mute); letter-spacing: .08em; text-transform: uppercase; }
 .rest-time { font-size: 26px; font-weight: 700; }
 .rest-btn { min-height: var(--tap); min-width: 52px; padding-inline: var(--s-3); border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface-2); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -294,7 +301,7 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 .stat-l { font-size: 12px; color: var(--text-mute); }
 
 /* ---------- rank-up ---------- */
-.rankup { color: #F2EDE3; position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgb(var(--accent-rgb) / .22), rgb(4 5 10 / .96) 70%); animation: fade var(--dur-3) both; padding: var(--gutter); }
+.rankup { color: #F2EDE3; position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, rgb(var(--accent-rgb) / .22), transparent 70%), #07080C; /* solid: nothing of the screen behind shows through (design round 2) */ animation: fade var(--dur-3) both; padding: var(--gutter); }
 .ru-rays { position: absolute; inset: -30%; background: repeating-conic-gradient(from 0deg, rgb(var(--accent-rgb) / .12) 0 6deg, transparent 6deg 18deg); animation: spin 24s linear infinite; mask-image: radial-gradient(circle, #000 10%, transparent 60%); -webkit-mask-image: radial-gradient(circle, #000 10%, transparent 60%); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .ru-body { position: relative; display: grid; justify-items: center; gap: var(--s-4); width: min(100%, 360px); text-align: center; }
@@ -498,7 +505,7 @@ a.btn { text-decoration: none; }
 .routine-update { margin-block-end: var(--s-2); }
 .cal-streak { margin-block-start: var(--s-3); }
 
-.tab-dot { position: absolute; inset-block-start: 7px; inset-inline-start: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.tab-dot { position: absolute; inset-block-start: 4px; inset-inline-start: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 
 /* Crew */
 .badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; }
@@ -716,7 +723,7 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 @media (prefers-contrast: more) {
   .tabbar, .toast, .rest-bar:not(.over), .sheet, .sheet-exit { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--material-solid); border-color: rgb(255 255 255 / .45); box-shadow: none; }
   .tabbar::after { display: none; }
-  .tab[aria-current="page"] { color: var(--text); } .tab-on { width: 6px; height: 6px; }
+  .tab[aria-current="page"] { color: var(--text); } .tab[aria-current="page"] .tab-name { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 }
 
 /* exercise request status (OUR DESIGN) */
@@ -841,6 +848,12 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 .today-next-title { font-size: 18px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .today-next-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; color: var(--text-mute); white-space: nowrap; }
 .today-next .chev { width: 16px; height: 16px; color: var(--text-mute); flex-shrink: 0; }
+.today-starter { display: grid; gap: 12px; padding: 14px; } /* the beginner's ready workout (design round 2, OUR DESIGN) */
+.today-starter-head { display: flex; align-items: center; gap: 14px; }
+.today-starter-list { margin: 0; padding-inline-start: 22px; display: grid; gap: 6px; font-size: 15px; color: var(--text-dim); }
+.today-starter-list li::marker { color: var(--accent); font-weight: 700; }
+.today-starter-tip { margin: 0; font-size: 13px; color: var(--text-mute); line-height: 1.45; }
+.today-starter-other { justify-self: start; min-height: 44px; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; }
 
 .today-actions { display: flex; gap: 10px; padding-block-end: var(--s-2); }
 .today-start { flex: 1; height: 60px; border: 0; border-radius: var(--r-pill); gap: 10px; font-size: 19px; font-weight: 800; line-height: 1.1;

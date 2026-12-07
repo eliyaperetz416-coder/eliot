@@ -11,7 +11,7 @@ import { openExercisePicker } from './picker.js';
 import { formatNum } from './format.js';
 import { keepAwake } from './wakelock.js';
 import { unlockAudio } from './rest-timer.js';
-import { openChooseWorkout, startFromRoutine, startFromPlanDay, activePlan } from './routines.js';
+import { openChooseWorkout, startFromRoutine, startFromPlanDay, activePlan, starterWorkout, startStarter } from './routines.js';
 import { nextPlanDay } from '../core/generator.mjs';
 import { planDayLabel } from './plan-names.js';
 import { planFor, dayDone, nextScheduledWorkout, workoutSize } from '../core/schedule.mjs';
@@ -58,6 +58,10 @@ function nextUp() {
   const lastW = [...store.workouts].reverse().find((w) => w.routineId && store.routines.some((r) => r.id === w.routineId));
   const r = (lastW && store.routines.find((x) => x.id === lastW.routineId)) ?? store.routines[store.routines.length - 1];
   if (r && r.entries.length) return { kind: 'routine', title: r.name || t('routines.untitled'), sub: t('home.saved'), ...count(r.entries), image: byId[r.entries[0]?.exerciseId]?.image, start: () => startFromRoutine(r) };
+  if (!store.workouts.length) { // never trained here: a ready beginner workout, one tap to start (design round 2)
+    const st = starterWorkout();
+    if (st.entries.length) return { kind: 'starter', title: st.name, sub: t('today.starter.sub'), ...count(st.entries), image: byId[st.entries[0].exerciseId]?.image, names: st.entries.map((e) => byId[e.exerciseId]).map((ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn)), start: startStarter };
+  }
   return { kind: 'free', title: t('home.free'), sub: t('home.free.sub'), start: openChooseWorkout };
 }
 
@@ -136,7 +140,15 @@ function weekRow() {
 function nextRow(n) {
   if (n.kind === 'free') return null;
   const meta = [n.exercises ? t('home.exercises', { n: n.exercises }) : null, n.minutes ? t('today.minutes', { n: n.minutes }) : null].filter(Boolean);
-  const when = n.scheduled ? n.when : n.kind === 'plan' ? `${t('home.next')} · ${n.sub}` : t('home.next');
+  const when = n.scheduled ? n.when : n.kind === 'plan' ? `${t('home.next')} · ${n.sub}` : n.kind === 'starter' ? n.sub : t('home.next');
+  if (n.kind === 'starter') return h('div', { class: 'card today-starter' }, // what is in it, so the first tap is not a leap in the dark
+    h('div', { class: 'today-starter-head' },
+      h('span', { class: 'today-next-icon', 'aria-hidden': 'true' }, n.image ? h('img', { src: n.image, alt: '', width: 56, height: 56, decoding: 'async' }) : icon('workout')),
+      h('span', { class: 'today-next-main' }, h('span', { class: 'today-next-when', text: when }), h('span', { class: 'today-next-title', text: n.title })),
+      h('span', { class: 'today-next-meta' }, meta.map((m) => h('span', { class: 'num', text: m })))),
+    h('ol', { class: 'today-starter-list' }, n.names.map((nm) => h('li', { text: nm }))),
+    h('p', { class: 'today-starter-tip', text: t('today.starter.tip') }),
+    h('button', { class: 'today-starter-other choose-other', type: 'button', onclick: openChooseWorkout, text: t('today.starter.other') }));
   return h('button', { class: `today-next choose-other${n.kind === 'plan' ? ' plan-next' : ''}`, type: 'button', onclick: openChooseWorkout,
     'aria-label': t('today.next.aria', { when, title: n.title, meta: meta.join(', ') }) },
     h('span', { class: 'today-next-icon', 'aria-hidden': 'true' }, n.image ? h('img', { src: n.image, alt: '', width: 56, height: 56, decoding: 'async' }) : icon('workout')),
@@ -151,6 +163,13 @@ export function startScreen() {
   const claimable = questBoard(data().quests, todayKey(), Date.now(), store.workouts, data().byId, store.game.quests.claimed).filter((q) => q.complete && !q.claimed).length;
   const questDot = claimable > 0 || !!sv.broken;
   const start = h('button', { class: `btn btn-primary today-start${n.kind === 'free' ? ' choose-other' : ''}`, type: 'button', onclick: n.start }, icon('bolt'), h('span', { text: t('home.start') }));
+  const actions = h('div', { class: 'today-actions' }, start,
+    h('button', { class: 'today-quests', type: 'button', 'aria-label': claimable ? t('today.quests.ready', { n: claimable }) : t('home.quests'), onclick: () => openQuestsSheet() },
+      icon('trophy'), questDot ? h('i', { class: 'quest-dot', 'aria-hidden': 'true' }) : null));
+  // a brand-new user (design round 2): the ready workout and its start button come first, where the thumb is; the rank card
+  // (still "no rank") follows, and the empty week rings wait for the first workout
+  if (n.kind === 'starter') return h('main', { class: 'screen today-screen' },
+    h('h1', { class: 'sr-only', text: t('home.title') }), topBar(), nextRow(n), actions, crestBlock());
   return h('main', { class: 'screen today-screen' },
     h('h1', { class: 'sr-only', text: t('home.title') }),
     topBar(),
@@ -158,7 +177,5 @@ export function startScreen() {
     weekRow(),
     n.kind === 'free' ? null : h('h2', { class: 'today-section', text: t('today.upNext') }),
     nextRow(n),
-    h('div', { class: 'today-actions' }, start,
-      h('button', { class: 'today-quests', type: 'button', 'aria-label': claimable ? t('today.quests.ready', { n: claimable }) : t('home.quests'), onclick: () => openQuestsSheet() },
-        icon('trophy'), questDot ? h('i', { class: 'quest-dot', 'aria-hidden': 'true' }) : null)));
+    actions);
 }
