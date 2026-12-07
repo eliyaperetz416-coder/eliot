@@ -427,3 +427,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## No look-alike names in a crew (security, 09.12)
 - **OUR DESIGN.** A new member can no longer take a name that only looks like a crew-mate's: a Cyrillic or Greek letter in place of a Latin one, an invisible mark, accents or Hebrew points, or I/1/0 in place of l/o. Such a name gets "name taken", like an exact copy. Before, "Yоssi" (Cyrillic о) could join next to the real Yossi and post under his name. Names already in a crew are not changed (migration 028).
+
+## Security round 2026-12-07: attacker team findings
+- **A broken workout in a backup file or an account snapshot is refused** (`validData` in `src/core/backup.mjs`): a workout's `entries` and each entry's `sets` must be lists of objects. Before this, a crafted file could save a workout that stopped the app from opening on every start. OUR DESIGN.
+- **A broken workout already saved still opens** (`migrateWorkout` in `src/core/draft.mjs`): entries or sets that are not lists become empty lists, and items that are not objects are dropped. OUR DESIGN.
+- **Limits by internet address** (migration `025_limits_by_address.sql`): exercise requests are limited to 10 a day per address as well as per device (the device id is chosen by the phone, so a script could use a new one each time and fill the server-wide 300 a day). Creating a crew without an address shares one bucket of 20 a day instead of skipping the limit. OUR DESIGN.
