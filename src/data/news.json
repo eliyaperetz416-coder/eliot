@@ -1,5 +1,20 @@
 [
  {
+  "v": "1.57.0",
+  "he": [
+   "האפליקציה מרגישה חלקה יותר: המסכים נכנסים בתנועה, כפתורים מגיבים למגע, וחזרה אחורה שומרת על המקום ברשימה.",
+   "אפשר לחזור אחורה בהחלקה מקצה המסך, והכותרת הגדולה מתקפלת לפס קטן כשגוללים.",
+   "רטט קל כשמסיימים סט, שוברים שיא או עולים דרגה.",
+   "ערכת צבעים חדשה \"חצות\" (כחול לילה): בהגדרות > מראה."
+  ],
+  "en": [
+   "The app feels smoother: screens slide in, buttons answer your touch, and going back keeps your place in the list.",
+   "Swipe from the edge of the screen to go back, and the big title folds into a small bar when you scroll.",
+   "A light vibration when you finish a set, break a record or rank up.",
+   "A new colour theme, \"Midnight\" (night blue): in Settings > Look."
+  ]
+ },
+ {
   "v": "1.56.0",
   "he": [
    "צבע לפי הדרגה: בהגדרות > מראה > \"צבע הדגשה\" אפשר לבחור שהכפתורים יקבלו את צבע הדרגה שלך.",
