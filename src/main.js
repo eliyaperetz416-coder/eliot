@@ -35,6 +35,8 @@ let currentTab = null;
 let session = null, onboarded = false, signInFailed = false;
 /** Android's install prompt, kept for the install step of the first run (OUR DESIGN, spec 4.5). */
 let installPrompt = null;
+// iPhone shows a pressed state (:active) only when the page listens for touches: every tap now answers at once (OUR DESIGN, 07.12)
+document.addEventListener('touchstart', () => {}, { passive: true });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
 const drawNav = () => nav.replaceChildren(store.profile && TABS.some((x) => x.id === currentTab) ? tabBar({ tabs: TABS, current: currentTab, badges: { crew: crew.unread > 0 } }) : '');
 
@@ -76,8 +78,21 @@ function route() {
   return Object.hasOwn(screens, id) ? { id, param } : { id: 'workout' }; // own screens only: '#/constructor' must not count (v1.51.2)
 }
 
+/** Feel (OUR DESIGN, 07.12, "smooth and warm"): where you were on each screen, so going back lands on the same spot, and
+ *  which way you moved (deeper, back, another tab), so the new screen slides in from the right side. */
+const trail = []; // hashes of the screens on the way here, newest last
+const scrollAt = new Map(); // hash -> scrollY when you left it
+let shownHash = null;
+let lastTab = null;
+
 function render() {
   dispose?.(); dispose = null;
+  const hash = location.hash || '#/workout';
+  if (shownHash !== null) scrollAt.set(shownHash, window.scrollY);
+  const same = hash === shownHash;
+  const back = !same && trail.length > 1 && trail[trail.length - 2] === hash;
+  if (back) trail.pop(); else if (!same) trail.push(hash);
+  if (trail.length > 40) trail.splice(0, trail.length - 40);
   // Sign-in is needed once (spec 4.1); the privacy page stays readable from the sign-in screen. After that the app never
   // locks on a lost session: it keeps working on this phone and offers to sign in again (banner below).
   if ((!store.profile || !onboarded) && route().id !== 'privacy') {
@@ -106,7 +121,15 @@ function render() {
   if (id !== tab && !el.querySelector('.back-link')) el.prepend(backLink(`#/${tab}`, t(`tab.${tab}`)));
   drawNav();
   keepAwake(!!store.draft);
-  window.scrollTo(0, 0);
+  // same screen drawn again (an update, a sync): stay where you are; back: the spot you left; anything else: the top
+  const y = same || back ? (scrollAt.get(hash) ?? 0) : 0;
+  window.scrollTo(0, y);
+  if (same) el.classList.add('screen-still'); // drawn again in place: no movement at all
+  else if (shownHash !== null) { // a short slide (deeper / back) or fade (another tab), like iOS; reduced motion stops it (base.css)
+    el.classList.add(back ? 'screen-back' : (tab !== lastTab ? 'screen-tab' : 'screen-in'));
+  }
+  lastTab = tab;
+  shownHash = hash;
 }
 
 async function changeLanguage(lang) {

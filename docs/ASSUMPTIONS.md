@@ -401,3 +401,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 ## What's new shows the latest update (Elia, 06.12)
 - **OUR DESIGN.** Every release has its own entry in `src/data/news.json` (newest first, `v` = the app version, the same number of Hebrew and English lines). The card behind the bell shows the newest entry; "All updates" lists every entry under its version. The bell has a dot until the newest entry was seen (opening the bell counts). A unit test fails when the newest entry is not the app's own version, so no release ships without its notes.
 - **An update that is downloaded but not installed shows what is in it.** The page asks the waiting new version (`NEWS?` message to its service worker), which answers from its own cache, so it works offline too. A waiting version older than v1.56 does not answer; then the card only says that an update is ready, as before.
+## Feel: smooth and solid (design thread, 07.12)
+- **OUR DESIGN.** Elia: the app felt held up by "a few paper pages"; he wants the smooth, warm feel of Apple's apps.
+- **Back keeps your place:** every screen remembers how far you scrolled. Going back (the back link or the phone's back) lands on the same spot; a new screen opens at the top; a screen drawn again in place (an update, a sync) does not jump.
+- **Screens move:** going deeper slides the new screen in from the reading side, going back from the other side, another tab fades in (about a quarter of a second, only movement and fade). "Reduce motion" stops all of it.
+- **Every tap answers:** iPhone shows a pressed look only when the page listens for touches, so the app now does; anything pressable without its own pressed look dims for a moment.

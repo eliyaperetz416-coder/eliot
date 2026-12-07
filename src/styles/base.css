@@ -50,6 +50,20 @@ body::before { /* reaches past both edges, so no strip of plain colour can ever 
 .stack { display: grid; gap: var(--s-3); }
 .section-label { font-size: 12px; font-weight: 700; letter-spacing: .12em; color: var(--text-mute); text-transform: uppercase; padding-block: var(--s-5) var(--s-2); }
 
+/* Feel (OUR DESIGN, 07.12): screens move instead of jumping. Deeper = slides in from the reading end, back = from the
+   other side, another tab = a soft fade. Short (240 ms) and only transform/opacity, so it never slows the phone. */
+:root { --slide: 28px; }
+:root[dir="rtl"] { --slide: -28px; }
+.screen-in { animation: screen-in 260ms var(--spring) both; }
+.screen-back { animation: screen-back 260ms var(--spring) both; }
+.screen-still { animation: none; }
+.screen-tab { animation: screen-tab 200ms ease-out both; }
+@keyframes screen-in { from { opacity: .4; transform: translateX(var(--slide)); } }
+@keyframes screen-back { from { opacity: .4; transform: translateX(calc(var(--slide) * -1)); } }
+@keyframes screen-tab { from { opacity: .3; } }
+/* Every tap answers (iOS needs the touchstart listener in main.js): a quick dim on anything pressable that has no own pressed look. */
+:where(a[href], button:not(:disabled), [role="button"]) { transition: opacity 160ms ease-out, transform 160ms ease-out; }
+:where(a[href], button:not(:disabled), [role="button"]):active { opacity: .7; transition-duration: 0ms; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }

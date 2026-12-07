@@ -188,6 +188,23 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.onboarding').count(), 0);
   });
 
+  await check(`${lang}: feel: back keeps your place in a list, screens slide in, taps answer`, async () => {
+    await page.goto(`${base}#/workouts`); await page.waitForSelector('.tabbar');
+    await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
+    await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(150);
+    const y0 = await page.evaluate(() => window.scrollY);
+    assert.ok(y0 > 1000, 'the library is long enough to scroll');
+    await page.locator('.ex-row').nth(20).click();
+    await page.waitForSelector('main.screen-in');
+    assert.equal(await page.evaluate(() => window.scrollY), 0, 'a new screen opens at the top');
+    await page.click('.back-link');
+    await page.waitForSelector('main.screen-back');
+    await page.waitForTimeout(150);
+    assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y0) < 40, 'back lands where you were');
+    await page.locator('.tabbar a').first().click();
+    await page.waitForSelector('main.screen-tab');
+  });
+
   await check(`${lang}: Today (crest, week, next workout row, bell, quests, still under reduced motion)`, async () => {
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-crest .emblem svg');
