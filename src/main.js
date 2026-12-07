@@ -45,7 +45,7 @@ const lang2 = () => document.documentElement.lang;
 /** Colours (OUR DESIGN, redesign): the chosen theme (dark / marble, src/core/themes.mjs); a colour bought in the shop and
  *  equipped replaces the accent, and "accent by rank" (Settings) puts the current tier's colour above both. iOS "increase contrast" and "reduce transparency" still win. */
 function applyTheme() {
-  const name = getSettings().theme === 'marble' ? 'marble' : 'dark';
+  const name = Object.hasOwn(THEMES, getSettings().theme) ? getSettings().theme : 'dark';
   const p = THEMES[name];
   const equipped = data().shop.cosmetics.find((c) => c.id === store.game.inventory.equipped.theme);
   const tr = store.overall && !store.overall.pending ? tierFor(store.overall.rating) : null; // the same rank Today's crest shows
@@ -57,7 +57,7 @@ function applyTheme() {
   html.dataset.theme = name;
   const vars = {
     '--bg': p.bg, '--surface-1': p.surface1, '--surface-2': p.surface2, '--surface-3': p.surface3,
-    '--line': more ? (name === 'dark' ? 'rgb(255 255 255 / .28)' : 'rgb(28 26 23 / .4)') : p.line,
+    '--line': more ? (p.scheme === 'dark' ? 'rgb(255 255 255 / .28)' : 'rgb(28 26 23 / .4)') : p.line,
     '--text': p.text, '--text-dim': more ? p.text : p.textDim, '--text-mute': more ? p.text : p.textMute,
     '--accent-rgb': hexToRgb(accent), '--accent-ink': inkFor(accent), '--silver': p.silver,
     '--material': solid ? p.glassSolid : p.glass, '--material-thick': solid ? p.glassSolid : p.glassThick, '--material-edge': p.glassEdge, '--material-solid': p.glassSolid,

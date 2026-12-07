@@ -16,6 +16,15 @@ export const THEMES = Object.freeze({
     glass: 'rgb(255 255 255 / .55)', glassThick: 'rgb(250 247 241 / .9)', glassEdge: 'rgb(255 255 255 / .8)', glassSolid: '#F4F0E9',
     metaColor: '#EAE4D9', scheme: 'light',
   }),
+  // "Midnight" (OUR DESIGN, 07.12): a deep night-blue instead of black, softer on the eyes, with a sky-blue accent and
+  // cards that carry a gentle top-to-bottom shade. General inspiration from fitness apps Elia likes; nothing copied.
+  midnight: Object.freeze({
+    bg: '#121A2E', surface1: '#1A2440', surface2: '#212C4C', surface3: '#2A3658',
+    line: 'rgb(255 255 255 / .09)', text: '#EEF2FA', textDim: '#C4CCE0', textMute: '#9AA6C2',
+    accent: '#4DB2FF', silver: '#B9C3D3',
+    glass: 'rgb(26 36 64 / .6)', glassThick: 'rgb(22 30 54 / .88)', glassEdge: 'rgb(255 255 255 / .12)', glassSolid: '#1A2440',
+    metaColor: '#121A2E', scheme: 'dark',
+  }),
 });
 
 const lin = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };

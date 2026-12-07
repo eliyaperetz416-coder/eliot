@@ -1151,6 +1151,7 @@
   "set.theme": "Colour theme",
   "set.theme.dark": "Dark",
   "set.theme.marble": "Marble",
+  "set.theme.midnight": "Midnight",
   "set.accent": "Accent colour",
   "set.accent.fixed": "Fixed",
   "set.accent.rank": "By rank",

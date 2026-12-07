@@ -407,3 +407,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Screens move:** going deeper slides the new screen in from the reading side, going back from the other side, another tab fades in (about a quarter of a second, only movement and fade). "Reduce motion" stops all of it.
 - **Every tap answers:** iPhone shows a pressed look only when the page listens for touches, so the app now does; anything pressable without its own pressed look dims for a moment.
 - **Small Apple-like touches (part 2):** the big title of a screen folds into a small glass bar at the top once you scroll past it; a swipe from the edge you read from pulls the screen across and goes back past a third of the width (a shorter swipe springs back); the streak and drachmas on Today count to their new value instead of jumping; finishing a set gives the phone a light tap (a double one for a record and on rank-up). The tap works on Android and on iPhone with iOS 18 or newer; elsewhere nothing happens. Pull-to-refresh was left out: the app has nothing that needs a manual refresh.
+
+## A third colour theme: Midnight (design thread, 07.12)
+- **OUR DESIGN.** Settings → Look → Colour theme: Dark, **Midnight**, Marble. Midnight is a deep night-blue instead of black (softer on the eyes), with a sky-blue accent, a blue light from the top, and cards that shade gently from top to bottom with rounder corners.
+- Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
+- Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.

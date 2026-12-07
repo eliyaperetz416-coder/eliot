@@ -171,7 +171,7 @@ export function settingsScreen({ onLanguage }) {
       h('div', { class: 'field' }, h('label', { text: t('set.language') }),
         segmented({ label: t('set.language'), value: getLanguage(), onChange: (l) => onLanguage(l), options: [{ value: 'he', label: t('lang.he'), lang: 'he' }, { value: 'en', label: t('lang.en'), lang: 'en' }] })),
       h('div', { class: 'field' }, h('label', { text: t('set.theme') }),
-        segmented({ label: t('set.theme'), value: s.theme === 'marble' ? 'marble' : 'dark', onChange: async (v) => { await updateSettings({ theme: v }); draw(); }, options: [{ value: 'dark', label: t('set.theme.dark') }, { value: 'marble', label: t('set.theme.marble') }] })),
+        segmented({ label: t('set.theme'), value: ['marble', 'midnight'].includes(s.theme) ? s.theme : 'dark', onChange: async (v) => { await updateSettings({ theme: v }); draw(); }, options: [{ value: 'dark', label: t('set.theme.dark') }, { value: 'midnight', label: t('set.theme.midnight') }, { value: 'marble', label: t('set.theme.marble') }] })),
       h('div', { class: 'field' }, h('label', { text: t('set.accent') }),
         segmented({ label: t('set.accent'), value: s.rankAccent === true ? 'rank' : 'fixed', onChange: async (v) => { await updateSettings({ rankAccent: v === 'rank' }); draw(); }, options: [{ value: 'fixed', label: t('set.accent.fixed') }, { value: 'rank', label: t('set.accent.rank') }] })),
       h('div', { class: 'field' }, h('label', { text: t('set.motion') }),

@@ -347,7 +347,7 @@ for (const lang of ['he', 'en']) {
     }
     return bad;
   }, scope);
-  for (const theme of ['marble', 'dark']) {
+  for (const theme of ['marble', 'midnight', 'dark']) {
     await check(`${lang}: ${theme}: every route fits, has 44 px targets and readable text`, async () => {
       await page.evaluate(async (th) => { const s = await import('./src/ui/storage.js'); await s.updateSettings({ theme: th }); }, theme);
       const issues = [];
@@ -1548,6 +1548,10 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'marble');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(234, 228, 217)');
     await page.screenshot({ path: `${shots}${lang}-settings-marble.png`, fullPage: true });
+    await page.getByRole('button', { name: T('חצות', 'Midnight'), exact: true }).click();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'midnight');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(18, 26, 46)');
+    await page.screenshot({ path: `${shots}${lang}-settings-midnight.png`, fullPage: true });
     await page.getByRole('button', { name: T('כהה', 'Dark'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(10, 10, 11)');

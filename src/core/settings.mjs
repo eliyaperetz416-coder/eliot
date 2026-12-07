@@ -3,7 +3,7 @@ export const SETTINGS_VERSION = 3;
 export const DEFAULT_SETTINGS = Object.freeze({
   schemaVersion: SETTINGS_VERSION,
   lang: null,            // null = detect from the device on first run
-  theme: 'dark',         // 'dark' | 'marble' (OUR DESIGN, v3: replaces the accent-by-rank choice)
+  theme: 'dark',         // 'dark' | 'marble' | 'midnight' (07.12) (OUR DESIGN, v3: replaces the accent-by-rank choice)
   rankAccent: false,      // OUR DESIGN (design thread): true = the accent follows your current rank's colour; false = fixed (theme or shop colour)
   reducedMotion: false,
   dumbbellTotal: false,    // OUR DESIGN: type the total of both dumbbells (stored per hand); off = type one dumbbell
