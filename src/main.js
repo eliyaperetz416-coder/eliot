@@ -124,7 +124,8 @@ function render() {
   // same screen drawn again (an update, a sync): stay where you are; back: the spot you left; anything else: the top
   const y = same || back ? (scrollAt.get(hash) ?? 0) : 0;
   window.scrollTo(0, y);
-  if (same) el.classList.add('screen-still'); // drawn again in place: no movement at all
+  const sameScreen = shownHash !== null && hash.split('?')[0] === shownHash.split('?')[0]; // a tab inside the screen (?tab=)
+  if (same || sameScreen) el.classList.add('screen-still'); // drawn again in place / its own tabs: no movement
   else if (shownHash !== null) { // a short slide (deeper / back) or fade (another tab), like iOS; reduced motion stops it (base.css)
     el.classList.add(back ? 'screen-back' : (tab !== lastTab ? 'screen-tab' : 'screen-in'));
   }

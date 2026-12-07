@@ -23,6 +23,7 @@ a { color: var(--accent); }
   padding-block-end: calc(var(--tabbar-space) + 24px);
   padding-inline: max(var(--gutter), var(--safe-l)) max(var(--gutter), var(--safe-r));
   background: transparent;
+  overflow-x: clip; /* a screen sliding in never widens the page */
 }
 /* Light behind everything (OUR DESIGN, redesign): dark = a soft glow of the accent from above (artboard E5);
    marble = polished stone with faint veins and a sheen (artboard E6). The glass bar reads as glass on both. */

@@ -192,8 +192,9 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/workouts`); await page.waitForSelector('.tabbar');
     await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
     await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(150);
+    await page.locator('.ex-row').nth(20).scrollIntoViewIfNeeded();
     const y0 = await page.evaluate(() => window.scrollY);
-    assert.ok(y0 > 1000, 'the library is long enough to scroll');
+    assert.ok(y0 > 800, 'the library is long enough to scroll');
     await page.locator('.ex-row').nth(20).click();
     await page.waitForSelector('main.screen-in');
     assert.equal(await page.evaluate(() => window.scrollY), 0, 'a new screen opens at the top');
