@@ -3,11 +3,11 @@
 
 export const THEMES = Object.freeze({
   dark: Object.freeze({
-    bg: '#0A0A0B', surface1: '#121214', surface2: '#18181B', surface3: '#24221F',
+    bg: '#0D0C0B', surface1: '#171513', surface2: '#1E1C19', surface3: '#2A2723', // warm charcoal, not blue-black (design round 07.12)
     line: 'rgb(255 255 255 / .08)', text: '#F2EDE3', textDim: '#C9C3B8', textMute: '#8C867C',
     accent: '#C9A24A', silver: '#B9C3D3',
     glass: 'rgb(34 31 26 / .55)', glassThick: 'rgb(24 22 19 / .86)', glassEdge: 'rgb(255 255 255 / .10)', glassSolid: '#1A1916',
-    metaColor: '#0A0A0B', scheme: 'dark',
+    metaColor: '#0D0C0B', scheme: 'dark',
   }),
   marble: Object.freeze({
     bg: '#EAE4D9', surface1: '#F4F0E9', surface2: '#EFEAE1', surface3: '#E2DACB',

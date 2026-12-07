@@ -19,7 +19,8 @@ import { byDay, weekKeys } from '../core/calendar.mjs';
 import { view } from '../core/streak.mjs';
 import { levelFromXp } from '../core/game.mjs';
 import { questBoard } from '../core/quests.mjs';
-import { tierFor } from '../core/ranks.mjs';
+import { tierFor, rankLadder, TIER_COLORS } from '../core/ranks.mjs';
+import { getSettings } from './storage.js';
 import { emblem } from './emblem.js';
 import { workoutMinutes } from './estimate.js';
 import { shownOverall } from './store.js';
@@ -62,33 +63,59 @@ function nextUp() {
 
 const dayLabel = (k, style) => new Intl.DateTimeFormat(getLanguage() === 'he' ? 'he-IL' : 'en-GB', { weekday: style, timeZone: 'UTC' }).format(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)));
 
-/** Level ring, streak and drachmas, and the bell (OUR DESIGN, artboard E5). */
+/** Greeting by the hour, today's date, the level ring and the bell; under them three tiles: streak, drachmas and the
+ *  weekly goal (OUR DESIGN, design round 07.12: a home with real content instead of a lone crest). */
+function greeting() {
+  const hr = new Date().getHours();
+  const part = hr < 5 ? 'night' : hr < 12 ? 'morning' : hr < 17 ? 'noon' : hr < 22 ? 'evening' : 'night';
+  const name = (store.profile?.name || '').trim().split(/\s+/)[0];
+  return name ? t(`today.hello.${part}`, { name }) : t(`today.hello.${part}.plain`);
+}
+const dateLine = () => new Intl.DateTimeFormat(getLanguage() === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+
 function topBar() {
   const g = store.game, lv = levelFromXp(g.xp), sv = view(g.streak, todayKey());
   const news = bellCount();
+  const goal = getSettings().weeklyGoal ?? 3;
+  const days = byDay(store.workouts);
+  const done = weekKeys(todayKey(), getLanguage() === 'he' ? 0 : 1).filter((k) => days.has(k) || dayDone(store.schedule, k)).length;
+  const tile = (attrs, ic, value, label, extra = null) => h('a', { class: 'today-stat', ...attrs }, h('span', { class: 'today-stat-top' }, icon(...ic), value), h('span', { class: 'today-stat-label', text: label }), extra);
   return h('header', { class: 'today-top' },
-    h('a', { class: 'today-level', href: '#/achievements', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) },
-      h('span', { class: 'today-ring', style: `--p:${Math.round(lv.progress * 100)}%` }, h('b', { class: 'display num', text: String(lv.level) })),
-      h('span', { class: 'today-level-label', text: t('today.level') })),
-    h('div', { class: 'today-stats' },
-      h('a', { class: 'today-stat', href: '#/calendar', 'aria-label': t('today.streak.aria', { days: t('game.streakDays', { n: sv.current }) }) }, icon('flame', flameClass()), countTo('streak', h('span', { class: 'display num' }), sv.current)),
-      h('a', { class: 'today-stat', href: '#/shop', 'aria-label': t('today.drachmas.aria', { n: formatNum(g.drachmas, 0) }) }, icon('coin'), countTo('drachmas', h('span', { class: 'display num' }), g.drachmas, (n) => formatNum(n, 0))),
+    h('div', { class: 'today-hello' },
+      h('div', { class: 'today-hello-text' }, h('p', { class: 'today-greet', text: greeting() }), h('p', { class: 'today-date', text: dateLine() })),
       h('button', { class: 'icon-btn today-bell', type: 'button', 'aria-label': news ? t('today.bell.n', { n: news }) : t('today.bell'), onclick: () => openBellSheet() },
-        icon('bell'), news ? h('i', { class: 'bell-dot', 'aria-hidden': 'true' }) : null)));
+        icon('bell'), news ? h('i', { class: 'bell-dot', 'aria-hidden': 'true' }) : null),
+      h('a', { class: 'today-level', href: '#/achievements', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) },
+        h('span', { class: 'today-ring', style: `--p:${Math.round(lv.progress * 100)}%` }, h('b', { class: 'display num', text: String(lv.level) })))),
+    h('div', { class: 'today-tiles' },
+      tile({ href: '#/calendar', 'aria-label': t('today.streak.aria', { days: t('game.streakDays', { n: sv.current }) }) }, ['flame', flameClass()], countTo('streak', h('span', { class: 'display num' }), sv.current), t('today.streak')),
+      tile({ href: '#/shop', 'aria-label': t('today.drachmas.aria', { n: formatNum(g.drachmas, 0) }) }, ['coin'], countTo('drachmas', h('span', { class: 'display num' }), g.drachmas, (n) => formatNum(n, 0)), t('today.drachmas')),
+      h('a', { class: 'today-goal', href: '#/schedule', 'aria-label': t('today.goal.aria', { done, goal }) },
+        h('span', { class: 'today-stat-top' }, icon('calendar'), h('span', { class: 'display num', text: `${Math.min(done, goal)}/${goal}` })),
+        h('span', { class: 'today-stat-label', text: t('today.goal') }),
+        h('span', { class: 'today-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, Math.round((done / goal) * 100))}%` })))));
 }
 
-/** The crest in the middle: tier and division in Cinzel, and a thin bar to the next division. No sentence. */
+/** The rank card: the crest, the tier in Cinzel, your points, a bar to the next division and how many points are left. */
 function crestBlock() {
   const o = shownOverall();
   const tr = o.pending ? null : tierFor(o.rating);
   const gg = tr?.tier === 'greekgod';
   const name = !tr ? t('rank.unranked') : gg ? t(`tier.${tr.tier}`) : `${t(`tier.${tr.tier}`)} ${tr.division}`;
   const pct = !tr ? Math.round(((3 - (o.remaining ?? 3)) / 3) * 100) : gg ? 100 : tr.lp;
-  return h('a', { class: 'today-hero', href: '#/ranks', 'aria-label': !tr ? `${name}. ${t('rank.pending', { n: o.remaining })}` : gg ? name : `${name}, ${t('rank.lp', { n: tr.lp })}` },
-    h('div', { class: 'today-rays', 'aria-hidden': 'true' }),
-    h('div', { class: 'today-crest' }, emblem({ tier: tr?.tier ?? 'unranked', divisionIndex: tr?.divisionIndex ?? 0, size: 220, label: name })),
-    h('div', { class: `today-tier display${tr ? '' : ' plain'}`, 'aria-hidden': 'true', text: name }),
-    h('div', { class: 'today-lp', 'aria-hidden': 'true' }, h('i', { style: `width:${pct}%` })));
+  const lad = tr ? rankLadder(o.rating) : null;
+  const nextTr = lad?.toNextDivision != null ? tierFor(o.rating + lad.toNextDivision) : null;
+  const nextName = nextTr ? (nextTr.tier === 'greekgod' ? t('tier.greekgod') : `${t(`tier.${nextTr.tier}`)} ${nextTr.division}`) : null;
+  const sub = !tr ? t('rank.pending', { n: o.remaining }) : nextName ? t('today.toNext', { n: formatNum(lad.toNextDivision, 0), tier: nextName }) : t('today.top');
+  return h('a', { class: `today-hero${tr ? '' : ' unranked'}`, href: '#/ranks', style: tr ? `--tier:${TIER_COLORS[tr.tier]}` : '', 'aria-label': `${name}. ${sub}` },
+    h('div', { class: 'today-crest', 'aria-hidden': 'true' }, emblem({ tier: tr?.tier ?? 'unranked', divisionIndex: tr?.divisionIndex ?? 0, size: 104, label: name })),
+    h('div', { class: 'today-rank', 'aria-hidden': 'true' },
+      h('span', { class: 'today-rank-kicker', text: t('today.rank') }),
+      h('span', { class: `today-tier${tr ? '' : ' plain'}`, text: name }),
+      tr ? h('span', { class: 'today-points' }, h('b', { class: 'display num', text: formatNum(o.rating, 0) }), ` ${t('today.points')}`) : null,
+      h('span', { class: 'today-lp' }, h('i', { style: `width:${pct}%` })),
+      h('span', { class: 'today-rank-sub', text: sub })),
+    icon('chevron', 'chev'));
 }
 
 /** The seven days of this week: done = filled with a check, today = a gold ring named "today". Tap for the calendar. */
@@ -112,7 +139,7 @@ function nextRow(n) {
   const when = n.scheduled ? n.when : n.kind === 'plan' ? `${t('home.next')} · ${n.sub}` : t('home.next');
   return h('button', { class: `today-next choose-other${n.kind === 'plan' ? ' plan-next' : ''}`, type: 'button', onclick: openChooseWorkout,
     'aria-label': t('today.next.aria', { when, title: n.title, meta: meta.join(', ') }) },
-    h('span', { class: 'today-next-icon', 'aria-hidden': 'true' }, icon('workout')),
+    h('span', { class: 'today-next-icon', 'aria-hidden': 'true' }, n.image ? h('img', { src: n.image, alt: '', width: 56, height: 56, decoding: 'async' }) : icon('workout')),
     h('span', { class: 'today-next-main' }, h('span', { class: 'today-next-when', text: when }), h('span', { class: 'today-next-title', text: n.title })),
     h('span', { class: 'today-next-meta' }, meta.map((m) => h('span', { class: 'num', text: m }))),
     icon('chevron', 'chev'));
@@ -129,6 +156,7 @@ export function startScreen() {
     topBar(),
     crestBlock(),
     weekRow(),
+    n.kind === 'free' ? null : h('h2', { class: 'today-section', text: t('today.upNext') }),
     nextRow(n),
     h('div', { class: 'today-actions' }, start,
       h('button', { class: 'today-quests', type: 'button', 'aria-label': claimable ? t('today.quests.ready', { n: claimable }) : t('home.quests'), onclick: () => openQuestsSheet() },

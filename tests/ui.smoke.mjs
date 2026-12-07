@@ -1555,7 +1555,7 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-settings-midnight.png`, fullPage: true });
     await page.getByRole('button', { name: T('כהה', 'Dark'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(10, 10, 11)');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(13, 12, 11)');
     // accent by rank (design thread): the choice is saved, the accent follows the tier when ranked, and Fixed brings the gold back
     const accentNow = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim());
     const fixedAccent = await accentNow();

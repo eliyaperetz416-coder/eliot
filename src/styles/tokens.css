@@ -27,7 +27,7 @@
   src: url("../../assets/fonts/cinzel-latin-700-normal.woff2") format("woff2"); }
 
 :root {
-  --bg: #0A0A0B;
+  --bg: #0D0C0B;
   --surface-1: #121214;
   --surface-2: #18181B;
   --surface-3: #24221F;
@@ -46,7 +46,14 @@
   --ok: #4fe3a0;
 
   --font-body: "Heebo", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Cinzel", "Heebo", Georgia, serif;
+  /* Design round 07.12 (OUR DESIGN): one type family for everything you read, numbers included (Heebo, heavy weights,
+     tight tracking, like Apple's display type); Cinzel stays only for the brand and the tier names. */
+  --font-display: "Heebo", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-brand: "Cinzel", "Heebo", Georgia, serif;
+  /* One card for every screen: a soft lifted surface (no hard outline) on the dark themes, an outlined one on marble. */
+  --card-bg: var(--surface-1);
+  --card-border: 1px solid rgb(255 255 255 / .045);
+  --card-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 10px 28px rgb(0 0 0 / .28);
 
   --r-sm: 10px; --r-md: 16px; --r-lg: 22px; --r-xl: 30px; --r-pill: 999px; /* rounder, Apple-like (OUR DESIGN) */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
