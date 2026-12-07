@@ -62,3 +62,12 @@ test('every t("literal.key") used in the UI exists in both dictionaries', () => 
   }
   assert.deepEqual(missing, []);
 });
+
+// v1.57.1 (Elia 07.12): the workout's "set type" sheet showed "Delete account and all data" on its delete-set row, because it
+// borrowed the settings key set.delete. Account-deletion texts belong to the settings screen only.
+test('account-deletion texts appear only in the settings screen', async () => {
+  const { readdirSync, readFileSync: read } = await import('node:fs');
+  for (const f of readdirSync('src/ui').filter((n) => n.endsWith('.js') && n !== 'settings.js')) {
+    assert.doesNotMatch(read(`src/ui/${f}`, 'utf8'), /t\('set\.delete/, `${f} uses an account-deletion text`);
+  }
+});

@@ -63,7 +63,7 @@ export function historyDetailScreen(id) {
     const showW = ex.type === 'weight' || ex.type === 'bodyweight';
     if (showW) cells.push(field('weight', false, t('col.kg')));
     cells.push(field('reps', true, t(ex.type === 'time' ? 'col.sec' : ex.type === 'cardio' ? 'col.sec' : 'col.reps')));
-    cells.push(h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('set.delete'), onclick: () => { entry.sets = entry.sets.filter((x) => x !== s); entry.sets.forEach((x, i) => { x.idx = i; }); mark(); draw(); } }, icon('trash')));
+    cells.push(h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('log.set.delete'), onclick: () => { entry.sets = entry.sets.filter((x) => x !== s); entry.sets.forEach((x, i) => { x.idx = i; }); mark(); draw(); } }, icon('trash')));
     return h('div', { class: 'set-wrap' }, h('div', { class: `hist-set${showW ? '' : ' no-weight'}` }, cells), info.length ? h('div', { class: 'set-fb' }, info.join(' · ')) : null);
   }
 

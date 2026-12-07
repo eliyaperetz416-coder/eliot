@@ -373,6 +373,7 @@
   "settype.failure": "To failure",
   "settype.failure.hint": "Taken to failure. Counts like a normal set",
   "set.delete": "Delete account and all data",
+  "log.set.delete": "Delete set",
   "set.done": "Mark set done",
   "entry.menu": "Exercise options",
   "entry.replace": "Replace exercise",

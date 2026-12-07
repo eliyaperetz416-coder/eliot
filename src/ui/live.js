@@ -71,7 +71,7 @@ export function liveScreen() {
       W.SET_TYPES.map((type) => h('button', { class: 'row', type: 'button', onclick: () => { W.setType(w, entry.id, s.idx, type); sh.close(); if (s.done) refreshDone(); else { save(); rerender(); } } },
         h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t(`settype.${type}`) }), h('span', { class: 'row-sub', text: t(`settype.${type}.hint`) })),
         s.type === type ? icon('check') : null)),
-      h('button', { class: 'row danger-row', type: 'button', onclick: () => { W.removeSet(w, entry.id, s.idx); sh.close(); refreshDone(); } }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t('set.delete') })))) });
+      h('button', { class: 'row danger-row', type: 'button', onclick: () => { W.removeSet(w, entry.id, s.idx); sh.close(); refreshDone(); } }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t('log.set.delete') })))) });
   }
 
   function entryMenu(entry, i) {

@@ -377,6 +377,7 @@
   "settype.failure": "עד כשל",
   "settype.failure.hint": "עד כשל. נספר כמו סט רגיל",
   "set.delete": "מחיקת החשבון וכל הנתונים",
+  "log.set.delete": "מחיקת הסט",
   "set.done": "סימון סט כהושלם",
   "entry.menu": "אפשרויות תרגיל",
   "entry.replace": "החלפת תרגיל",
