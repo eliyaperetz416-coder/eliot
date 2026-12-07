@@ -196,7 +196,7 @@ for (const lang of ['he', 'en']) {
     const y0 = await page.evaluate(() => window.scrollY);
     assert.ok(y0 > 800, 'the library is long enough to scroll');
     await page.locator('.ex-row').nth(20).click();
-    await page.waitForSelector('main.screen-in');
+    await page.waitForFunction(() => location.hash.startsWith('#/exercise/') && document.querySelector('main.screen-in .back-link[href="#/exercises"]')); // the library is a screen-in too: wait for the new one
     assert.equal(await page.evaluate(() => window.scrollY), 0, 'a new screen opens at the top');
     await page.click('.back-link');
     await page.waitForSelector('main.screen-back');
