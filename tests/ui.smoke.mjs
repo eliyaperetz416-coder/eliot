@@ -206,6 +206,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main.screen-tab');
     // the big title folds into a small bar once it scrolls away
     await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
+    await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(250);
     assert.equal(await page.locator('.title-bar.on').count(), 0, 'no bar at the top of a screen');
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForSelector('.title-bar.on');
