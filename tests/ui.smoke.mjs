@@ -188,7 +188,7 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.onboarding').count(), 0);
   });
 
-  await check(`${lang}: feel: back keeps your place in a list, screens slide in, taps answer`, async () => {
+  await check(`${lang}: feel: back keeps your place in a list, screens slide in, taps answer, title bar, swipe back`, async () => {
     await page.goto(`${base}#/workouts`); await page.waitForSelector('.tabbar');
     await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
     await page.evaluate(() => window.scrollTo(0, 1500)); await page.waitForTimeout(150);
@@ -204,6 +204,26 @@ for (const lang of ['he', 'en']) {
     assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y0) < 40, 'back lands where you were');
     await page.locator('.tabbar a').first().click();
     await page.waitForSelector('main.screen-tab');
+    // the big title folds into a small bar once it scrolls away
+    await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
+    assert.equal(await page.locator('.title-bar.on').count(), 0, 'no bar at the top of a screen');
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.waitForSelector('.title-bar.on');
+    assert.equal((await page.textContent('.title-bar')).trim(), (await page.textContent('main h1')).trim());
+    // a swipe from the reading edge goes back; a short one springs back
+    await page.locator('.ex-row').first().click(); await page.waitForSelector('main .back-link');
+    const swipe = (to) => page.evaluate(async ({ to }) => {
+      const rtl = document.documentElement.dir === 'rtl', W = innerWidth;
+      const x0 = rtl ? W - 6 : 6, x1 = rtl ? W - 6 - to * W : 6 + to * W;
+      const fire = (type, x) => { const tt = type === 'touchend' ? [] : [new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 })];
+        window.dispatchEvent(new TouchEvent(type, { touches: tt, changedTouches: tt, bubbles: true })); };
+      fire('touchstart', x0); for (let k = 1; k <= 6; k++) { fire('touchmove', x0 + (x1 - x0) * k / 6); await new Promise((r) => setTimeout(r, 16)); } fire('touchend', x1);
+    }, { to });
+    const here = await page.evaluate(() => location.hash);
+    await swipe(0.15); await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => location.hash), here, 'a short swipe stays');
+    await swipe(0.6); await page.waitForFunction((h) => location.hash !== h, here);
+    assert.equal(await page.evaluate(() => location.hash), '#/exercises', 'a long swipe goes back');
   });
 
   await check(`${lang}: Today (crest, week, next workout row, bell, quests, still under reduced motion)`, async () => {

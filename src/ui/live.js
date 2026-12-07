@@ -9,6 +9,7 @@ import { data } from './data.js';
 import { store, touchDraft, bodyweightKg, baseOf } from './store.js';
 import { openExercisePicker } from './picker.js';
 import { startRestTimer, unlockAudio } from './rest-timer.js';
+import { haptic } from './feel.js';
 import { openFinishSheet } from './post-ui.js';
 import { openRenameSheet } from './rename.js';
 import { weightChip, openWeightSheet } from './weight-info.js';
@@ -139,6 +140,7 @@ export function liveScreen() {
     const bw = bodyweightKg();
     completeSet({ workout: w, entryId: entry.id, idx: s.idx, now: Date.now(), bodyweightKg: bw, sex: store.profile.sex, workouts: store.workouts, byId });
     flash = { key: `${entry.id}:${s.idx}`, until: Date.now() + 1200 };
+    haptic(s.prWeekly || s.prAllTime ? 'success' : 'light'); // a light tap for a set, a double one for a record (OUR DESIGN, 07.12)
     if (finished(entry) && (openId == null || openId === entry.id)) { // move on to the next exercise, after its feedback had its moment
       openId = entry.id;
       setTimeout(() => { if (openId === entry.id && finished(entry) && root.isConnected) { openId = null; rerender(); } }, 1250);

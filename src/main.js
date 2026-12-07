@@ -23,6 +23,7 @@ import { dbGet } from './ui/db.js';
 import { LOCKED } from './core/maintenance.mjs';
 import { maintenanceScreen, keepEager } from './ui/maintenance.js';
 import { loadNews } from './ui/whats-new.js';
+import { watchTitle, edgeSwipeBack } from './ui/feel.js';
 
 const TABS = [
   { id: 'workout', icon: 'bolt' }, { id: 'workouts', icon: 'workout' }, { id: 'ranks', icon: 'progress' }, { id: 'crew', icon: 'chat' }, { id: 'profile', icon: 'profile' },
@@ -131,6 +132,7 @@ function render() {
   }
   lastTab = tab;
   shownHash = hash;
+  watchTitle(el);
 }
 
 async function changeLanguage(lang) {
@@ -200,6 +202,7 @@ async function boot() {
   // iOS "increase contrast" / "reduce transparency" switched while the app is open take effect at once
   for (const q of ['(prefers-contrast: more)', '(prefers-reduced-transparency: reduce)']) matchMedia(q).addEventListener?.('change', applyTheme);
   render();
+  edgeSwipeBack();
   initRestTimer(document.getElementById('rest-root'));
   onAchievements((list, reward) => showToast({ message: t('ach.toast', { name: list.map((a) => (lang2() === 'he' ? a.nameHe : a.nameEn)).join(', '), n: reward }) }));
   let hadDraft = !!store.draft;

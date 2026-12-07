@@ -1,4 +1,5 @@
 // Finishing a workout: summary sheet -> post -> result screen -> rank-up reveal.
+import { haptic } from './feel.js';
 import { h } from './dom.js';
 import { celebrate } from './celebrations.js';
 import { icon } from './icons.js';
@@ -94,6 +95,7 @@ export function openRankUp({ change, before, after, preview = null }) {
   const first = change.kind === 'first';
   const em = emblem({ tier: to.tier, divisionIndex: to.divisionIndex ?? 0, size: 200, label: t(`tier.${to.tier}`) });
   em.classList.add('reveal');
+  if (!preview) haptic('success');
   const num = h('div', { class: 'ru-num display num', text: formatNum(first ? 0 : before) });
   const close = () => { ov.remove(); document.getElementById('app').inert = false; };
   const ov = h('div', { class: 'rankup', role: 'dialog', 'aria-modal': 'true', 'aria-label': first ? t('ru.first') : t('ru.up') },
