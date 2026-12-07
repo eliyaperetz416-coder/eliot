@@ -35,6 +35,9 @@ export function validData(d) {
   if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.model)) return false;
   if (d.profile != null && typeof d.profile !== 'object') return false;
   for (const w of d.workouts ?? []) if (!w || typeof w.id !== 'string' || !Number.isFinite(w.startedMs)) return false;
+  // Security round 2026-12-07 (OUR DESIGN): a workout's entries and sets must be lists of objects, or the app could not open again
+  const objs = (v) => v == null || (Array.isArray(v) && v.every((x) => x && typeof x === 'object' && !Array.isArray(x)));
+  for (const w of d.workouts ?? []) if (!objs(w.entries) || !(w.entries ?? []).every((e) => objs(e.sets))) return false;
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
   for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string') return false;
   // v1.51.2 (security audit): a crew seat must look like ours, and ids must not be names every object already has

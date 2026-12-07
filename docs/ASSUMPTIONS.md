@@ -412,3 +412,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → Colour theme: Dark, **Midnight**, Marble. Midnight is a deep night-blue instead of black (softer on the eyes), with a sky-blue accent, a blue light from the top, and cards that shade gently from top to bottom with rounder corners.
 - Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
 - Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.
+
+## Security round 2026-12-07: attacker team findings
+- **A broken workout in a backup file or an account snapshot is refused** (`validData` in `src/core/backup.mjs`): a workout's `entries` and each entry's `sets` must be lists of objects. Before this, a crafted file could save a workout that stopped the app from opening on every start. OUR DESIGN.
+- **A broken workout already saved still opens** (`migrateWorkout` in `src/core/draft.mjs`): entries or sets that are not lists become empty lists, and items that are not objects are dropped. OUR DESIGN.
+- **Limits by internet address** (migration `025_limits_by_address.sql`): exercise requests are limited to 10 a day per address as well as per device (the device id is chosen by the phone, so a script could use a new one each time and fill the server-wide 300 a day). Creating a crew without an address shares one bucket of 20 a day instead of skipping the limit. OUR DESIGN.
