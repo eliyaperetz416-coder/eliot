@@ -92,7 +92,11 @@ export function emblem({ tier = 'unranked', divisionIndex = 0, size = 96, label 
     : '';
   const frameStops = gg
     ? `<stop offset="0" stop-color="#ffffff">${anim}</stop><stop offset=".35" stop-color="${GREEK_GOD_GRADIENT[0]}"/><stop offset=".7" stop-color="${GREEK_GOD_GRADIENT[1]}"/><stop offset="1" stop-color="#d9fbff"/>`
-    : `<stop offset="0" stop-color="${shade(base, 0.65)}"/><stop offset=".38" stop-color="${base}"/><stop offset=".7" stop-color="${shade(base, -0.45)}"/><stop offset="1" stop-color="${shade(base, 0.35)}"/>`;
+    : (() => { // design round 3 (OUR DESIGN): the frame is the wreath's metal, not the tier colour, so every crest belongs to the
+      // same warm metal family; the tier colour lives only in the enamel and a faint glow (feedback: bright candy shields felt like a game)
+      const m = WREATH_BASE[metal] ?? base;
+      return `<stop offset="0" stop-color="${shade(m, 0.5)}"/><stop offset=".4" stop-color="${m}"/><stop offset=".75" stop-color="${shade(m, -0.5)}"/><stop offset="1" stop-color="${shade(m, 0.2)}"/>`;
+    })();
   const div = Math.max(0, Math.min(4, divisionIndex | 0));
   const n = gg || un ? 0 : 5 - div;
   const gems = Array.from({ length: n }, (_, i) => {
@@ -104,8 +108,8 @@ export function emblem({ tier = 'unranked', divisionIndex = 0, size = 96, label 
     <defs>
       <linearGradient id="r${id}" x1="0" y1="0" x2="1" y2="1">${frameStops}</linearGradient>
       <linearGradient id="w${id}" x1="0" y1="0" x2="0" y2="1">${wreathStops(metal)}</linearGradient>
-      <radialGradient id="e${id}" cx=".5" cy=".28" r=".85"><stop offset="0" stop-color="${gg ? '#1f4553' : shade(base, -0.5)}"/><stop offset=".55" stop-color="${gg ? '#0b1a22' : shade(base, -0.8)}"/><stop offset="1" stop-color="#05070b"/></radialGradient>
-      <linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="e${id}" cx=".5" cy=".28" r=".85"><stop offset="0" stop-color="${gg ? '#1f4553' : shade(base, -0.62)}"/><stop offset=".55" stop-color="${gg ? '#0b1a22' : shade(base, -0.84)}"/><stop offset="1" stop-color="#05070b"/></radialGradient>
+      <linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <linearGradient id="b${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".4" stop-color="${gg ? '#c6fbff' : '#f6cf6a'}"/><stop offset="1" stop-color="${gg ? '#2aa9c8' : '#9a6a18'}"/></linearGradient>
       <filter id="f${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5"/></filter>
     </defs>
@@ -113,9 +117,9 @@ export function emblem({ tier = 'unranked', divisionIndex = 0, size = 96, label 
     <g fill="url(#w${id})" stroke="url(#w${id})" transform="translate(260 0) scale(-1 1)">${BRANCH}</g>
     <path d="${KNOT}" fill="url(#w${id})"/><circle cx="130" cy="200" r="4.5" fill="url(#w${id})"/>
     <path class="rim" d="${SHIELD}" fill="url(#r${id})"/>
-    <path d="${BEVEL}" fill="${shade(base, -0.55)}" opacity=".55"/>
+    <path d="${BEVEL}" fill="#000" opacity=".35"/>
     <path d="${INNER}" fill="url(#e${id})"/>
-    <g class="glyph-glow" filter="url(#f${id})" opacity="${un ? 0.25 : 0.7}">${glyph(sym, base, `g${id}`)}</g>
+    <g class="glyph-glow" filter="url(#f${id})" opacity="${un ? 0.2 : 0.4}">${glyph(sym, base, `g${id}`)}</g>
     <g class="glyph"${un ? ' opacity=".45"' : ''}>${glyph(sym, `url(#b${id})`, `m${id}`)}${un ? `<path d="${FACET}" fill="#fff" opacity=".28"/>` : ''}</g>
     <path d="${SHEEN}" fill="url(#s${id})"/>
     ${gems}${crown}`;

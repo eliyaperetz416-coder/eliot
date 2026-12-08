@@ -8,7 +8,7 @@ import { button } from './components.js';
 import { data } from './data.js';
 import { store, setDraft, todayKey } from './store.js';
 import { openExercisePicker } from './picker.js';
-import { formatNum } from './format.js';
+import { formatNum, formatKg, formatDate } from './format.js';
 import { keepAwake } from './wakelock.js';
 import { unlockAudio } from './rest-timer.js';
 import { openChooseWorkout, startFromRoutine, startFromPlanDay, activePlan, starterWorkout, startStarter } from './routines.js';
@@ -50,20 +50,42 @@ function nextUp() {
   if (sched) {
     const when = { when: sched.offset === 0 ? t('home.sched.today') : sched.offset === 1 ? t('home.sched.tomorrow') : t('home.sched.on', { day: new Intl.DateTimeFormat(getLanguage() === 'he' ? 'he-IL' : 'en-GB', { weekday: 'long', timeZone: 'UTC' }).format(Date.UTC(+sched.dateKey.slice(0, 4), +sched.dateKey.slice(5, 7) - 1, +sched.dateKey.slice(8, 10))) }) };
     if (sched.entry.ref === 'free') return { kind: 'free', scheduled: true, ...when, title: t('home.free'), sub: t('home.free.sub'), start: openChooseWorkout };
-    if (sched.entry.ref === 'plan') return { kind: 'plan', scheduled: true, ...when, title: planDayLabel(plan, day), sub: t('choose.plan.sub', { week: day.week, day: day.day }), ...count(day.entries), image: byId[day.entries[0]?.exerciseId]?.image, start: () => startFromPlanDay(plan, day) };
+    if (sched.entry.ref === 'plan') return { kind: 'plan', scheduled: true, ...when, title: planDayLabel(plan, day), sub: t('choose.plan.sub', { week: day.week, day: day.day }), ...count(day.entries), ids: day.entries.map((e) => e.exerciseId), image: byId[day.entries[0]?.exerciseId]?.image, start: () => startFromPlanDay(plan, day) };
     const sr = store.routines.find((x) => x.id === sched.entry.ref);
-    return { kind: 'routine', scheduled: true, ...when, title: sr.name || t('routines.untitled'), sub: t('home.saved'), ...count(sr.entries), image: byId[sr.entries[0]?.exerciseId]?.image, start: () => startFromRoutine(sr) };
+    return { kind: 'routine', scheduled: true, ...when, title: sr.name || t('routines.untitled'), sub: t('home.saved'), ...count(sr.entries), ids: sr.entries.map((e) => e.exerciseId), image: byId[sr.entries[0]?.exerciseId]?.image, start: () => startFromRoutine(sr) };
   }
-  if (plan && day) return { kind: 'plan', title: planDayLabel(plan, day), sub: t('choose.plan.sub', { week: day.week, day: day.day }), ...count(day.entries), image: byId[day.entries[0]?.exerciseId]?.image, start: () => startFromPlanDay(plan, day) };
+  if (plan && day) return { kind: 'plan', title: planDayLabel(plan, day), sub: t('choose.plan.sub', { week: day.week, day: day.day }), ...count(day.entries), ids: day.entries.map((e) => e.exerciseId), image: byId[day.entries[0]?.exerciseId]?.image, start: () => startFromPlanDay(plan, day) };
   const lastW = [...store.workouts].reverse().find((w) => w.routineId && store.routines.some((r) => r.id === w.routineId));
   const r = (lastW && store.routines.find((x) => x.id === lastW.routineId)) ?? store.routines[store.routines.length - 1];
-  if (r && r.entries.length) return { kind: 'routine', title: r.name || t('routines.untitled'), sub: t('home.saved'), ...count(r.entries), image: byId[r.entries[0]?.exerciseId]?.image, start: () => startFromRoutine(r) };
+  if (r && r.entries.length) return { kind: 'routine', title: r.name || t('routines.untitled'), sub: t('home.saved'), ...count(r.entries), ids: r.entries.map((e) => e.exerciseId), image: byId[r.entries[0]?.exerciseId]?.image, start: () => startFromRoutine(r) };
   if (!store.workouts.length) { // never trained here: a ready beginner workout, one tap to start (design round 2)
     const st = starterWorkout();
     if (st.entries.length) return { kind: 'starter', title: st.name, sub: t('today.starter.sub'), ...count(st.entries), image: byId[st.entries[0].exerciseId]?.image, names: st.entries.map((e) => byId[e.exerciseId]).map((ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn)), start: startStarter };
   }
   return { kind: 'free', title: t('home.free'), sub: t('home.free.sub'), start: openChooseWorkout };
 }
+
+/** "What you lifted last time" (design round 3, OUR DESIGN, after feedback): the heaviest working set of an exercise the last
+ *  time it was done, as "Bench press 100 kg × 5", or null when it was never done. */
+const exName = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
+function topSetText(ex, sets) {
+  sets = sets.filter((x) => x.type !== 'warmup' && x.reps > 0);
+  if (!ex || !sets.length) return null;
+  const top = sets.reduce((a, b) => ((b.weight ?? 0) > (a.weight ?? 0) ? b : a));
+  return top.weight > 0 ? t('today.lastSet', { name: exName(ex), kg: formatKg(top.weight), reps: top.reps }) : t('today.lastReps', { name: exName(ex), reps: top.reps });
+}
+const lastSetLine = (exId) => topSetText(data().byId[exId], W.previousPerformance(store.workouts, exId));
+/** For a veteran with nothing planned: the last workout, its date, its best sets and a link to the history. */
+function lastWorkoutCard() {
+  const w = [...store.workouts].filter((x) => x.endedMs && !x.wod).sort((a, b) => b.startedMs - a.startedMs)[0];
+  if (!w) return null;
+  const lines = w.entries.slice(0, 3).map((e) => lastSetLineOf(w, e)).filter(Boolean);
+  return h('a', { class: 'card today-last', href: `#/history/${w.id}` },
+    h('span', { class: 'today-last-head' }, h('span', { class: 'today-next-when', text: t('today.last') }), icon('chevron', 'chev')),
+    h('span', { class: 'today-next-title', text: w.name || formatDate(w.startedMs, { weekday: 'long', day: 'numeric', month: 'long' }) }),
+    lines.length ? h('ul', { class: 'today-last-list' }, lines.map((l) => h('li', { class: 'num', text: l }))) : null);
+}
+const lastSetLineOf = (w, e) => topSetText(data().byId[e.exerciseId], e.sets.filter((x) => x.done));
 
 const dayLabel = (k, style) => new Intl.DateTimeFormat(getLanguage() === 'he' ? 'he-IL' : 'en-GB', { weekday: style, timeZone: 'UTC' }).format(Date.UTC(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)));
 
@@ -97,7 +119,9 @@ function topBar() {
       h('a', { class: 'today-goal', href: '#/schedule', 'aria-label': t('today.goal.aria', { done, goal }) },
         h('span', { class: 'today-stat-top' }, icon('calendar'), h('span', { class: 'display num', text: `${Math.min(done, goal)}/${goal}` })),
         h('span', { class: 'today-stat-label', text: t('today.goal') }),
-        h('span', { class: 'today-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, Math.round((done / goal) * 100))}%` })))));
+        h('span', { class: 'today-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, Math.round((done / goal) * 100))}%` })))),
+    // the game words in plain language while they are new (first 3 workouts; design round 3 after feedback: a beginner did not know them)
+    store.workouts.length < 3 ? h('p', { class: 'today-glossary', text: t('today.glossary') }) : null);
 }
 
 /** The rank card: the crest, the tier in Cinzel, your points, a bar to the next division and how many points are left. */
@@ -149,10 +173,12 @@ function nextRow(n) {
     h('ol', { class: 'today-starter-list' }, n.names.map((nm) => h('li', { text: nm }))),
     h('p', { class: 'today-starter-tip', text: t('today.starter.tip') }),
     h('button', { class: 'today-starter-other choose-other', type: 'button', onclick: openChooseWorkout, text: t('today.starter.other') }));
+  const last = (n.ids ?? []).map(lastSetLine).find(Boolean); // what you lifted last time in this workout's first exercise you have done
   return h('button', { class: `today-next choose-other${n.kind === 'plan' ? ' plan-next' : ''}`, type: 'button', onclick: openChooseWorkout,
     'aria-label': t('today.next.aria', { when, title: n.title, meta: meta.join(', ') }) },
     h('span', { class: 'today-next-icon', 'aria-hidden': 'true' }, n.image ? h('img', { src: n.image, alt: '', width: 56, height: 56, decoding: 'async' }) : icon('workout')),
-    h('span', { class: 'today-next-main' }, h('span', { class: 'today-next-when', text: when }), h('span', { class: 'today-next-title', text: n.title })),
+    h('span', { class: 'today-next-main' }, h('span', { class: 'today-next-when', text: when }), h('span', { class: 'today-next-title', text: n.title }),
+      last ? h('span', { class: 'today-next-last num', text: t('today.lastTime', { set: last }) }) : null),
     h('span', { class: 'today-next-meta' }, meta.map((m) => h('span', { class: 'num', text: m }))),
     icon('chevron', 'chev'));
 }
@@ -177,5 +203,6 @@ export function startScreen() {
     weekRow(),
     n.kind === 'free' ? null : h('h2', { class: 'today-section', text: t('today.upNext') }),
     nextRow(n),
+    n.kind === 'free' ? lastWorkoutCard() : null,
     actions);
 }

@@ -469,6 +469,13 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.pyramid');
     assert.equal(await page.locator('.pyramid li[aria-current="step"]').count(), 1, 'ranked after 3 ranked exercises: you are on a step');
     await page.screenshot({ path: `${shots}${lang}-workout-ranked.png` });
+    // design round 3: your records on Profile, and what you lifted last time on Today
+    await page.goto(`${base}#/profile`);
+    await page.waitForSelector('.profile-records .row');
+    assert.equal(await page.locator('.profile-records .row').count(), 3, 'three lifted exercises, three records');
+    assert.match(await page.textContent('.profile-records .row .rec-set'), /180/, 'the strongest first: the deadlift');
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-last, .today-next-last');
 
     // history: open, edit, save (recalculated), delete with confirmation
     await page.goto(`${base}#/history`);
