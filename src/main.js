@@ -90,6 +90,22 @@ const trail = []; // hashes of the screens on the way here, newest last
 const scrollAt = new Map(); // hash -> scrollY when you left it
 let shownHash = null;
 let lastTab = null;
+/* Screens stay alive (OUR DESIGN, round 7; Elia: "every time you open a page or go back it gets stuck and loads again").
+   Like iOS, going back shows the very same screen you left, instantly and with nothing
+   re-animating, as long as nothing in your data or settings changed since. Screens with live parts (_dispose) are
+   always drawn fresh. */
+const alive = new Map(); // hash -> { el, gen, at }
+let dataGen = 0;
+const ALIVE_MS = 5 * 60 * 1000;
+function keepAlive(hash, el) {
+  if (!el || el._dispose || !el.classList?.contains('screen')) return;
+  alive.delete(hash); alive.set(hash, { el, gen: dataGen, at: Date.now() });
+  while (alive.size > 8) alive.delete(alive.keys().next().value);
+}
+function revive(hash) {
+  const a = alive.get(hash); alive.delete(hash);
+  return a && a.gen === dataGen && Date.now() - a.at < ALIVE_MS ? a.el : null;
+}
 
 /* Design round 4 (OUR DESIGN, Elia: "it should feel like an app, not a landing page"): moving to another screen is a real
    push, like iOS. The browser takes a picture of the old screen and the new one slides in over it while the old one slides
@@ -129,8 +145,13 @@ function renderNow() {
     return;
   }
   const { id, param } = route();
-  let el;
-  try { el = screens[id](param); }
+  const leaving = app.firstElementChild;
+  if (!same && shownHash !== null) keepAlive(shownHash, leaving);
+  // only on the way back, and never Today (its bell, greeting and plan follow the clock and things outside the data)
+  let el = back && !hash.startsWith('#/workout') ? revive(hash) : null;
+  const revived = !!el;
+  if (revived) { el.classList.remove('screen-in', 'screen-back', 'screen-tab', 'vt-in'); el.classList.add('screen-still'); }
+  else try { el = screens[id](param); }
   catch (err) { // a screen that crashes must never leave a black page: offer a way out (OUR DESIGN); the data is safe in the account
     console.error(err);
     el = h('main', { class: 'screen' },
@@ -139,23 +160,26 @@ function renderNow() {
         button({ label: t('crash.home'), block: true, onClick: () => { location.hash = '#/profile'; } })));
   }
   dispose = el._dispose ?? null;
-  if (!session) el.prepend(h('div', { class: 'card card-accent signin-banner', role: 'status' },
+  if (!session && !revived) el.prepend(h('div', { class: 'card card-accent signin-banner', role: 'status' },
     h('p', { text: t('sync.banner') }), button({ label: t('sync.banner.go'), icon: 'refresh', onClick: () => startGoogleSignIn() })));
   app.replaceChildren(el);
   const tab = { exercises: 'workouts', exercise: 'workouts', custom: 'workouts', requests: 'workouts', routines: 'workouts', routine: 'workouts', plans: 'workouts', plan: 'workouts', schedule: 'workouts', wods: 'workouts', wod: 'workouts', history: 'workouts', achievements: 'profile', settings: 'profile', calendar: 'profile', numbers: 'profile', privacy: 'profile', result: 'workout', progress: 'ranks', ladder: 'ranks', weakest: 'ranks', card: 'ranks', shop: 'profile', }[id] ?? id;
   currentTab = tab;
   // Safety net: every sub-screen (any screen that is not a tab root) has a way back, even in empty/error states.
-  if (id !== tab && !el.querySelector('.back-link')) el.prepend(backLink(`#/${tab}`, t(`tab.${tab}`)));
+  if (!revived && id !== tab && !el.querySelector('.back-link')) el.prepend(backLink(`#/${tab}`, t(`tab.${tab}`)));
   drawNav();
   keepAwake(!!store.draft);
   // same screen drawn again (an update, a sync): stay where you are; back: the spot you left; anything else: the top
-  const y = same || back ? (scrollAt.get(hash) ?? 0) : 0;
+  const y = same || back || revived ? (scrollAt.get(hash) ?? 0) : 0;
   window.scrollTo(0, y);
   const sameScreen = shownHash !== null && hash.split('?')[0] === shownHash.split('?')[0]; // a tab inside the screen (?tab=)
-  if (same || sameScreen) el.classList.add('screen-still'); // drawn again in place / its own tabs: no movement
-  else if (shownHash !== null) { // a short slide (deeper / back) or fade (another tab), like iOS; reduced motion stops it (base.css)
-    el.classList.add(back ? 'screen-back' : (tab !== lastTab ? 'screen-tab' : 'screen-in'));
-    if (document.documentElement.dataset.vt) document.documentElement.dataset.vt = back ? 'back' : (tab !== lastTab ? 'tab' : 'in');
+  const viaVt = !!document.documentElement.dataset.vt;
+  if (same || sameScreen || revived) el.classList.add('screen-still'); // drawn again in place / its own tabs / kept alive: no movement
+  else if (shownHash !== null) {
+    if (viaVt) { // the transition moves the whole screen: it arrives complete, its parts do not fade in again on top of it
+      document.documentElement.dataset.vt = back ? 'back' : (tab !== lastTab ? 'tab' : 'in');
+      el.classList.add(back ? 'screen-still' : 'vt-in');
+    } else el.classList.add(back ? 'screen-back' : (tab !== lastTab ? 'screen-tab' : 'screen-in')); // older phones: a short slide or fade
   }
   lastTab = tab;
   shownHash = hash;
@@ -234,17 +258,19 @@ async function boot() {
   onAchievements((list, reward) => showToast({ message: t('ach.toast', { name: list.map((a) => (lang2() === 'he' ? a.nameHe : a.nameEn)).join(', '), n: reward }) }));
   let hadDraft = !!store.draft;
   subscribe(() => {
+    dataGen++;
     applyTheme();
     if (!!store.draft !== hadDraft) { hadDraft = !!store.draft; if (store.profile && route().id === 'workout') render(); }
   });
   onSettings((next) => {
+    dataGen++;
     if (next.lang && next.lang !== document.documentElement.lang) { setLanguage(next.lang); document.documentElement.lang = next.lang; refreshRestTimer(); }
     applyDocument(); applyTheme();
   });
-  onCrew(drawNav);
+  onCrew(() => { dataGen++; drawNav(); });
   startCrewWatcher();
   window.addEventListener('hashchange', render);
-  onUpdate(() => { if (!store.draft && (location.hash === '' || location.hash.startsWith('#/workout'))) render(); }); // the bell on Today gets its dot (never mid-workout)
+  onUpdate(() => { dataGen++; if (!store.draft && (location.hash === '' || location.hash.startsWith('#/workout'))) render(); }); // the bell on Today gets its dot (never mid-workout)
   document.documentElement.dataset.ready = '1';
   requestPersistence();
   registerServiceWorker();

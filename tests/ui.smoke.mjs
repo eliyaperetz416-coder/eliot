@@ -209,11 +209,13 @@ for (const lang of ['he', 'en']) {
     await page.locator('.ex-row').nth(20).scrollIntoViewIfNeeded();
     const y0 = await page.evaluate(() => window.scrollY);
     assert.ok(y0 > 800, 'the library is long enough to scroll');
+    await page.evaluate(() => { document.querySelector('main').__mark = 1; });
     await page.locator('.ex-row').nth(20).click();
     await page.waitForFunction(() => location.hash.startsWith('#/exercise/') && document.querySelector('main.screen-in .back-link[href="#/exercises"]')); // the library is a screen-in too: wait for the new one
     assert.equal(await page.evaluate(() => window.scrollY), 0, 'a new screen opens at the top');
     await page.click('.back-link');
-    await page.waitForSelector('main.screen-back');
+    await page.waitForSelector('main.screen-still .ex-row');
+    assert.equal(await page.evaluate(() => document.querySelector('main').__mark), 1, 'round 7: back shows the very screen you left (kept alive), not a new one');
     await page.waitForTimeout(150);
     assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y0) < 40, 'back lands where you were');
     await page.locator('.tabbar a').first().click();

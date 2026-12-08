@@ -34,6 +34,22 @@ async function sampleEmblem() {
   return emblemImg;
 }
 
+/* The previews are painted only when they come into view, one per frame (OUR DESIGN, round 7): painting all of them at
+   once held the screen for ~0.3 s every time the shop opened. */
+let paintObs = null;
+const paintQueue = [];
+function paintNext() {
+  const job = paintQueue.shift(); if (!job) return;
+  sampleEmblem().then((img) => drawPreview(job.canvas, job.c, img)).catch(() => drawPreview(job.canvas, job.c, null))
+    .finally(() => (paintQueue.length ? requestAnimationFrame(paintNext) : null));
+}
+function paintLater(canvas, c) {
+  const go = () => { paintQueue.push({ canvas, c }); if (paintQueue.length === 1) requestAnimationFrame(paintNext); };
+  if (!('IntersectionObserver' in window)) { go(); return; }
+  paintObs ??= new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) { paintObs.unobserve(e.target); e.target._paint?.(); } }, { rootMargin: '200px' });
+  canvas._paint = go; paintObs.observe(canvas);
+}
+
 export function shopScreen() {
   const root = h('main', { class: 'screen' });
   const shop = data().shop;
@@ -60,7 +76,7 @@ export function shopScreen() {
     const tiles = (kind) => h('div', { class: 'cosmetic-grid' }, shop.cosmetics.filter((c) => c.kind === kind).map((c) => {
       const owned = inv.owned.includes(c.id), eq = inv.equipped[kind] === c.id;
       const canvas = h('canvas', { width: 240, height: 300, class: 'cosmetic-canvas', role: 'img', 'aria-label': itemName(c) });
-      sampleEmblem().then((img) => drawPreview(canvas, c, img)).catch(() => drawPreview(canvas, c, null));
+      paintLater(canvas, c);
       return h('div', { class: `cosmetic${eq ? ' equipped' : ''}` }, canvas,
         h('div', { class: 'cosmetic-name', text: itemName(c) }), h('div', { class: 'row-sub', text: itemDesc(c) }),
         owned ? h('div', { class: 'stack' }, button({ label: eq ? t('shop.equipped') : t('shop.equip'), variant: eq ? 'secondary' : 'primary', block: true, onClick: () => act((gm) => toggleEquip(gm, shop, c.id)) }), returnBtn(c))

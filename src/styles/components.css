@@ -1301,3 +1301,28 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 [data-theme="marble"] .rest-full { background: radial-gradient(70% 50% at 50% 42%, rgb(var(--accent-rgb) / .16), transparent 70%), rgb(250 244 233 / .96); }
 [data-theme="marble"] :is(.rf-close, .rf-btn:not(.rf-skip)) { background: rgb(0 0 0 / .07); }
 [data-theme="marble"] .rf-track { stroke: rgb(0 0 0 / .08); }
+
+/* Round 7 (OUR DESIGN): screens arrive whole. With the screen push the parts no longer fade in again on top of the slide,
+   and a screen you come back to (kept alive in main.js) or one drawn again in place shows at once: no ring or bar refills. */
+.screen.vt-in > *, .screen.vt-in .list > * { animation: none; }
+.screen-still :is(.today-ring, .profile-ring, .today-bar i, .today-lp i, .pyr-lp, .bar-fill, .live-bar i, .pm-line) { animation: none; }
+.screen-still .pm-line { stroke-dashoffset: 0; }
+.screen-still :is(.today-top, .profile-hero, .wallet.screen-hero, .result-hero)::after { animation: none; transform: translateX(120%); }
+.profile-records { margin-block-end: var(--s-4); }
+.profile-records .list { margin-block-start: var(--s-2); }
+/* Round 7 (OUR DESIGN), from the research: the moving lights sit behind every card, so a frosted (blurred) card had to be
+   blurred again on every frame of the drift and of every scroll and screen push; on an iPhone that is what makes a
+   screen hitch. The cards keep the same tint without the live blur (the lights are soft enough already); the floating
+   tab bar and the sheets keep their real glass. The lights also hold still while a screen is moving. */
+:root:not([data-theme="marble"]) :is(.card, .list, .today-stat, .today-goal, .today-hero, .today-week, .today-next, .profile-tile, .wk-tile, .crew-hero) {
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not([data-theme="marble"]) { --card-bg: rgb(32 25 20 / .74); }
+[data-theme="midnight"] { --card-bg: rgb(28 38 68 / .74); }
+:root[data-vt] #aurora i { animation-play-state: paused; }
+.list + .list, .list + section, section + .list { margin-block-start: var(--s-3); }
+/* Round 7: air between one setting and the next, and between a label and its control (Elia: "no space between the rows") */
+.field { gap: 6px; }
+.field + .field, .field + .card, .card + .field { margin-block-start: var(--s-4); }
+.field > .row-sub { margin-block-start: 2px; line-height: 1.45; }
+.row-sub { line-height: 1.4; }
+.field + .list, .field ~ .list { margin-block-start: var(--s-2); }

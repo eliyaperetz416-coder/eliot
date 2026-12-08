@@ -451,3 +451,11 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Workout summary:** opens on a lit gold card: a tick that draws itself, the rating change and four numbers (time, volume, working sets, records) that count up to their value in under a second. Records get a trophy and a gold light passes over each one.
 - **Trend on the exercise page:** under your best, a small line of the last up to 12 sessions and one sentence ("Up 5.8 kg over the last 2 sessions"). It needs two sessions. Built as one block so it is easy to take out (Elia: "maybe we'll remove it later"). Like the other charts it runs right to left in Hebrew.
 - **Other screens:** Profile and the Shop wallet open on the same lit gold card as Today; the Workouts tiles have glowing gold icon bubbles; empty screens show a soft gold halo instead of a grey dashed box; Crew greets a newcomer with a card.
+
+## Design round, step 8: no stalls between screens, air between rows (design thread, 08.12)
+- **OUR DESIGN.** Elia filmed the demo: every time a screen opened or he went back, it hitched and seemed to load again; on Profile the rows had no space between them.
+- **Screens stay alive:** going back shows the very screen you left, at the same place and with nothing re-animating, as long as your data and settings did not change (and for at most 5 minutes). Screens with live parts (the workout, crew, WODs, a routine being edited) are always drawn fresh. Measured on a phone-speed simulation: back to the exercise library went from 0.36 s to 0.04 s.
+- **The screen push carries the whole screen:** during the slide the parts no longer fade in a second time, and rings and bars refill only on a first visit.
+- **Shop:** item previews are painted when they come into view, one per frame (opening the shop went from 0.4 s to 0.04 s).
+- **Glass:** the moving lights behind the cards made every frosted card re-blur on every frame, which hitches an iPhone; cards keep their tint without the live blur, the tab bar and sheets keep real glass, and the lights pause while a screen moves.
+- **Spacing:** space between lists that follow each other (Profile records and history), between settings, and a little more line height in small grey text.
