@@ -1169,3 +1169,31 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 /* the slide used where View Transitions are missing goes further, so it reads as a push and not a twitch */
 :root { --slide: 56px; } :root[dir="rtl"] { --slide: -56px; }
 .screen-in, .screen-back { animation-duration: 380ms; }
+
+/* ======================================================================================================================
+   Design round 5 (OUR DESIGN, 08.12): from research on apps that feel high quality (Apple's motion guidance: brief feedback
+   tied to a real action, never motion for its own sake; the best workout trackers: last time beside every set, one tap to
+   reuse it; celebration rules: big moments only for real milestones, small inline ones for routine actions).
+   ====================================================================================================================== */
+/* last time, under an open set: a quiet chip; tapping it fills the set */
+.set-prev { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-inline-start: 46px; padding: 0 12px; border: 0; border-radius: var(--r-pill);
+  background: transparent; color: var(--text-mute); font: inherit; font-size: 13px; }
+.set-prev-k { color: var(--text-mute); }
+.set-prev .num { color: var(--text-dim); font-weight: 700; }
+.set-prev:active { background: rgb(var(--accent-rgb) / .12); }
+/* finishing a set: the tick springs in, the row breathes once in the accent */
+.set-row.done .set-v.on { animation: tick-pop 460ms cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes tick-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.set-row.done .set-v.on svg { stroke-dasharray: 30; stroke-dashoffset: 0; animation: tick-draw 360ms 80ms ease-out both; }
+@keyframes tick-draw { from { stroke-dashoffset: 30; } }
+.set-wrap:has(.set-fb.flash) .set-row { animation: row-glow 900ms ease-out both; }
+@keyframes row-glow { 0% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / .0); } 30% { box-shadow: 0 0 0 6px rgb(var(--accent-rgb) / .18); } 100% { box-shadow: 0 0 0 12px rgb(var(--accent-rgb) / 0); } }
+/* a record: the trophy bounces and a gold light passes over the row */
+.set-row.done .pr-mark { animation: pr-bounce 700ms cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes pr-bounce { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
+.set-wrap:has(.pr-mark):has(.set-fb.flash) .set-row { position: relative; overflow: hidden; }
+.set-wrap:has(.pr-mark):has(.set-fb.flash) .set-row::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 225 150 / .45) 48%, transparent 66%); animation: pr-sweep 900ms ease-out both; }
+@keyframes pr-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* opening the app: a gold mark on the espresso page instead of a black screen (index.html draws it before any file loads) */
+.boot { position: fixed; inset: 0; display: grid; place-items: center; }

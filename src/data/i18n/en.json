@@ -1273,5 +1273,9 @@
   "today.last": "Last workout",
   "today.glossary": "Streak = training days in a row (up to 3 rest days between). Drachmas = coins you earn and spend in the shop. Rank rises as you get stronger.",
   "profile.records": "Your records",
-  "profile.recordSet": "{kg} kg × {reps}"
+  "profile.recordSet": "{kg} kg × {reps}",
+  "live.prev": "Last time",
+  "live.prev.kg": "{kg} × {reps}",
+  "live.prev.reps": "× {reps}",
+  "live.prev.aria": "Last time: {set}. Tap to fill this set"
 }

@@ -493,6 +493,15 @@ for (const lang of ['he', 'en']) {
     assert.match(await page.textContent('.profile-records .row .rec-set'), /180/, 'the strongest first: the deadlift');
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-last, .today-next-last');
+    // design round 5: last time under each open set; a tap fills the set with it
+    await startEmpty(page);
+    await addExercise(page, 'barbell bench press');
+    await page.waitForSelector('.set-prev');
+    assert.match(await page.textContent('.set-prev .num'), /100 × 5/);
+    await page.locator('.set-prev').first().click();
+    await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '100');
+    await page.evaluate(async () => { const s = await import('./src/ui/store.js'); await s.clearDraft(); });
+    await page.goto(`${base}#/workout`); await page.reload(); await page.waitForSelector('.today-start');
 
     // history: open, edit, save (recalculated), delete with confirmation
     await page.goto(`${base}#/history`);

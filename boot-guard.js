@@ -7,16 +7,19 @@
   var ready = function () { return root.dataset.ready === '1'; };
   var get = function () { try { return Number(sessionStorage.getItem(key)) || 0; } catch (e) { return 0; } };
   var set = function (n) { try { if (n) sessionStorage.setItem(key, String(n)); else sessionStorage.removeItem(key); } catch (e) { /* private mode */ } };
+  // the gold opening mark (index.html, .boot) is not the app drawing something
+  var drew = function (app) { return !!app && [].some.call(app.childNodes, function (n) { return !(n.classList && n.classList.contains('boot')); }); };
   var watch = setInterval(function () { if (ready()) { set(0); clearInterval(watch); } }, 500);
   setTimeout(function () {
     var app = document.getElementById('app');
-    if (ready() || get() >= 3 || (app && app.childNodes.length)) return; // the app drew something (its own error screen): leave it
+    if (ready() || get() >= 3 || drew(app)) return; // the app drew something (its own error screen): leave it
     set(get() + 1);
     location.reload();
   }, 9000);
   setTimeout(function () {
     var app = document.getElementById('app');
-    if (ready() || !app || app.childNodes.length) return;
+    if (ready() || !app || drew(app)) return;
+    app.replaceChildren();
     var h = document.createElement('h1'); h.textContent = 'Demigod';
     var p = document.createElement('p'); p.textContent = "לא הצלחנו לפתוח את האפליקציה. הנתונים שלך שמורים. בדוק חיבור ונסה שוב. / Couldn't open the app. Your data is safe. Check your connection and try again.";
     var b = document.createElement('button'); b.type = 'button'; b.textContent = 'נסה שוב / Try again';

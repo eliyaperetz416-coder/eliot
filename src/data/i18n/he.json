@@ -1287,5 +1287,9 @@
   "today.last": "האימון האחרון",
   "today.glossary": "רצף = ימי אימון ברצף, עם עד 3 ימי הפסקה ביניהם. דרכמות = מטבעות שמרוויחים באימונים וקונים בהם בחנות. הדרגה עולה ככל שאתה חזק יותר.",
   "profile.records": "השיאים שלך",
-  "profile.recordSet": "{kg} ק\"ג × {reps}"
+  "profile.recordSet": "{kg} ק\"ג × {reps}",
+  "live.prev": "פעם קודמת",
+  "live.prev.kg": "{kg} × {reps}",
+  "live.prev.reps": "× {reps}",
+  "live.prev.aria": "פעם קודמת: {set}. לחיצה ממלאת את הסט"
 }

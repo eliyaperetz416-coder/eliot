@@ -25,6 +25,15 @@
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/heebo-hebrew-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <style>/* the first frame, before the style files arrive (design round 5): espresso, a gold mark that breathes, no black page */
+    html { background: #100B08; }
+    .boot { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 22px; background: radial-gradient(60% 40% at 50% 38%, rgb(201 162 74 / .22), transparent 70%), #100B08; }
+    .boot img { width: 88px; height: 88px; border-radius: 22px; animation: boot-breathe 1.6s ease-in-out infinite; }
+    .boot i { display: block; width: 120px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, transparent, #C9A24A, transparent) 0 0 / 50% 100% no-repeat, rgb(255 255 255 / .08); animation: boot-run 1.1s linear infinite; }
+    @keyframes boot-breathe { 50% { transform: scale(1.06); opacity: .85; } }
+    @keyframes boot-run { from { background-position: -100% 0, 0 0; } to { background-position: 200% 0, 0 0; } }
+    @media (prefers-reduced-motion: reduce) { .boot img, .boot i { animation: none; } }
+  </style>
   <link rel="stylesheet" href="src/styles/tokens.css">
   <link rel="stylesheet" href="src/styles/base.css">
   <link rel="stylesheet" href="src/styles/components.css">
@@ -160,7 +169,7 @@
 </head>
 <body>
   <div id="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div id="app"></div>
+  <div id="app"><div class="boot" aria-hidden="true"><img src="assets/icons/apple-touch-icon.png" alt=""><i></i></div></div>
   <div id="nav-root"></div>
   <div id="rest-root" class="rest-bar" hidden></div>
   <div id="overlay-root"></div>
