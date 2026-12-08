@@ -82,6 +82,7 @@ export function profileScreen() {
     const title = data().shop.cosmetics.find((c) => c.id === g.inventory.equipped.title);
     const tile = (href, ic, label, value) => h('a', { class: 'profile-tile', href }, icon(ic), h('span', { class: 'profile-tile-v display num', text: value }), h('span', { class: 'profile-tile-l', text: label }));
     root.replaceChildren(
+      h('section', { class: 'profile-hero' }, // OUR DESIGN (round 6): the profile opens on the same lit gold card as Today
       h('header', { class: 'profile-head' },
         h('span', { class: 'profile-ring', style: `--p:${Math.round(lv.progress * 100)}%`, role: 'img', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) },
           h('b', { class: 'display', 'aria-hidden': 'true', text: (p.name || '?').trim().charAt(0).toUpperCase() })),
@@ -96,7 +97,7 @@ export function profileScreen() {
       h('nav', { class: 'profile-tiles', 'aria-label': t('tab.profile') },
         tile('#/achievements', 'trophy', t('ach.title'), `${Object.keys(g.achievements.unlocked).length}/${data().achievements.length}`),
         tile('#/shop', 'coin', t('tab.shop'), formatNum(g.drachmas, 0)),
-        tile('#/calendar', 'calendar', t('cal.title'), String(monthWorkouts()))),
+        tile('#/calendar', 'calendar', t('cal.title'), String(monthWorkouts())))),
       records(),
       list([
         store.workouts.length ? listRow({ title: t('hist.title'), icon: 'history', onClick: () => { location.hash = '#/history'; } }) : null,

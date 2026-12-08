@@ -444,3 +444,10 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Last time under each open set:** "Last time 100 × 5"; a tap fills the set with it.
 - **Finishing a set:** the tick springs in and draws itself, the row breathes once in the accent; a record makes the trophy bounce and a gold light pass over the row. The full-screen celebration stays only for rank-ups.
 - **Opening the app:** a gold mark on the espresso page with a thin running light, drawn before any file loads, instead of a black screen.
+
+## Design round, step 7: the big rest timer, a summary that counts, a trend per exercise, the other screens (design thread, 08.12)
+- **OUR DESIGN.** Elia said yes to three ideas from the research and gave a free hand on the remaining screens. Demo only.
+- **Big rest timer:** tapping the middle of the rest bar opens a full-screen ring that empties like the iPhone Clock timer, with the time, the next exercise, −15 / skip / +15 and a chevron to close it. It closes by itself when the rest ends. The small bar stays the default.
+- **Workout summary:** opens on a lit gold card: a tick that draws itself, the rating change and four numbers (time, volume, working sets, records) that count up to their value in under a second. Records get a trophy and a gold light passes over each one.
+- **Trend on the exercise page:** under your best, a small line of the last up to 12 sessions and one sentence ("Up 5.8 kg over the last 2 sessions"). It needs two sessions. Built as one block so it is easy to take out (Elia: "maybe we'll remove it later"). Like the other charts it runs right to left in Hebrew.
+- **Other screens:** Profile and the Shop wallet open on the same lit gold card as Today; the Workouts tiles have glowing gold icon bubbles; empty screens show a soft gold halo instead of a grey dashed box; Crew greets a newcomer with a card.

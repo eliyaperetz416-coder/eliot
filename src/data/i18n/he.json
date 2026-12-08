@@ -495,6 +495,9 @@
   "need.open": "פתיחת התרגיל",
   "exercise.best.e1rm": "הערכת 1RM",
   "exercise.best.metric": "התוצאה הטובה ביותר",
+  "exercise.trend.up": "עלייה של {d} ב־{n} האימונים האחרונים",
+  "exercise.trend.down": "ירידה של {d} ב־{n} האימונים האחרונים",
+  "exercise.trend.flat": "יציב ב־{n} האימונים האחרונים",
   "progress.title": "התקדמות",
   "progress.sub": "כוח, נפח ומשקל גוף לאורך זמן",
   "progress.exercise": "תרגיל",
@@ -1291,5 +1294,6 @@
   "live.prev": "פעם קודמת",
   "live.prev.kg": "{kg} × {reps}",
   "live.prev.reps": "× {reps}",
-  "live.prev.aria": "פעם קודמת: {set}. לחיצה ממלאת את הסט"
+  "live.prev.aria": "פעם קודמת: {set}. לחיצה ממלאת את הסט",
+  "rest.open": "פתיחת הטיימר הגדול"
 }

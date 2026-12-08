@@ -66,7 +66,7 @@ export function crewScreen() {
     };
     const go2 = button({ label: t(formMode === 'join' ? 'crew.join.go' : 'crew.create.go'), block: true, onClick: (e) => go(e.currentTarget) });
     return [
-      h('p', { text: t('crew.intro') }),
+      h('section', { class: 'crew-hero' }, h('span', { class: 'crew-hero-art', 'aria-hidden': 'true' }, icon('chat')), h('p', { text: t('crew.intro') })), // OUR DESIGN (round 6)
       segmented({ label: t('crew.title'), value: formMode, onChange: (v) => { formMode = v; draw(); }, options: [{ value: 'join', label: t('crew.join') }, { value: 'create', label: t('crew.create') }] }),
       h('div', { class: 'stack', style: 'padding-block-start:12px' },
         formMode === 'join' ? h('div', { class: 'field' }, h('label', { for: 'crew-code', text: t('crew.code') }), h('div', { class: 'field-box' }, code)) : h('div', { class: 'field' }, h('label', { for: 'crew-name', text: t('crew.name') }), h('div', { class: 'field-box' }, name)),

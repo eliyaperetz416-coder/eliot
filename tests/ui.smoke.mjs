@@ -480,6 +480,9 @@ for (const lang of ['he', 'en']) {
     await page.click('.rankup button');
     await page.waitForSelector('main .stats-grid');
     assert.match(await page.textContent('.result-delta'), /\d/, 'the rating change, big, on top');
+    assert.equal(await page.locator('.result-hero .result-tick').count(), 1, 'round 6: the summary opens on a lit card with a tick');
+    assert.equal(await page.locator('.result-hero .result-stats .stat').count(), 4, 'four numbers in the lit card');
+    assert.match(await page.textContent('.result-hero .result-stats'), /[1-9]/, 'the count-ups end on real numbers');
     await page.screenshot({ path: `${shots}${lang}-result.png`, fullPage: true });
     await page.click('main .btn-primary');
     await page.goto(`${base}#/ranks`);
@@ -491,6 +494,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.profile-records .row');
     assert.equal(await page.locator('.profile-records .row').count(), 3, 'three lifted exercises, three records');
     assert.match(await page.textContent('.profile-records .row .rec-set'), /180/, 'the strongest first: the deadlift');
+    assert.equal(await page.locator('.profile-hero .profile-tiles').count(), 1, 'round 6: Profile opens on the lit card');
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-last, .today-next-last');
     // design round 5: last time under each open set; a tap fills the set with it
@@ -500,6 +504,14 @@ for (const lang of ['he', 'en']) {
     assert.match(await page.textContent('.set-prev .num'), /100 × 5/);
     await page.locator('.set-prev').first().click();
     await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '100');
+    // design round 6: tapping the rest bar opens the big ring timer; the chevron closes it
+    await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).startRestTimer(90, 'x'));
+    await page.click('.rest-bar .rest-mid');
+    await page.waitForSelector('.rest-full .rf-arc');
+    assert.match(await page.textContent('.rest-full .rf-time'), /\d:\d\d/);
+    await page.click('.rest-full .rf-close');
+    await page.waitForSelector('.rest-full', { state: 'detached' });
+    await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).skipRest?.());
     await page.evaluate(async () => { const s = await import('./src/ui/store.js'); await s.clearDraft(); });
     await page.goto(`${base}#/workout`); await page.reload(); await page.waitForSelector('.today-start');
 
@@ -643,6 +655,8 @@ for (const lang of ['he', 'en']) {
     // exercise detail shows the best card
     await page.goto(`${base}#/exercise/barbell-bench-press-medium-grip`);
     await page.waitForSelector('.mmap svg');
+    const benchSessions = await page.evaluate(async () => { const { store } = await import('./src/ui/store.js'); return store.workouts.filter((w) => w.entries.some((e) => e.exerciseId === 'barbell-bench-press-medium-grip' && e.sets.some((x) => x.done))).length; });
+    assert.equal(await page.locator('.progress-mini').count(), benchSessions >= 2 ? 1 : 0, `round 6: the small trend line shows from two sessions (${benchSessions})`);
     await page.getByRole('button', { name: L(lang, 'כמה צריך להרים?', 'What do I need?') }).click();
     await page.waitForSelector('.need-card');
     await page.keyboard.press('Escape');

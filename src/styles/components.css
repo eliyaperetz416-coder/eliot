@@ -1197,3 +1197,107 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 @keyframes pr-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 /* opening the app: a gold mark on the espresso page instead of a black screen (index.html draws it before any file loads) */
 .boot { position: fixed; inset: 0; display: grid; place-items: center; }
+
+/* ======================================================================================================================
+   Design round 6 (OUR DESIGN, 08.12)
+   ====================================================================================================================== */
+/* the big rest timer: a ring that empties like the iOS Clock timer */
+button.rest-mid { border: 0; background: none; color: inherit; font: inherit; min-height: 44px; padding: 0; }
+.rest-full { position: fixed; inset: 0; z-index: 65; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; color: var(--text);
+  padding: calc(var(--safe-t) + 10px) var(--gutter) calc(var(--safe-b) + 28px);
+  background: radial-gradient(70% 50% at 50% 42%, rgb(var(--accent-rgb) / .20), transparent 70%), rgb(8 6 4 / .94);
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); animation: rf-in 340ms var(--spring) both; }
+.rest-full.closing { animation: rf-out 240ms ease-in both; }
+@keyframes rf-in { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+@keyframes rf-out { to { opacity: 0; transform: translateY(40px) scale(.97); } }
+.rf-close { justify-self: center; background: rgb(255 255 255 / .08); color: var(--text-dim); }
+.rf-chev { transform: rotate(90deg); width: 20px; height: 20px; }
+.rf-dial { position: relative; align-self: center; width: min(78vw, 320px); aspect-ratio: 1; }
+.rf-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rf-track { fill: none; stroke: rgb(255 255 255 / .08); stroke-width: 14; }
+.rf-arc { fill: none; stroke: var(--accent); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 250ms linear; filter: drop-shadow(0 0 10px rgb(var(--accent-rgb) / .55)); }
+.rf-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; }
+.rf-label { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-mute); }
+.rf-time { font-size: clamp(56px, 18vw, 76px); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.rf-next { max-width: 22ch; font-size: 14px; color: var(--text-dim); }
+.rf-actions { display: flex; gap: 14px; }
+.rf-btn { min-width: 76px; height: 76px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .10); color: var(--text); font: inherit; font-size: 18px; font-weight: 800; }
+.rf-btn.rf-skip { min-width: 104px; border-radius: 38px; background: var(--accent); color: var(--accent-ink); }
+.rf-btn:active { transform: scale(.94); }
+/* the workout summary: a lit card with a tick that draws itself, the rating change and four numbers that count up */
+.result-hero { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 6px; margin-block: 8px 4px; padding: 22px 16px 16px; border-radius: 30px;
+  color: var(--hero-ink); text-align: center;
+  background: radial-gradient(120% 90% at 85% -10%, rgb(255 255 255 / .38), transparent 55%),
+              linear-gradient(150deg, color-mix(in srgb, var(--accent) 80%, #fff) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 62%, #3a1d08) 100%);
+  box-shadow: 0 22px 44px -18px rgb(var(--accent-rgb) / .65), inset 0 1px 0 rgb(255 255 255 / .45); }
+[data-theme="marble"] .result-hero { background: radial-gradient(120% 90% at 85% -10%, rgb(255 255 255 / .9), transparent 55%), linear-gradient(150deg, #FFF8EA 0%, #F1E2C2 55%, #DFC596 100%); }
+.result-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .28) 45%, transparent 60%); transform: translateX(-120%); animation: sheen 1.6s .6s var(--ease) both; }
+.result-tick { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--hero-ink); color: var(--accent); animation: tick-pop 560ms 120ms cubic-bezier(.3, 1.6, .5, 1) both; }
+[data-theme="marble"] .result-tick { color: #F1E2C2; }
+.result-tick svg { width: 30px; height: 30px; stroke-width: 3; stroke-dasharray: 30; animation: tick-draw 420ms 360ms ease-out both; }
+.result-title { font-size: 24px; font-weight: 800; letter-spacing: -.01em; color: var(--hero-ink); }
+.result-hero .result-delta { padding-block: 2px 8px; }
+.result-hero .result-delta-n { color: var(--hero-ink); font-size: 60px; font-weight: 800; }
+.result-hero .result-delta-l { color: var(--hero-ink); opacity: .72; }
+.result-stats { width: 100%; }
+.result-stats .stat { background: rgb(255 255 255 / .20); border: 1px solid rgb(255 255 255 / .28); color: var(--hero-ink); text-align: start; }
+.result-stats .stat-v { font-weight: 800; }
+.result-stats .stat-l { color: var(--hero-ink); opacity: .72; }
+.result-prs .pr-trophy { color: var(--accent); }
+.result-prs .row { position: relative; overflow: hidden; }
+.result-prs .row::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 30%, rgb(255 225 150 / .22) 48%, transparent 66%); transform: translateX(-100%); animation: pr-sweep 1s ease-out both; }
+.result-prs .row:nth-child(2)::after { animation-delay: .15s; } .result-prs .row:nth-child(3)::after { animation-delay: .3s; } .result-prs .row:nth-child(n+4)::after { animation-delay: .45s; }
+
+/* Mini progress chart on the exercise page (OUR DESIGN, round 6). Self-contained: remove this block together with
+   progressMini() in exercises.js to take it out. The line draws itself in once, the end dot glows. */
+.progress-mini { margin-block: 6px 2px; color: var(--accent); }
+.progress-mini svg { display: block; width: 100%; height: 64px; overflow: visible; }
+.progress-mini .pm-area { fill: currentColor; opacity: .14; }
+.progress-mini .pm-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: pm-draw 900ms var(--ease) 150ms forwards; }
+.progress-mini .pm-dot { fill: currentColor; filter: drop-shadow(0 0 6px currentColor); }
+.progress-mini .pm-text { margin: 4px 0 0; font-size: 13px; font-weight: 600; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.progress-mini.pm-up .pm-text { color: var(--accent); }
+@keyframes pm-draw { to { stroke-dashoffset: 0; } }
+
+/* Round 6, the other screens (OUR DESIGN): Profile and Shop open on the same lit gold card as Today, the Workouts
+   tiles get glowing gold icon bubbles, empty screens get a soft gold halo instead of a grey dashed box, and Crew
+   greets a newcomer with a card instead of a bare paragraph. */
+.profile-hero, .wallet.screen-hero { position: relative; overflow: hidden; margin-inline: -4px; border-radius: 30px; color: var(--hero-ink);
+  background: radial-gradient(120% 90% at 85% -10%, rgb(255 255 255 / .38), transparent 55%),
+              linear-gradient(150deg, color-mix(in srgb, var(--accent) 80%, #fff) 0%, var(--accent) 45%, color-mix(in srgb, var(--accent) 62%, #3a1d08) 100%);
+  box-shadow: 0 22px 44px -18px rgb(var(--accent-rgb) / .65), inset 0 1px 0 rgb(255 255 255 / .45); }
+[data-theme="marble"] :is(.profile-hero, .wallet.screen-hero) { background: radial-gradient(120% 90% at 85% -10%, rgb(255 255 255 / .9), transparent 55%), linear-gradient(150deg, #FFF8EA 0%, #F1E2C2 55%, #DFC596 100%); box-shadow: 0 20px 40px -18px rgb(120 80 30 / .45), inset 0 1px 0 #fff; }
+:is(.profile-hero, .wallet.screen-hero)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .28) 45%, transparent 60%); transform: translateX(-120%); animation: sheen 1.6s .5s var(--ease) both; }
+.profile-hero { padding: 6px 14px 14px; margin-block-end: var(--s-3); }
+.profile-hero .profile-head { padding-block: 10px 12px; }
+.profile-hero :is(h1, .profile-title, .profile-stats, .profile-stat svg) { color: var(--hero-ink); }
+.profile-hero .profile-stats { opacity: .78; }
+.profile-hero .profile-ring { background: conic-gradient(var(--hero-ink) 0 var(--p), rgb(0 0 0 / .16) var(--p) 100%); }
+.profile-hero .profile-ring b { background: color-mix(in srgb, var(--accent) 75%, #fff); color: var(--hero-ink); }
+[data-theme="marble"] .profile-hero .profile-ring b { background: #FFF8EA; }
+.profile-hero .profile-gear { background: rgb(255 255 255 / .22); color: var(--hero-ink); }
+.profile-hero .profile-tiles { padding-block-end: 0; }
+.profile-hero .profile-tile { background: rgb(255 255 255 / .20); border: 1px solid rgb(255 255 255 / .28); box-shadow: none; color: var(--hero-ink); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.profile-hero .profile-tile svg { color: var(--hero-ink); }
+.profile-hero .profile-tile-l { color: var(--hero-ink); opacity: .72; }
+.wallet.screen-hero { border-inline-start: 0; padding: 20px 18px; margin-block-end: var(--s-4); }
+.wallet.screen-hero .coin-icon { color: var(--hero-ink); width: 44px; height: 44px; }
+.wallet.screen-hero .row-sub { color: var(--hero-ink); opacity: .72; }
+.wallet.screen-hero .wallet-n { font-size: 44px; font-weight: 800; color: var(--hero-ink); }
+.wk-tile { gap: 8px; min-height: 96px; padding: 12px 4px 10px; }
+.wk-tile svg { width: 40px; height: 40px; padding: 9px; border-radius: 50%; color: var(--accent); background: radial-gradient(circle at 35% 30%, rgb(var(--accent-rgb) / .34), rgb(var(--accent-rgb) / .12) 70%); box-shadow: 0 0 18px -4px rgb(var(--accent-rgb) / .55), inset 0 0 0 1px rgb(var(--accent-rgb) / .3); }
+:root:not([data-theme="marble"]) .wk-tile { background: var(--card-bg); border: var(--card-border); box-shadow: var(--card-shadow); -webkit-backdrop-filter: blur(20px) saturate(1.5); backdrop-filter: blur(20px) saturate(1.5); }
+.empty-art { color: var(--accent); }
+.empty-art::before { border: 0; border-radius: 50%; background: radial-gradient(circle, rgb(var(--accent-rgb) / .28), rgb(var(--accent-rgb) / .06) 62%, transparent 72%); box-shadow: 0 0 40px -6px rgb(var(--accent-rgb) / .45); animation: halo 3.2s ease-in-out infinite alternate; }
+@keyframes halo { from { transform: scale(.94); opacity: .8; } to { transform: scale(1.06); opacity: 1; } }
+.crew-hero { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 22px 18px 18px; margin-block: 4px 14px; border-radius: 26px; background: var(--card-bg); border: var(--card-border); box-shadow: var(--card-shadow); }
+.crew-hero-art { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; color: var(--accent-ink); background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 80%, #fff), var(--accent) 55%, color-mix(in srgb, var(--accent) 62%, #3a1d08)); box-shadow: 0 12px 28px -8px rgb(var(--accent-rgb) / .7); animation: tick-pop 560ms 120ms cubic-bezier(.3, 1.6, .5, 1) both; }
+.crew-hero-art svg { width: 30px; height: 30px; }
+.crew-hero p { color: var(--text-dim); max-width: 34ch; line-height: 1.5; }
+@media (prefers-reduced-motion: reduce) { .empty-art::before { animation: none; } }
+:root[data-motion="reduce"] .empty-art::before { animation: none; }
+/* marble: the big timer is a cream sheet, not a dark one (its ink is dark) */
+[data-theme="marble"] .rest-full { background: radial-gradient(70% 50% at 50% 42%, rgb(var(--accent-rgb) / .16), transparent 70%), rgb(250 244 233 / .96); }
+[data-theme="marble"] :is(.rf-close, .rf-btn:not(.rf-skip)) { background: rgb(0 0 0 / .07); }
+[data-theme="marble"] .rf-track { stroke: rgb(0 0 0 / .08); }

@@ -488,6 +488,9 @@
   "need.open": "Open exercise",
   "exercise.best.e1rm": "Estimated 1RM",
   "exercise.best.metric": "Best result",
+  "exercise.trend.up": "Up {d} over the last {n} sessions",
+  "exercise.trend.down": "Down {d} over the last {n} sessions",
+  "exercise.trend.flat": "Steady over the last {n} sessions",
   "progress.title": "Progress",
   "progress.sub": "Strength, volume and bodyweight over time",
   "progress.exercise": "Exercise",
@@ -1277,5 +1280,6 @@
   "live.prev": "Last time",
   "live.prev.kg": "{kg} × {reps}",
   "live.prev.reps": "× {reps}",
-  "live.prev.aria": "Last time: {set}. Tap to fill this set"
+  "live.prev.aria": "Last time: {set}. Tap to fill this set",
+  "rest.open": "Open the big timer"
 }
