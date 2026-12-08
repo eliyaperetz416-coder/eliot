@@ -94,7 +94,7 @@ export function edgeSwipeBack() {
     const s = start; start = null;
     const main = app.firstElementChild;
     if (!s.moving || !main) return;
-    if (s.dx > innerWidth / 3) { haptic(); s.back.click(); return; } // the new screen replaces this one
+    if (s.dx > innerWidth / 3) { haptic(); document.documentElement.dataset.noVt = '1'; s.back.click(); return; } // the new screen replaces this one
     main.style.transition = 'transform 260ms var(--spring), opacity 260ms ease-out';
     main.style.transform = ''; main.style.opacity = '';
     setTimeout(() => { main.style.transition = ''; }, 300);

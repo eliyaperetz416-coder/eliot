@@ -1281,11 +1281,11 @@
   "today.starter.sub": "מוכן בשבילך, למתחילים",
   "today.starter.tip": "מתחילים במשקל קל שאפשר להרים 12 פעמים בטכניקה טובה. 5 דקות הליכה או אופניים לחימום לפני.",
   "today.starter.other": "אימון אחר",
-  "today.lastSet": "{name} ⁦{kg} ק\"ג × {reps}⁩",
+  "today.lastSet": "{name} {kg} ק\"ג × {reps}",
   "today.lastReps": "{name} × {reps}",
   "today.lastTime": "בפעם הקודמת: {set}",
   "today.last": "האימון האחרון",
   "today.glossary": "רצף = ימי אימון ברצף, עם עד 3 ימי הפסקה ביניהם. דרכמות = מטבעות שמרוויחים באימונים וקונים בהם בחנות. הדרגה עולה ככל שאתה חזק יותר.",
   "profile.records": "השיאים שלך",
-  "profile.recordSet": "⁦{kg} ק\"ג × {reps}⁩"
+  "profile.recordSet": "{kg} ק\"ג × {reps}"
 }

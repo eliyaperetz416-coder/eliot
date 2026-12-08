@@ -1271,7 +1271,7 @@
   "today.lastReps": "{name} × {reps}",
   "today.lastTime": "Last time: {set}",
   "today.last": "Last workout",
-  "today.glossary": "Streak = training days in a row, with up to 3 rest days between them. Drachmas = coins you earn by training and spend in the shop. Your rank rises as you get stronger.",
+  "today.glossary": "Streak = training days in a row (up to 3 rest days between). Drachmas = coins you earn and spend in the shop. Rank rises as you get stronger.",
   "profile.records": "Your records",
   "profile.recordSet": "{kg} kg × {reps}"
 }

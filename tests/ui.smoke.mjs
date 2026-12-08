@@ -188,6 +188,20 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.onboarding').count(), 0);
   });
 
+  await check(`${lang}: screen push (view transition), tab bubble, living background`, async () => {
+    await page.goto(`${base}#/workout`); await page.waitForSelector('.tabbar .tab-pill');
+    assert.equal(await page.locator('#aurora i').count(), 3, 'three drifting lights behind the screens');
+    await page.evaluate(() => { window.__forceVt = true; });
+    await page.evaluate(() => { location.hash = '#/workouts'; });
+    if (await page.evaluate(() => !!document.startViewTransition)) {
+      await page.waitForFunction(() => document.documentElement.dataset.vt === 'tab', null, { timeout: 2000 }); // a transition ran
+      await page.waitForFunction(() => !document.documentElement.dataset.vt, null, { timeout: 3000 }); // and finished
+    }
+    await page.waitForSelector('.wk-tiles');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.tab-pill')).getPropertyValue('--i').trim() === '1', null, { timeout: 2000 });
+    await page.evaluate(() => { delete window.__forceVt; });
+  });
+
   await check(`${lang}: feel: back keeps your place in a list, screens slide in, taps answer, title bar, swipe back`, async () => {
     await page.goto(`${base}#/workouts`); await page.waitForSelector('.tabbar');
     await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
@@ -312,7 +326,10 @@ for (const lang of ['he', 'en']) {
   }
 
   // Both themes everywhere (redesign): the same sweep in marble, plus readable text (WCAG AA) in each theme.
-  const readability = (scope = 'main *, .tabbar *, .sheet *') => page.evaluate((scope) => {
+  // design round 4: screens arrive with short entrance animations; judge the colours once they have settled
+  const settled = () => page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity), null, { timeout: 5000 }).catch(() => {});
+  const readability = async (scope = 'main *, .tabbar *, .sheet *') => { await settled(); return readabilityNow(scope); };
+  const readabilityNow = (scope) => page.evaluate((scope) => {
     const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
     const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -1574,7 +1591,7 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-settings-midnight.png`, fullPage: true });
     await page.getByRole('button', { name: T('כהה', 'Dark'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(13, 12, 11)');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(16, 11, 8)');
     // accent by rank (design thread): the choice is saved, the accent follows the tier when ranked, and Fixed brings the gold back
     const accentNow = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim());
     const fixedAccent = await accentNow();

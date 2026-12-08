@@ -71,8 +71,12 @@ export function backLink(href, label) {
   return h('a', { class: 'back-link', href }, icon('chevron', 'chev back-chev'), label);
 }
 
-export function tabBar({ tabs, current, badges = {} }) {
-  return h('nav', { class: 'tabbar', 'aria-label': t('nav.label') },
+export function tabBar({ tabs, current, from = -1, badges = {} }) {
+  // a lit bubble behind the open tab (design round 4, OUR DESIGN): it glides from the tab you left to the one you opened
+  const to = tabs.findIndex((x) => x.id === current);
+  const pill = h('i', { class: 'tab-pill', 'aria-hidden': 'true', style: `--i:${from >= 0 ? from : to}` });
+  if (from >= 0 && from !== to) requestAnimationFrame(() => requestAnimationFrame(() => pill.style.setProperty('--i', to)));
+  return h('nav', { class: 'tabbar', 'aria-label': t('nav.label') }, pill,
     tabs.map((tab) => h('a', { // icon + its name under it (design round 2, after feedback: icons alone were guesswork)
       class: 'tab', href: `#/${tab.id}`, 'aria-current': tab.id === current ? 'page' : null,
       'aria-label': badges[tab.id] ? `${t(`tab.${tab.id}`)}, ${t('crew.unread.label')}` : t(`tab.${tab.id}`),

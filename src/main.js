@@ -39,7 +39,12 @@ let installPrompt = null;
 // iPhone shows a pressed state (:active) only when the page listens for touches: every tap now answers at once (OUR DESIGN, 07.12)
 document.addEventListener('touchstart', () => {}, { passive: true });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; });
-const drawNav = () => nav.replaceChildren(store.profile && TABS.some((x) => x.id === currentTab) ? tabBar({ tabs: TABS, current: currentTab, badges: { crew: crew.unread > 0 } }) : '');
+let navFrom = -1; // the tab the bubble stood on: it glides from there to the new one (design round 4)
+const drawNav = () => {
+  const on = store.profile && TABS.some((x) => x.id === currentTab);
+  nav.replaceChildren(on ? tabBar({ tabs: TABS, current: currentTab, from: navFrom, badges: { crew: crew.unread > 0 } }) : '');
+  navFrom = on ? TABS.findIndex((x) => x.id === currentTab) : -1;
+};
 
 const lang2 = () => document.documentElement.lang;
 /** Colours (OUR DESIGN, redesign): the chosen theme (dark / marble, src/core/themes.mjs); a colour bought in the shop and
@@ -86,7 +91,28 @@ const scrollAt = new Map(); // hash -> scrollY when you left it
 let shownHash = null;
 let lastTab = null;
 
+/* Design round 4 (OUR DESIGN, Elia: "it should feel like an app, not a landing page"): moving to another screen is a real
+   push, like iOS. The browser takes a picture of the old screen and the new one slides in over it while the old one slides
+   away and dims (View Transitions; iPhone with iOS 18+). The tab bar stays put. Older phones keep the short slide below. */
+const motionOff = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function render() {
+  const hash = location.hash || '#/workout';
+  const root = document.documentElement;
+  const swiped = root.dataset.noVt === '1'; delete root.dataset.noVt; // an edge swipe already moved the screen by hand
+  const moving = shownHash !== null && hash !== shownHash && hash.split('?')[0] !== shownHash.split('?')[0];
+  // automated tests drive the app by changing the address and read the new screen at once; the transition draws it one frame
+  // later, so it is off under automation unless a test asks for it (tests/ui.smoke.mjs "screen push")
+  const vtOk = !navigator.webdriver || window.__forceVt === true;
+  if (moving && !swiped && vtOk && document.startViewTransition && !motionOff() && store.profile && onboarded) {
+    root.dataset.vt = trail.length > 1 && trail[trail.length - 2] === hash ? 'back' : 'in'; // refined to 'tab' inside
+    const vt = document.startViewTransition(() => renderNow());
+    vt.ready.catch(() => {}); vt.updateCallbackDone.catch((e) => console.error(e)); // a skipped transition (a newer one started) is normal
+    vt.finished.catch(() => {}).finally(() => { delete root.dataset.vt; });
+    return;
+  }
+  renderNow();
+}
+function renderNow() {
   dispose?.(); dispose = null;
   const hash = location.hash || '#/workout';
   if (shownHash !== null) scrollAt.set(shownHash, window.scrollY);
@@ -129,6 +155,7 @@ function render() {
   if (same || sameScreen) el.classList.add('screen-still'); // drawn again in place / its own tabs: no movement
   else if (shownHash !== null) { // a short slide (deeper / back) or fade (another tab), like iOS; reduced motion stops it (base.css)
     el.classList.add(back ? 'screen-back' : (tab !== lastTab ? 'screen-tab' : 'screen-in'));
+    if (document.documentElement.dataset.vt) document.documentElement.dataset.vt = back ? 'back' : (tab !== lastTab ? 'tab' : 'in');
   }
   lastTab = tab;
   shownHash = hash;

@@ -432,3 +432,9 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Plain words:** until your third workout, a line under the tiles explains streak (training days in a row, up to 3 rest days between), drachmas (coins you earn and spend in the shop) and rank (rises as you get stronger).
 - **Your records** on Profile: the five exercises with the strongest best set (by the Epley estimate), with that set and its date, each opening the exercise page; and a row to the workout history.
 - **Touch:** cards you can tap sink slightly under the finger and spring back; main buttons have a soft satin shine instead of flat paint.
+
+## Design round, step 5: an app that moves (design thread, 08.12)
+- **OUR DESIGN.** Elia after step 4: it still looked like a sheet of paper with buttons, like a landing page; he wanted new colours and motion so it feels like an app. Demo only.
+- **Colours and depth:** the dark theme is now espresso (#100B08) instead of charcoal. Behind every screen three large soft lights (gold, amber, bronze; blue, violet and teal on Midnight) drift slowly, and the cards are frosted glass that lets that light through. Today opens with a lit gold header holding the greeting, level, bell and the three tiles (a pale cream-gold one on Marble), with a single shine passing over it.
+- **Motion:** moving to a deeper screen is an iPhone-like push (the old screen slides away and dims, the new one slides in; back is the mirror; another tab is a soft zoom-fade; the tab bar stays put; iOS 18 and newer, older phones keep a short slide). The parts of a screen and the rows of a list arrive one after another; rings sweep round and bars grow when they appear; a lit bubble glides behind the tab bar to the tab you open and its icon pops.
+- iOS "reduce motion", the app's own reduced-motion setting, "reduce transparency" and "increase contrast" switch the moving lights, the glass and the animations off.
