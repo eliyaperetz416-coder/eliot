@@ -412,3 +412,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → Colour theme: Dark, **Midnight**, Marble. Midnight is a deep night-blue instead of black (softer on the eyes), with a sky-blue accent, a blue light from the top, and cards that shade gently from top to bottom with rounder corners.
 - Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
 - Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.
+
+## Security round 2026-12-08: a limit on joining a crew
+- **Joining a crew is limited** (migration `026_join_limit.sql`): at most 10 joins an hour from one internet address, and at most 30 joins of one crew an hour from everyone together. Before this, someone who knew a crew's code could join, post, leave and join again with a new key without end, which reset every per-member limit (200 chat messages, each a push to the crew, in under a second on the test copy). A real crew holds at most 20, so normal use never reaches it; the app shows "Slow down a little." OUR DESIGN.
