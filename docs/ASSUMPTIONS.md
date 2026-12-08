@@ -412,3 +412,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → Colour theme: Dark, **Midnight**, Marble. Midnight is a deep night-blue instead of black (softer on the eyes), with a sky-blue accent, a blue light from the top, and cards that shade gently from top to bottom with rounder corners.
 - Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
 - Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.
+
+## Security round 2026-12-08: an unknown saved language
+- **A saved language the app does not have is ignored** (`migrateSettings` in `src/core/settings.mjs`, start-up in `src/main.js`): the app uses the phone's language instead. Before this, a value such as "fr" (for example from an edited backup) stopped the app from opening on every start, and "Try again" could not help. OUR DESIGN.
