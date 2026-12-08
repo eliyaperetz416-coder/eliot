@@ -415,3 +415,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Security round 2026-12-08: an unknown saved language
 - **A saved language the app does not have is ignored** (`migrateSettings` in `src/core/settings.mjs`, start-up in `src/main.js`): the app uses the phone's language instead. Before this, a value such as "fr" (for example from an edited backup) stopped the app from opening on every start, and "Try again" could not help. OUR DESIGN.
+
+## Security round 2026-12-08: a limit on joining a crew
+- **Joining a crew is limited** (migration `026_join_limit.sql`): at most 10 joins an hour from one internet address, and at most 30 joins of one crew an hour from everyone together. Before this, someone who knew a crew's code could join, post, leave and join again with a new key without end, which reset every per-member limit (200 chat messages, each a push to the crew, in under a second on the test copy). A real crew holds at most 20, so normal use never reaches it; the app shows "Slow down a little." OUR DESIGN.
