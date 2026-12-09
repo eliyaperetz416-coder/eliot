@@ -421,3 +421,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Shared phone: a new account starts clean (security, 09.12)
 - **OUR DESIGN.** When a different Google account signs in on a phone, the app wipes the previous account's data from the phone (it is already saved in that account) and then reloads at once. Before, the wipe happened but the open screens kept the previous person's name, history and crew in memory, so the new person saw them and the app skipped the first-time questions.
+
+## A crew always has one leader (security, 09.12)
+- **OUR DESIGN.** Handing the lead to someone else now locks the leader's place for that moment and checks again that the caller is still the leader. Before, two handovers sent at the same instant to two different members both went through and the crew had two leaders. Nothing changes for normal use (migration 027).
