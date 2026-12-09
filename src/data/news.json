@@ -1,5 +1,18 @@
 [
  {
+  "v": "1.57.2",
+  "he": [
+   "אבטחה: כמה תיקונים שצוות הבדיקה מצא. בשימוש רגיל לא משתנה כלום.",
+   "טלפון משותף: כשמתחבר חשבון Google אחר, האפליקציה מתחילה נקייה ולא מראה את הנתונים של החשבון הקודם.",
+   "קבוצות: אי אפשר להצטרף עם שם שנראה כמעט כמו שם של חבר אחר בקבוצה, ולקבוצה תמיד יש מנהיג אחד."
+  ],
+  "en": [
+   "Security: a few fixes our test team found. Nothing changes in normal use.",
+   "Shared phone: when another Google account signs in, the app starts clean and does not show the previous account's data.",
+   "Crews: you can't join with a name that looks almost like another member's, and a crew always has one leader."
+  ]
+ },
+ {
   "v": "1.57.1",
   "he": [
    "תיקון: בתפריט \"סוג סט\" באימון, הכפתור האדום נקרא בטעות \"מחיקת החשבון\". הוא תמיד מחק רק את הסט, ועכשיו כתוב עליו \"מחיקת הסט\"."
