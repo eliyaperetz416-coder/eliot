@@ -424,3 +424,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A crew always has one leader (security, 09.12)
 - **OUR DESIGN.** Handing the lead to someone else now locks the leader's place for that moment and checks again that the caller is still the leader. Before, two handovers sent at the same instant to two different members both went through and the crew had two leaders. Nothing changes for normal use (migration 027).
+
+## No look-alike names in a crew (security, 09.12)
+- **OUR DESIGN.** A new member can no longer take a name that only looks like a crew-mate's: a Cyrillic or Greek letter in place of a Latin one, an invisible mark, accents or Hebrew points, or I/1/0 in place of l/o. Such a name gets "name taken", like an exact copy. Before, "Yоssi" (Cyrillic о) could join next to the real Yossi and post under his name. Names already in a crew are not changed (migration 028).
