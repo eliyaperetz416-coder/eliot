@@ -1,17 +1,20 @@
 [
  {
-  "v": "1.57.2",
+  "v": "1.57.3",
   "he": [
-   "אבטחה: כמה תיקונים שצוות הבדיקה מצא. בשימוש רגיל לא משתנה כלום.",
-   "קובץ גיבוי פגום כבר לא יכול לגרום לאפליקציה להפסיק להיפתח.",
-   "טלפון משותף: כשמתחבר חשבון Google אחר, האפליקציה מתחילה נקייה ולא מראה את הנתונים של החשבון הקודם.",
-   "קבוצות: אי אפשר להצטרף עם שם שנראה כמעט כמו שם של חבר אחר בקבוצה, ולקבוצה תמיד יש מנהיג אחד."
+   "מסך העדכונים: תיאור קצר יותר לתיקוני אבטחה."
   ],
   "en": [
-   "Security: a few fixes our test team found. Nothing changes in normal use.",
-   "A broken backup file can no longer stop the app from opening.",
-   "Shared phone: when another Google account signs in, the app starts clean and does not show the previous account's data.",
-   "Crews: you can't join with a name that looks almost like another member's, and a crew always has one leader."
+   "What's new: a shorter note for security fixes."
+  ]
+ },
+ {
+  "v": "1.57.2",
+  "he": [
+   "6 תיקוני אבטחה שצוות הבדיקות מצא."
+  ],
+  "en": [
+   "6 security fixes found by our test team."
   ]
  },
  {

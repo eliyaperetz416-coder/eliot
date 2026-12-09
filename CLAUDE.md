@@ -25,7 +25,7 @@ Every change goes through the demo app before the real app:
   - The Hebrew message for each release says which kind it was.
 - The queue is kept in the project files at `releases/queue.md`.
 - Every release must reach people who have not updated (Elia, 2026-12-02, "very important"): the app's update card ("A new update is available", behind the bell) must offer the new version. Before `main`: `sw.js` is stamped and its `BUILD` differs from `main`'s, and `ONLY="update card" STAGE=99 node tests/ui.smoke.mjs` passes. After `main`: the live `/sw.js` has the new `BUILD`.
-- Every release adds its entry at the top of `src/data/news.json` (`v` = the new version, Hebrew and English lines, short and without too many details): the bell's "What's new" card shows it, and a waiting update shows it before it is installed (Elia, 2026-12-06). `tests/news.test.mjs` fails without it.
+- Every release adds its entry at the top of `src/data/news.json` (`v` = the new version, Hebrew and English lines, short and without too many details): the bell's "What's new" card shows it, and a waiting update shows it before it is installed (Elia, 2026-12-06). `tests/news.test.mjs` fails without it. Security fixes get one short line only, with no details, e.g. "3 security fixes found by our test team" (Elia, 2026-12-09).
 
 ## Standing rules
 - Everything free; no AI APIs inside the app; kilograms only; Hebrew and English texts kept in parity; tier names stay in English.
