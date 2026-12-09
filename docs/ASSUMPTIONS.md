@@ -418,3 +418,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Security round 2026-12-08: a limit on joining a crew
 - **Joining a crew is limited** (migration `026_join_limit.sql`): at most 10 joins an hour from one internet address, and at most 30 joins of one crew an hour from everyone together. Before this, someone who knew a crew's code could join, post, leave and join again with a new key without end, which reset every per-member limit (200 chat messages, each a push to the crew, in under a second on the test copy). A real crew holds at most 20, so normal use never reaches it; the app shows "Slow down a little." OUR DESIGN.
+
+## Shared phone: a new account starts clean (security, 09.12)
+- **OUR DESIGN.** When a different Google account signs in on a phone, the app wipes the previous account's data from the phone (it is already saved in that account) and then reloads at once. Before, the wipe happened but the open screens kept the previous person's name, history and crew in memory, so the new person saw them and the app skipped the first-time questions.
