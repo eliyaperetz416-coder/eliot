@@ -412,3 +412,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → Colour theme: Dark, **Midnight**, Marble. Midnight is a deep night-blue instead of black (softer on the eyes), with a sky-blue accent, a blue light from the top, and cards that shade gently from top to bottom with rounder corners.
 - Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
 - Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.
+
+## Shared phone: a new account starts clean (security, 09.12)
+- **OUR DESIGN.** When a different Google account signs in on a phone, the app wipes the previous account's data from the phone (it is already saved in that account) and then reloads at once. Before, the wipe happened but the open screens kept the previous person's name, history and crew in memory, so the new person saw them and the app skipped the first-time questions.
