@@ -459,3 +459,23 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Shop:** item previews are painted when they come into view, one per frame (opening the shop went from 0.4 s to 0.04 s).
 - **Glass:** the moving lights behind the cards made every frosted card re-blur on every frame, which hitches an iPhone; cards keep their tint without the live blur, the tab bar and sheets keep real glass, and the lights pause while a screen moves.
 - **Spacing:** space between lists that follow each other (Profile records and history), between settings, and a little more line height in small grey text.
+
+## Security round 2026-12-08: an unknown saved language
+- **A saved language the app does not have is ignored** (`migrateSettings` in `src/core/settings.mjs`, start-up in `src/main.js`): the app uses the phone's language instead. Before this, a value such as "fr" (for example from an edited backup) stopped the app from opening on every start, and "Try again" could not help. OUR DESIGN.
+
+## Security round 2026-12-08: a limit on joining a crew
+- **Joining a crew is limited** (migration `026_join_limit.sql`): at most 10 joins an hour from one internet address, and at most 30 joins of one crew an hour from everyone together. Before this, someone who knew a crew's code could join, post, leave and join again with a new key without end, which reset every per-member limit (200 chat messages, each a push to the crew, in under a second on the test copy). A real crew holds at most 20, so normal use never reaches it; the app shows "Slow down a little." OUR DESIGN.
+
+## Shared phone: a new account starts clean (security, 09.12)
+- **OUR DESIGN.** When a different Google account signs in on a phone, the app wipes the previous account's data from the phone (it is already saved in that account) and then reloads at once. Before, the wipe happened but the open screens kept the previous person's name, history and crew in memory, so the new person saw them and the app skipped the first-time questions.
+
+## A crew always has one leader (security, 09.12)
+- **OUR DESIGN.** Handing the lead to someone else now locks the leader's place for that moment and checks again that the caller is still the leader. Before, two handovers sent at the same instant to two different members both went through and the crew had two leaders. Nothing changes for normal use (migration 027).
+
+## No look-alike names in a crew (security, 09.12)
+- **OUR DESIGN.** A new member can no longer take a name that only looks like a crew-mate's: a Cyrillic or Greek letter in place of a Latin one, an invisible mark, accents or Hebrew points, or I/1/0 in place of l/o. Such a name gets "name taken", like an exact copy. Before, "Yоssi" (Cyrillic о) could join next to the real Yossi and post under his name. Names already in a crew are not changed (migration 028).
+
+## Security round 2026-12-07: attacker team findings
+- **A broken workout in a backup file or an account snapshot is refused** (`validData` in `src/core/backup.mjs`): a workout's `entries` and each entry's `sets` must be lists of objects. Before this, a crafted file could save a workout that stopped the app from opening on every start. OUR DESIGN.
+- **A broken workout already saved still opens** (`migrateWorkout` in `src/core/draft.mjs`): entries or sets that are not lists become empty lists, and items that are not objects are dropped. OUR DESIGN.
+- **Limits by internet address** (migration `025_limits_by_address.sql`): exercise requests are limited to 10 a day per address as well as per device (the device id is chosen by the phone, so a script could use a new one each time and fill the server-wide 300 a day). Creating a crew without an address shares one bucket of 20 a day instead of skipping the limit. OUR DESIGN.

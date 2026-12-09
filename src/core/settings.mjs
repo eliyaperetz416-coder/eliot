@@ -37,5 +37,8 @@ export function migrateSettings(raw) {
     s = migrations[v](s);
     v = s.schemaVersion;
   }
+  // Security round 2026-12-08 (OUR DESIGN): a language the app does not have (bad backup or bad saved value) is dropped,
+  // so the app uses the phone's language instead of failing to open on every start.
+  if (s.lang != null && !['he', 'en'].includes(s.lang)) { s = { ...s }; delete s.lang; }
   return { ...DEFAULT_SETTINGS, ...s };
 }

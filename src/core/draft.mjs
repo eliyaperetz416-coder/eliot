@@ -4,6 +4,9 @@ import { SCHEMA_VERSION, saneSetValue } from './workout.mjs';
 export function migrateWorkout(w) {
   if (!w || typeof w !== 'object') return null;
   const out = { ...w };
+  // Security round 2026-12-07 (OUR DESIGN): a broken entries/sets shape (bad backup or sync) must never stop the app from opening.
+  const list = (v) => (Array.isArray(v) ? v : []);
+  out.entries = list(out.entries).filter((e) => e && typeof e === 'object' && !Array.isArray(e)).map((e) => ({ ...e, sets: list(e.sets).filter((x) => x && typeof x === 'object' && !Array.isArray(x)) }));
   if (!Number.isInteger(out.schemaVersion)) out.schemaVersion = 0;
   // 0 -> 1: sets gained explicit idx/type/done; entries gained restSec
   if (out.schemaVersion < 1) {

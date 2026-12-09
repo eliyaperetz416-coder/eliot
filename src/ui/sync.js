@@ -12,7 +12,7 @@ import { decideSync, tooBig, hasLocalData, snapshotHash, newerApp, SYNC_DEBOUNCE
 import { mergeData, validData } from '../core/backup.mjs';
 import { APP_VERSION } from '../version.js';
 
-/** status: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'waiting' | 'too-big' | 'rejected' | 'other-user' | 'old-app' */
+/** status: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'waiting' | 'too-big' | 'rejected' | 'other-user' | 'old-app' | 'switched' */
 export const syncState = { status: 'idle', lastOkAt: null };
 const listeners = new Set();
 export const onSync = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
@@ -86,8 +86,10 @@ async function once(fromChange) {
     if (meta.lastHash !== hash) return 'other-user'; // the previous account has unsaved changes here: never mix them in
     await resetAll(); // everything here is already in the previous account
     await dbPut('kv', s, 'session');
-    meta = await patchMeta({ userId: uid, syncedVersion: null, lastHash: null, needsRehash: false, consentSent: false, consentAt: meta.consentAt ?? null, consentVersion: meta.consentVersion ?? null });
-    local = await collectData(); hash = snapshotHash(local);
+    await patchMeta({ userId: uid, syncedVersion: null, lastHash: null, needsRehash: false, consentSent: false, consentAt: meta.consentAt ?? null, consentVersion: meta.consentVersion ?? null });
+    // OUR DESIGN (security 2026-12-09): the screens still hold the previous account's data in memory; start fresh like every other wipe
+    location.reload();
+    return 'switched';
   }
   if (!meta.userId) meta = await patchMeta({ userId: uid });
   if (meta.needsRehash) meta = await patchMeta({ lastHash: hash, needsRehash: false });

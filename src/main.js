@@ -226,7 +226,7 @@ async function boot() {
   let morningTimer = null;
   const morningSoon = () => { clearTimeout(morningTimer); morningTimer = setTimeout(syncMorning, 2000); };
   subscribe(morningSoon); onSettings(morningSoon); morningSoon();
-  const lang = settings.lang ?? store.profile?.lang ?? detectLanguage(navigator.language);
+  const lang = [settings.lang, store.profile?.lang].find((l) => LANGS.includes(l)) ?? detectLanguage(navigator.language);
   setLanguage(lang);
   document.documentElement.lang = lang;
   screens = buildScreens({ onLanguage: changeLanguage });
