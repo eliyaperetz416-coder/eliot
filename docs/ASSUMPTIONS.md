@@ -412,3 +412,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → Colour theme: Dark, **Midnight**, Marble. Midnight is a deep night-blue instead of black (softer on the eyes), with a sky-blue accent, a blue light from the top, and cards that shade gently from top to bottom with rounder corners.
 - Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
 - Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.
+
+## No look-alike names in a crew (security, 09.12)
+- **OUR DESIGN.** A new member can no longer take a name that only looks like a crew-mate's: a Cyrillic or Greek letter in place of a Latin one, an invisible mark, accents or Hebrew points, or I/1/0 in place of l/o. Such a name gets "name taken", like an exact copy. Before, "Yоssi" (Cyrillic о) could join next to the real Yossi and post under his name. Names already in a crew are not changed (migration 028).
