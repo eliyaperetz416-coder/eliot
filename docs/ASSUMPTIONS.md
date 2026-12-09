@@ -412,3 +412,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Settings → Look → Colour theme: Dark, **Midnight**, Marble. Midnight is a deep night-blue instead of black (softer on the eyes), with a sky-blue accent, a blue light from the top, and cards that shade gently from top to bottom with rounder corners.
 - Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
 - Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.
+
+## A crew always has one leader (security, 09.12)
+- **OUR DESIGN.** Handing the lead to someone else now locks the leader's place for that moment and checks again that the caller is still the leader. Before, two handovers sent at the same instant to two different members both went through and the crew had two leaders. Nothing changes for normal use (migration 027).
