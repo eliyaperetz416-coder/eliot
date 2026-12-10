@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.58.1",
+  "he": [
+   "תיקון: בצ'אט של הקבוצה ההודעות כבר לא נדחסות אחת על השנייה, ומסך העדכונים כתוב בפסקה אחת."
+  ],
+  "en": [
+   "Fix: crew chat messages no longer squash onto each other, and What's new reads as one paragraph."
+  ]
+ },
+ {
   "v": "1.58.0",
   "he": [
    "Demigod קיבלה מראה חדש לגמרי:",
