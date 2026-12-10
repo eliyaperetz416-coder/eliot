@@ -40,6 +40,9 @@ export function validData(d) {
   for (const w of d.workouts ?? []) if (!objs(w.entries) || !(w.entries ?? []).every((e) => objs(e.sets))) return false;
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
   for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string') return false;
+  // Security nightly 2026-12-10 (OUR DESIGN): a day key must be "YYYY-MM-DD" text, or the streak math throws and the app cannot open again
+  const day = (v) => v == null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  for (const x of [...(d.workouts ?? []), ...(d.bodyweight ?? [])]) if (!day(x.dateKey)) return false;
   // v1.51.2 (security audit): a crew seat must look like ours, and ids must not be names every object already has
   if (d.crew != null && (typeof d.crew !== 'object' || Array.isArray(d.crew) || typeof d.crew.token !== 'string' || d.crew.token.length < 32 || d.crew.token.length > 256)) return false;
   for (const x of d.custom ?? []) if (RESERVED_IDS.has(x.id)) return false;

@@ -479,3 +479,12 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **A broken workout in a backup file or an account snapshot is refused** (`validData` in `src/core/backup.mjs`): a workout's `entries` and each entry's `sets` must be lists of objects. Before this, a crafted file could save a workout that stopped the app from opening on every start. OUR DESIGN.
 - **A broken workout already saved still opens** (`migrateWorkout` in `src/core/draft.mjs`): entries or sets that are not lists become empty lists, and items that are not objects are dropped. OUR DESIGN.
 - **Limits by internet address** (migration `025_limits_by_address.sql`): exercise requests are limited to 10 a day per address as well as per device (the device id is chosen by the phone, so a script could use a new one each time and fill the server-wide 300 a day). Creating a crew without an address shares one bucket of 20 a day instead of skipping the limit. OUR DESIGN.
+
+## The monthly return limit holds (security, 10.12)
+- **OUR DESIGN.** "2 returns a month" is now checked one call at a time for each member. Before, several calls sent at the same instant all passed the check and one member could save up to 6 returns in a month. Normal use does not change (migration 029).
+
+## One chat message cannot break the chat (security, 10.12)
+- **OUR DESIGN.** A crew message that cannot wrap (for example a long chain of joined emoji) now stays inside its own bubble. Before, it stretched the chat to about eight screens wide, so every other member's messages were pushed off the screen for everyone in the crew.
+
+## A broken day in the cloud cannot lock the app (security, 10.12)
+- **OUR DESIGN.** A saved copy from the cloud (or a backup file) is now refused when a workout's or weight entry's day is not plain "YYYY-MM-DD" text. Before, a copy whose day was a list passed the check, the streak math then failed at every start and the app showed "Couldn't open the app" for good on every phone that pulled it. The app itself always writes days as "YYYY-MM-DD", so real data is not affected.
