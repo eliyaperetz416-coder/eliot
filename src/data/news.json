@@ -1,5 +1,22 @@
 [
  {
+  "v": "1.58.0",
+  "he": [
+   "Demigod קיבלה מראה חדש לגמרי:",
+   "צבעי אספרסו וזהב עם אור שזז ברקע.",
+   "מסך אימון: רואים מה הרמת בפעם הקודמת, וטיימר מנוחה גדול.",
+   "מעברים חלקים, וחזרה אחורה בדיוק למקום שהיית.",
+   "סיכום אימון עם מספרים שרצים, גרף בכל תרגיל וחגיגת עליית דרגה."
+  ],
+  "en": [
+   "Demigod has a brand-new look:",
+   "Espresso and gold colours with soft moving light behind.",
+   "Workout screen: see what you lifted last time, plus a big rest timer.",
+   "Smooth screen changes, and Back takes you right where you were.",
+   "Workout summary with counting numbers, a chart on every exercise and a rank-up celebration."
+  ]
+ },
+ {
   "v": "1.57.4",
   "he": [
    "3 תיקוני אבטחה שצוות הבדיקות מצא."
