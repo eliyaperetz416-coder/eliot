@@ -507,8 +507,9 @@ a.btn { text-decoration: none; }
 .crew-row.me { background: var(--accent-soft); }
 .crew-pos { width: 28px; text-align: center; font-size: 18px; color: var(--text-mute); flex: none; }
 .crew-val { font-size: 18px; text-align: end; white-space: nowrap; }
-.crew-feed { display: grid; gap: var(--s-2); height: 62dvh; max-height: 62dvh; overflow-y: auto; padding: var(--s-2); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-lg); align-content: start; min-height: 160px; }
-.crew-msg { max-width: 88%; background: var(--surface-3); border-radius: 12px; padding: var(--s-2) var(--s-3); justify-self: start; }
+/* OUR DESIGN (security 2026-12-10): one message that cannot wrap must not widen the chat for everyone */
+.crew-feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); height: 62dvh; max-height: 62dvh; overflow-y: auto; padding: var(--s-2); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-lg); align-content: start; min-height: 160px; }
+.crew-msg { min-width: 0; overflow: hidden; overflow-wrap: anywhere; max-width: 88%; background: var(--surface-3); border-radius: 12px; padding: var(--s-2) var(--s-3); justify-self: start; }
 .crew-msg.mine { justify-self: end; background: var(--accent-soft); }
 .crew-msg.status { border-inline-start: 3px solid var(--accent); }
 .crew-meta { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; font-size: 13px; }
