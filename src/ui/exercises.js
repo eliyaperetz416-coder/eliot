@@ -119,6 +119,7 @@ export function exerciseDetailScreen(id) {
     showSecond = !showSecond; img.src = showSecond ? ex.image2 : ex.image;
   } }, img);
   img.addEventListener('error', () => { imgBtn.replaceChildren(h('span', { class: 'thumb-fallback big' }, icon('workout'))); });
+  img.addEventListener('load', () => img.classList.add('loaded')); // ends the skeleton shimmer
 
   const curve = [];
   if (ex.ranked) {
@@ -171,6 +172,7 @@ function bestCard(ex) {
   const unit = ex.type === 'time' || ex.type === 'cardio' ? ` ${t('col.sec.short')}` : ex.type === 'weight' || ex.ranked ? ` ${t('unit.kg')}` : ex.type === 'time' || ex.type === 'cardio' ? ` ${t('col.sec.short')}` : '';
   const kids = [h('div', { class: 'bw-now display num', text: `${formatNum(best, 1)}${unit}` }),
     h('p', { class: 'row-sub', text: ex.ranked && ex.type !== 'time' && ex.type !== 'cardio' ? t('exercise.best.e1rm') : t('exercise.best.metric') })];
+  kids.push(progressMini(series, unit)); // OUR DESIGN (round 6): removable mini chart, delete this line + progressMini() + its CSS block
   if (b) { const tr = tierFor(b.rating); kids.push(h('p', { text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` })); }
   const last = lastSession(ex);
   if (last) kids.push(h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: t('exercise.last', { date: formatDate(last.when) }) }), h('bdi', { class: 'num', dir: 'ltr', text: last.text })));
@@ -178,6 +180,33 @@ function bestCard(ex) {
     ex.ranked ? button({ label: t('need.title'), variant: 'secondary', block: true, onClick: () => openNeedSheet(ex) }) : null,
     h('a', { class: 'btn btn-secondary btn-block', href: `#/progress/${ex.id}` }, t('progress.title'))));
   return h('section', { class: 'card' }, kids);
+}
+
+/** OUR DESIGN (round 6): a small trend line of the last sessions plus the change since the first of them.
+ *  Self-contained on purpose so it is easy to take out. Needs at least 2 sessions. */
+function progressMini(series, unit) {
+  const pts = series.slice(-12);
+  if (pts.length < 2) return null;
+  const W = 300, H = 64, P = 6;
+  const vs = pts.map((p) => p.v);
+  const lo = Math.min(...vs), hi = Math.max(...vs), span = hi - lo || 1;
+  const rtl = getLanguage() === 'he';
+  const xy = pts.map((p, i) => {
+    const x = P + (i / (pts.length - 1)) * (W - 2 * P);
+    return [rtl ? W - x : x, H - P - ((p.v - lo) / span) * (H - 2 * P)];
+  });
+  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const [lx, ly] = xy[xy.length - 1];
+  const area = `${line} L${lx.toFixed(1)} ${H} L${xy[0][0].toFixed(1)} ${H} Z`;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path class="pm-area" d="${area}"/><path class="pm-line" d="${line}" pathLength="1"/><circle class="pm-dot" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4"/></svg>`;
+  const d = pts[pts.length - 1].v - pts[0].v;
+  const sign = d > 0.05 ? 'up' : d < -0.05 ? 'down' : 'flat';
+  const text = sign === 'flat' ? t('exercise.trend.flat', { n: pts.length })
+    : t(`exercise.trend.${sign}`, { n: pts.length, d: `${formatNum(Math.abs(d), 1)}${unit}` });
+  const box = h('div', { class: `progress-mini pm-${sign}`, role: 'img', 'aria-label': text });
+  box.innerHTML = svg;
+  box.append(h('p', { class: 'pm-text', text }));
+  return box;
 }
 
 export { loadData };

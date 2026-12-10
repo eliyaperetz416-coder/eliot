@@ -63,6 +63,8 @@ export function exThumb(ex, size = 56) {
   const fallback = () => h('span', { class: 'thumb-fallback' }, icon('workout'));
   const img = ex?.image ? h('img', { src: ex.image, alt: '', loading: 'lazy', decoding: 'async', width: size, height: size }) : fallback();
   img.addEventListener?.('error', () => { img.replaceWith(fallback()); });
+  img.addEventListener?.('load', () => img.classList.add('loaded'), { once: true }); // ends the skeleton shimmer
+  if (img.complete && img.naturalWidth) img.classList?.add('loaded');
   return h('span', { class: 'thumb', style: size === 56 ? null : `width:${size}px;height:${size}px` }, img);
 }
 

@@ -139,14 +139,34 @@ export function compareCard(volume) {
 function deltaBlock(s) {
   const d = ratingDelta(s.overallBefore, s.overallAfter);
   if (!d) return null;
-  const n = d.kind === 'first' ? formatNum(d.n, 0) : `${d.n > 0 ? '+' : '−'}${formatNum(Math.abs(d.n), 0)}`;
-  return h('div', { class: 'result-delta' }, h('span', { class: 'result-delta-n num', dir: 'ltr', text: n }), h('span', { class: 'result-delta-l', text: t(d.kind === 'first' ? 'res.delta.first' : 'res.delta') }));
+  const fmt = (v) => (d.kind === 'first' ? formatNum(v, 0) : `${d.n > 0 ? '+' : '−'}${formatNum(Math.abs(v), 0)}`);
+  const num = h('span', { class: 'result-delta-n num', dir: 'ltr', text: fmt(d.n) });
+  countUp(num, d.n, fmt, 900);
+  return h('div', { class: 'result-delta' }, num, h('span', { class: 'result-delta-l', text: t(d.kind === 'first' ? 'res.delta.first' : 'res.delta') }));
+}
+/** Counts a number up from 0 to `to` when it appears (OUR DESIGN, design round 6). `el` is the number itself or a stat tile
+ *  (then its .stat-v). The final text is set first, so a screen reader and a test read the real value; reduced motion and
+ *  automated runs skip the count. */
+function countUp(el, to, fmt, dur = 800) {
+  const target = el.classList?.contains('stat') ? el.querySelector('.stat-v') : el;
+  const still = navigator.webdriver || document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still || !Number.isFinite(to) || to === 0) return el;
+  const final = target.textContent; target.setAttribute('aria-label', final);
+  const start = performance.now() + 250;
+  const step = (now) => {
+    const k = Math.max(0, Math.min(1, (now - start) / dur)), e = 1 - (1 - k) ** 3;
+    target.textContent = k >= 1 ? final : fmt(Math.round(to * e));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  target.textContent = fmt(0);
+  requestAnimationFrame(step);
+  return el;
 }
 
 function prList(s, byId) {
   if (!s.prs.length) return [];
   return [h('div', { class: 'section-label', text: t('res.prs') }),
-    h('div', { class: 'list' }, s.prs.map((p) => h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[p.exerciseId]) })),
+    h('div', { class: 'list result-prs' }, s.prs.map((p) => h('div', { class: 'row' }, h('span', { class: 'row-icon pr-trophy' }, icon('trophy')), h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[p.exerciseId]) })),
       h('span', { class: `pr-badge pr-${p.kind === 'allTime' ? 'all' : p.kind === 'weekly' ? 'week' : 'first'}`, text: t(p.kind === 'allTime' ? 'fb.pr.all' : p.kind === 'weekly' ? 'fb.pr.week' : 'fb.pr.first') }))))];
 }
 
@@ -155,15 +175,22 @@ export function resultScreen() {
   const byId = data().byId;
   if (!r) return h('main', { class: 'screen' }, emptyState({ icon: 'workout', title: t('res.none'), body: '' }), button({ label: t('res.done'), block: true, onClick: () => { location.hash = '#/workout'; } }));
   const { summary: s } = r;
+  // Design round 6 (OUR DESIGN, Elia: "a summary with numbers that count up and the records stand out"): one lit card on
+  // top with a tick that draws itself, the rating change and the four numbers, all counting up from zero; the records follow.
+  const up = (el, to, fmt) => countUp(el, to, fmt);
   const kids = [
     backLink('#/workout', t('workout.title')),
-    h('header', { class: 'screen-head' }, icon('check', 'mark'), h('h1', { text: t('res.title') })),
-    deltaBlock(s),
+    h('section', { class: 'result-hero' },
+      h('span', { class: 'result-tick', 'aria-hidden': 'true' }, icon('check')),
+      h('h1', { class: 'result-title', text: t('res.title') }),
+      deltaBlock(s),
+      h('div', { class: 'stats-grid result-stats' },
+        statTile(t('fin.duration'), formatDuration(s.stats.durationSec)),
+        up(statTile(t('fin.sets'), String(s.stats.workingSets)), s.stats.workingSets, String),
+        up(statTile(t('fin.volume'), `${formatNum(s.stats.volume, 0)} ${t('unit.kg')}`), s.stats.volume, (n) => `${formatNum(n, 0)} ${t('unit.kg')}`),
+        up(statTile(t('fin.prs'), String(s.stats.prs)), s.stats.prs, String))),
     ...prList(s, byId),
     compareCard(s.stats.volume),
-    h('div', { class: 'stats-grid' },
-      statTile(t('fin.duration'), formatDuration(s.stats.durationSec)), statTile(t('fin.sets'), String(s.stats.workingSets)),
-      statTile(t('fin.volume'), `${formatNum(s.stats.volume, 0)} ${t('unit.kg')}`), statTile(t('fin.prs'), String(s.stats.prs))),
     h('div', { class: 'section-label', text: t('rewards.title') }),
     rewardsCard(r.rewards, r.game),
     h('div', { class: 'section-label', text: t('res.overall') }),

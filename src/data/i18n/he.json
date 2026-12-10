@@ -1264,5 +1264,8 @@
   "live.prev.kg": "{kg} × {reps}",
   "live.prev.reps": "× {reps}",
   "live.prev.aria": "פעם קודמת: {set}. לחיצה ממלאת את הסט",
-  "rest.open": "פתיחת הטיימר הגדול"
+  "rest.open": "פתיחת הטיימר הגדול",
+  "exercise.trend.up": "עלייה של {d} ב־{n} האימונים האחרונים",
+  "exercise.trend.down": "ירידה של {d} ב־{n} האימונים האחרונים",
+  "exercise.trend.flat": "יציב ב־{n} האימונים האחרונים"
 }

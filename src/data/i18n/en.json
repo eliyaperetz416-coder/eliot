@@ -1250,5 +1250,8 @@
   "live.prev.kg": "{kg} × {reps}",
   "live.prev.reps": "× {reps}",
   "live.prev.aria": "Last time: {set}. Tap to fill this set",
-  "rest.open": "Open the big timer"
+  "rest.open": "Open the big timer",
+  "exercise.trend.up": "Up {d} over the last {n} sessions",
+  "exercise.trend.down": "Down {d} over the last {n} sessions",
+  "exercise.trend.flat": "Steady over the last {n} sessions"
 }

@@ -285,7 +285,9 @@ export function crewScreen() {
 
   /** Chat first (OUR DESIGN, redesign): the top-three strip, then the chat fills the screen. */
   function joinedView() {
-    return !view ? [h('p', { class: 'row-sub center', text: t('common.loading') })] : [top3Strip(), ...feedView()];
+    // skeleton bars while the crew loads (OUR DESIGN, Elia 10.12): the shape of what is coming instead of a word
+    return !view ? [h('div', { class: 'skel-list', role: 'status', 'aria-label': t('common.loading') },
+      [0, 1, 2, 3].map((i) => h('div', { class: 'skel-row', 'aria-hidden': 'true' }, h('i', { class: 'skel skel-dot' }), h('span', {}, h('i', { class: 'skel skel-line' }), h('i', { class: `skel skel-line short${i % 2 ? ' shorter' : ''}` })))))] : [top3Strip(), ...feedView()];
   }
 
   function draw() {

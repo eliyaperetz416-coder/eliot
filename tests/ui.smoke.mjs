@@ -472,12 +472,17 @@ for (const lang of ['he', 'en']) {
     await page.click('.rankup button');
     await page.waitForSelector('main .stats-grid');
     assert.match(await page.textContent('.result-delta'), /\d/, 'the rating change, big, on top');
+    assert.equal(await page.locator('main .result-hero').count(), 1, 'the gold summary card');
     await page.screenshot({ path: `${shots}${lang}-result.png`, fullPage: true });
     await page.click('main .btn-primary');
     await page.goto(`${base}#/ranks`);
     await page.waitForSelector('.pyramid');
     assert.equal(await page.locator('.pyramid li[aria-current="step"]').count(), 1, 'ranked after 3 ranked exercises: you are on a step');
     await page.screenshot({ path: `${shots}${lang}-workout-ranked.png` });
+    // profile: gold hero card, and no "My records" card (Elia said no)
+    await page.goto(`${base}#/profile`);
+    await page.waitForSelector('main .profile-hero');
+    assert.equal(await page.locator('.profile-records').count(), 0, 'no "My records" card');
     // last time under each open set; a tap fills the set with it
     await page.goto(`${base}#/workout`);
     await startEmpty(page);
@@ -1594,7 +1599,7 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-settings-midnight.png`, fullPage: true });
     await page.getByRole('button', { name: T('כהה', 'Dark'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
-    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(10, 10, 11)');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), 'rgb(16, 11, 8)');
     // accent by rank (design thread): the choice is saved, the accent follows the tier when ranked, and Fixed brings the gold back
     const accentNow = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim());
     const fixedAccent = await accentNow();
