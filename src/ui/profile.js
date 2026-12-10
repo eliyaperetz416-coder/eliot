@@ -9,7 +9,6 @@ import { data } from './data.js';
 import { validateProfile, identityOf } from '../core/profile.mjs';
 import { formatDate, formatKg, formatNum } from './format.js';
 import { levelFromXp } from '../core/game.mjs';
-import { epley } from '../core/ranks.mjs';
 import { view } from '../core/streak.mjs';
 
 function editSheet(rerender) {
@@ -50,30 +49,6 @@ function editSheet(rerender) {
 /** This month's workouts, for the calendar tile. */
 const monthWorkouts = () => { const key = todayKey().slice(0, 7); return store.workouts.filter((w) => w.dateKey?.startsWith(key)).length; };
 
-/** Your records (design round 3, OUR DESIGN, after feedback: records existed but were hidden in each exercise's page): the
- *  five exercises with the strongest best set (Epley estimate), each with that set and its date, opening the exercise page. */
-function records() {
-  const byId = data().byId, best = new Map();
-  for (const w of store.workouts) {
-    if (w.wod) continue;
-    for (const e of w.entries) {
-      if (!byId[e.exerciseId]) continue;
-      for (const x of e.sets) {
-        if (!x.done || x.type === 'warmup' || !(x.weight > 0) || !(x.reps > 0)) continue;
-        const v = epley(x.weight, x.reps), cur = best.get(e.exerciseId);
-        if (!cur || v > cur.v) best.set(e.exerciseId, { v, weight: x.weight, reps: x.reps, ms: w.startedMs });
-      }
-    }
-  }
-  const top = [...best].sort((a, b) => b[1].v - a[1].v).slice(0, 5);
-  if (!top.length) return null;
-  const name = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
-  return h('section', { class: 'profile-records' }, h('h2', { class: 'section-label', text: t('profile.records') }),
-    list(top.map(([id, r]) => listRow({ title: name(byId[id]), sub: formatDate(r.ms), icon: 'trophy',
-      end: h('span', { class: 'num rec-set', text: t('profile.recordSet', { kg: formatKg(r.weight), reps: r.reps }) }),
-      onClick: () => { location.hash = `#/exercise/${id}`; } }))));
-}
-
 export function profileScreen() {
   const root = h('main', { class: 'screen' });
   function draw() {
@@ -98,7 +73,6 @@ export function profileScreen() {
         tile('#/achievements', 'trophy', t('ach.title'), `${Object.keys(g.achievements.unlocked).length}/${data().achievements.length}`),
         tile('#/shop', 'coin', t('tab.shop'), formatNum(g.drachmas, 0)),
         tile('#/calendar', 'calendar', t('cal.title'), String(monthWorkouts())))),
-      records(),
       list([
         store.workouts.length ? listRow({ title: t('hist.title'), icon: 'history', onClick: () => { location.hash = '#/history'; } }) : null,
         listRow({ title: t('profile.edit'), icon: 'edit', onClick: () => editSheet(draw) })]));

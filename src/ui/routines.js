@@ -53,17 +53,6 @@ export function startFromRoutine(r) {
   begin(R.draftFromEntries(r.entries, { name: r.name, routineId: r.id, previous: prev }));
 }
 
-/** A ready first workout for someone who has none yet (OUR DESIGN, design round 2 after feedback: a new user should see one
- *  button that starts a real workout). Machines and cables a beginner can do safely on day one, one movement per big muscle
- *  group, 2 working sets of 10-12, and a plank to finish; about 30 minutes. Exercises missing from the library are skipped. */
-const STARTER = [['leg-press', 2], ['leverage-chest-press', 2], ['wide-grip-lat-pulldown', 2], ['seated-cable-rows', 2], ['dumbbell-shoulder-press', 2], ['plank', 2]];
-export function starterWorkout() {
-  const byId = data().byId;
-  const entries = STARTER.filter(([id]) => byId[id]).map(([id, sets]) => R.routineEntry(byId[id], { sets, repsMin: 10, repsMax: 12 }));
-  return { id: null, name: t('today.starter.title'), entries };
-}
-export function startStarter() { startFromRoutine(starterWorkout()); }
-
 /** Working sets of earlier sessions of an exercise, newest first. */
 export function historyOf(exerciseId, limit = 3) {
   const out = [];

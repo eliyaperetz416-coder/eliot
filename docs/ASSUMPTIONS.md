@@ -413,53 +413,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - Elia asked for a theme in the spirit of an app he likes. Only general inspiration was taken (colour, how airy it is, the feel of the cards); no name, logo, icons, pictures, fonts or screen layouts.
 - Every text colour reads on it (WCAG AA, the same unit test as the other themes); a shop colour or "accent by rank" replaces the blue like in the other themes.
 
-## Design round, step 1+2: one look, and a Today with real content (design thread, 07.12)
-- **OUR DESIGN.** Elia: the app still did not feel good; we work on the demo together until he says he is happy, only then the real app.
-- **One look:** everything you read, numbers included, is Heebo in heavy weights with tight tracking (like Apple's display type). Cinzel is kept only for the brand (sign-in word, motto) and the tier names (crest, rank path, rank-up). Screen titles are bigger (34 px). Every card and list is the same soft lifted surface without a hard outline on the dark themes (an outline stays on marble). The dark theme is a warm charcoal (#0D0C0B) instead of a blue-black.
-- **Today:** a greeting with your first name by the hour and today's date, the bell and the level ring; three tiles (streak, drachmas, weekly goal with a thin bar); a rank card (crest, tier, your points, a bar and "N pts to the next division", tinted in the tier's colour); the week; "Up next" with the first exercise's picture; one round start button and the quests button. The big floating crest, its rays and the float animation are gone.
-
-## Design round, step 3: fixes from the feedback round (design thread, 07.12)
-- **OUR DESIGN.** From a round of test users' feedback, on the demo only.
-- **Rank-up screen is solid:** a dark full screen with the tier's light, so the result screen behind no longer shows through the text.
-- **Rest timer in the live workout:** it takes the tab bar's place at the bottom while it runs, instead of floating on top of the tab bar and hiding the sets; the tab bar comes back when the rest ends. On other screens the timer still floats above the tab bar.
-- **Tab names:** every tab shows its name under the icon (icons alone were guesswork for new users). High contrast underlines the open tab.
-- **A ready first workout:** someone who has never logged a workout sees "First workout: full body" on Today with its six exercises (leg press, machine chest press, lat pulldown, seated cable row, dumbbell shoulder press, plank; 2 sets of 10-12 each, about 30 minutes), a tip to start light and warm up for 5 minutes, and the start button right under it; "Another workout" opens the usual chooser. Machines and cables were chosen because they are the safest to learn first. The empty week rings show from the first workout on.
-
-## Design round, step 4: calmer ranks, last time, plain words, records (design thread, 07.12)
-- **OUR DESIGN.** Elia gave a free hand for a new look, on the demo only. Test users liked the cream and warm gold and felt the ranks looked like a game next to it; beginners did not know the game words; regular lifters could not find their records.
-- **Ranks in the same metal as the rest:** the crest's frame is now the wreath's metal (bronze, silver, gold, white-gold) instead of the bright tier colour; the tier colour stays only in the enamel inside and a fainter glow. The rank pyramid on Progress is a stack of quiet cards: a reached tier has a thin mark and its symbol in its colour, your step is lit in the accent with your rating, the ones above are outlines.
-- **What you lifted last time:** the "Up next" card shows your heaviest set the last time you did its first exercise; with nothing planned, Today shows your last workout with the best set of up to three exercises, and opens it.
-- **Plain words:** until your third workout, a line under the tiles explains streak (training days in a row, up to 3 rest days between), drachmas (coins you earn and spend in the shop) and rank (rises as you get stronger).
-- **Your records** on Profile: the five exercises with the strongest best set (by the Epley estimate), with that set and its date, each opening the exercise page; and a row to the workout history.
-- **Touch:** cards you can tap sink slightly under the finger and spring back; main buttons have a soft satin shine instead of flat paint.
-
-## Design round, step 5: an app that moves (design thread, 08.12)
-- **OUR DESIGN.** Elia after step 4: it still looked like a sheet of paper with buttons, like a landing page; he wanted new colours and motion so it feels like an app. Demo only.
-- **Colours and depth:** the dark theme is now espresso (#100B08) instead of charcoal. Behind every screen three large soft lights (gold, amber, bronze; blue, violet and teal on Midnight) drift slowly, and the cards are frosted glass that lets that light through. Today opens with a lit gold header holding the greeting, level, bell and the three tiles (a pale cream-gold one on Marble), with a single shine passing over it.
-- **Motion:** moving to a deeper screen is an iPhone-like push (the old screen slides away and dims, the new one slides in; back is the mirror; another tab is a soft zoom-fade; the tab bar stays put; iOS 18 and newer, older phones keep a short slide). The parts of a screen and the rows of a list arrive one after another; rings sweep round and bars grow when they appear; a lit bubble glides behind the tab bar to the tab you open and its icon pops.
-- iOS "reduce motion", the app's own reduced-motion setting, "reduce transparency" and "increase contrast" switch the moving lights, the glass and the animations off.
-
-## Design round, step 6: what research on high-quality apps taught us (design thread, 08.12)
-- **OUR DESIGN.** Elia asked for long research on apps that feel high quality and to improve Demigod with it. Sources: Apple's motion and design-principles guidance (motion only where it supports the task, brief feedback tied to a real action, never make people wait for an animation), reviews of the best workout trackers (last time next to every set with one tap to reuse it, automatic rest timer, automatic records), celebration guidance (full-screen moments only for real milestones, small inline feedback for routine actions) and guides on making a web app feel native (no black first screen, press states, safe areas).
-- **Last time under each open set:** "Last time 100 × 5"; a tap fills the set with it.
-- **Finishing a set:** the tick springs in and draws itself, the row breathes once in the accent; a record makes the trophy bounce and a gold light pass over the row. The full-screen celebration stays only for rank-ups.
-- **Opening the app:** a gold mark on the espresso page with a thin running light, drawn before any file loads, instead of a black screen.
-
-## Design round, step 7: the big rest timer, a summary that counts, a trend per exercise, the other screens (design thread, 08.12)
-- **OUR DESIGN.** Elia said yes to three ideas from the research and gave a free hand on the remaining screens. Demo only.
-- **Big rest timer:** tapping the middle of the rest bar opens a full-screen ring that empties like the iPhone Clock timer, with the time, the next exercise, −15 / skip / +15 and a chevron to close it. It closes by itself when the rest ends. The small bar stays the default.
-- **Workout summary:** opens on a lit gold card: a tick that draws itself, the rating change and four numbers (time, volume, working sets, records) that count up to their value in under a second. Records get a trophy and a gold light passes over each one.
-- **Trend on the exercise page:** under your best, a small line of the last up to 12 sessions and one sentence ("Up 5.8 kg over the last 2 sessions"). It needs two sessions. Built as one block so it is easy to take out (Elia: "maybe we'll remove it later"). Like the other charts it runs right to left in Hebrew.
-- **Other screens:** Profile and the Shop wallet open on the same lit gold card as Today; the Workouts tiles have glowing gold icon bubbles; empty screens show a soft gold halo instead of a grey dashed box; Crew greets a newcomer with a card.
-
-## Design round, step 8: no stalls between screens, air between rows (design thread, 08.12)
-- **OUR DESIGN.** Elia filmed the demo: every time a screen opened or he went back, it hitched and seemed to load again; on Profile the rows had no space between them.
-- **Screens stay alive:** going back shows the very screen you left, at the same place and with nothing re-animating, as long as your data and settings did not change (and for at most 5 minutes). Screens with live parts (the workout, crew, WODs, a routine being edited) are always drawn fresh. Measured on a phone-speed simulation: back to the exercise library went from 0.36 s to 0.04 s.
-- **The screen push carries the whole screen:** during the slide the parts no longer fade in a second time, and rings and bars refill only on a first visit.
-- **Shop:** item previews are painted when they come into view, one per frame (opening the shop went from 0.4 s to 0.04 s).
-- **Glass:** the moving lights behind the cards made every frosted card re-blur on every frame, which hitches an iPhone; cards keep their tint without the live blur, the tab bar and sheets keep real glass, and the lights pause while a screen moves.
-- **Spacing:** space between lists that follow each other (Profile records and history), between settings, and a little more line height in small grey text.
-
 ## Security round 2026-12-08: an unknown saved language
 - **A saved language the app does not have is ignored** (`migrateSettings` in `src/core/settings.mjs`, start-up in `src/main.js`): the app uses the phone's language instead. Before this, a value such as "fr" (for example from an edited backup) stopped the app from opening on every start, and "Try again" could not help. OUR DESIGN.
 
@@ -488,3 +441,10 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A broken day in the cloud cannot lock the app (security, 10.12)
 - **OUR DESIGN.** A saved copy from the cloud (or a backup file) is now refused when a workout's or weight entry's day is not plain "YYYY-MM-DD" text. Before, a copy whose day was a list passed the check, the streak math then failed at every start and the app showed "Couldn't open the app" for good on every phone that pulled it. The app itself always writes days as "YYYY-MM-DD", so real data is not affected.
+
+## Workout screen and motion, from the design round (design thread, 10.12)
+- **OUR DESIGN.** After trying the demo design round, Elia chose to bring only the workout screen and the motion to the app first; he then picked the items below from the rest of the round, one by one.
+- **Workout screen:** during a workout the rest timer takes the tab bar's place instead of stacking on it; under each open set a "Last time 100 × 5" chip fills the set with one tap; finishing a set makes the tick spring in and the row glow once; a record makes the trophy bounce with a gold light over the row; tapping the rest bar opens a full-screen ring timer like the iPhone Clock (−15, skip, +15; it closes by itself when the rest ends).
+- **Motion:** an iPhone-like push between screens (View Transitions on iOS 18 and newer, a short slide before that); the parts of a screen arrive one after another; rings and bars fill; a bubble glides behind the tab bar to the tab you open. Going back shows the very screen you left, at the same place, without drawing it again (only when nothing changed since, at most 5 minutes, never Today or screens with live parts). iOS "reduce motion" and the app's own setting turn all of it off.
+- **Elia's picks from the rest of the round (OUR DESIGN):** dark espresso background (#100B08) with slow drifting gold, amber and bronze lights behind solid cards (no blur, so scrolling stays smooth; the lights stop during a screen change and with reduce motion); a gold workout summary whose numbers count up, with the records of the workout; a small trend line on each exercise page (up, down or flat over the recent workouts); a gold hero on Profile (no "My records" card, he said no) and a gold wallet on the Shop, whose previews paint only when they scroll into view; a solid rank-up screen; a gold opening screen while the app loads, and grey shimmering bars (skeletons) where photos, previews and crew lists are still loading instead of empty frames; one type scale and spacing (brand font for ranks and titles, 34 px screen titles, tabular numbers); rounded corners on the rank pyramid steps.
+- **Left out on purpose (Elia said no):** the new Today screen, the ready beginner workout, the glowing Workouts tiles, crew card and gold halos on empty screens, the coloured pyramid look and the new tab names.

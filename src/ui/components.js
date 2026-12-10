@@ -63,6 +63,8 @@ export function exThumb(ex, size = 56) {
   const fallback = () => h('span', { class: 'thumb-fallback' }, icon('workout'));
   const img = ex?.image ? h('img', { src: ex.image, alt: '', loading: 'lazy', decoding: 'async', width: size, height: size }) : fallback();
   img.addEventListener?.('error', () => { img.replaceWith(fallback()); });
+  img.addEventListener?.('load', () => img.classList.add('loaded'), { once: true }); // ends the skeleton shimmer
+  if (img.complete && img.naturalWidth) img.classList?.add('loaded');
   return h('span', { class: 'thumb', style: size === 56 ? null : `width:${size}px;height:${size}px` }, img);
 }
 
@@ -77,11 +79,10 @@ export function tabBar({ tabs, current, from = -1, badges = {} }) {
   const pill = h('i', { class: 'tab-pill', 'aria-hidden': 'true', style: `--i:${from >= 0 ? from : to}` });
   if (from >= 0 && from !== to) requestAnimationFrame(() => requestAnimationFrame(() => pill.style.setProperty('--i', to)));
   return h('nav', { class: 'tabbar', 'aria-label': t('nav.label') }, pill,
-    tabs.map((tab) => h('a', { // icon + its name under it (design round 2, after feedback: icons alone were guesswork)
+    tabs.map((tab) => h('a', { // icon only (E5): the name is for screen readers; the open tab has a small dot under it
       class: 'tab', href: `#/${tab.id}`, 'aria-current': tab.id === current ? 'page' : null,
       'aria-label': badges[tab.id] ? `${t(`tab.${tab.id}`)}, ${t('crew.unread.label')}` : t(`tab.${tab.id}`),
-    }, icon(tab.icon), h('span', { class: 'tab-name', 'aria-hidden': 'true', text: t(`tab.${tab.id}`) }),
-    badges[tab.id] ? h('i', { class: 'tab-dot', 'aria-hidden': 'true' }) : null, h('i', { class: 'tab-on', 'aria-hidden': 'true' }))));
+    }, icon(tab.icon), badges[tab.id] ? h('i', { class: 'tab-dot', 'aria-hidden': 'true' }) : null, h('i', { class: 'tab-on', 'aria-hidden': 'true' }))));
 }
 
 /* ---------- sheet ---------- */

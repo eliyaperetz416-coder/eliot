@@ -119,6 +119,7 @@ export function exerciseDetailScreen(id) {
     showSecond = !showSecond; img.src = showSecond ? ex.image2 : ex.image;
   } }, img);
   img.addEventListener('error', () => { imgBtn.replaceChildren(h('span', { class: 'thumb-fallback big' }, icon('workout'))); });
+  img.addEventListener('load', () => img.classList.add('loaded')); // ends the skeleton shimmer
 
   const curve = [];
   if (ex.ranked) {

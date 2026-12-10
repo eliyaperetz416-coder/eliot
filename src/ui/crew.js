@@ -66,7 +66,7 @@ export function crewScreen() {
     };
     const go2 = button({ label: t(formMode === 'join' ? 'crew.join.go' : 'crew.create.go'), block: true, onClick: (e) => go(e.currentTarget) });
     return [
-      h('section', { class: 'crew-hero' }, h('span', { class: 'crew-hero-art', 'aria-hidden': 'true' }, icon('chat')), h('p', { text: t('crew.intro') })), // OUR DESIGN (round 6)
+      h('p', { text: t('crew.intro') }),
       segmented({ label: t('crew.title'), value: formMode, onChange: (v) => { formMode = v; draw(); }, options: [{ value: 'join', label: t('crew.join') }, { value: 'create', label: t('crew.create') }] }),
       h('div', { class: 'stack', style: 'padding-block-start:12px' },
         formMode === 'join' ? h('div', { class: 'field' }, h('label', { for: 'crew-code', text: t('crew.code') }), h('div', { class: 'field-box' }, code)) : h('div', { class: 'field' }, h('label', { for: 'crew-name', text: t('crew.name') }), h('div', { class: 'field-box' }, name)),
@@ -285,7 +285,9 @@ export function crewScreen() {
 
   /** Chat first (OUR DESIGN, redesign): the top-three strip, then the chat fills the screen. */
   function joinedView() {
-    return !view ? [h('p', { class: 'row-sub center', text: t('common.loading') })] : [top3Strip(), ...feedView()];
+    // skeleton bars while the crew loads (OUR DESIGN, Elia 10.12): the shape of what is coming instead of a word
+    return !view ? [h('div', { class: 'skel-list', role: 'status', 'aria-label': t('common.loading') },
+      [0, 1, 2, 3].map((i) => h('div', { class: 'skel-row', 'aria-hidden': 'true' }, h('i', { class: 'skel skel-dot' }), h('span', {}, h('i', { class: 'skel skel-line' }), h('i', { class: `skel skel-line short${i % 2 ? ' shorter' : ''}` })))))] : [top3Strip(), ...feedView()];
   }
 
   function draw() {

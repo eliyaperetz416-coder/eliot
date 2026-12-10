@@ -40,7 +40,7 @@ let paintObs = null;
 const paintQueue = [];
 function paintNext() {
   const job = paintQueue.shift(); if (!job) return;
-  sampleEmblem().then((img) => drawPreview(job.canvas, job.c, img)).catch(() => drawPreview(job.canvas, job.c, null))
+  sampleEmblem().then((img) => drawPreview(job.canvas, job.c, img)).catch(() => drawPreview(job.canvas, job.c, null)).then(() => job.canvas.classList.add('painted'))
     .finally(() => (paintQueue.length ? requestAnimationFrame(paintNext) : null));
 }
 function paintLater(canvas, c) {

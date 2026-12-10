@@ -37,7 +37,7 @@ export function openExercisePicker({ title, multi = true, ids = null, onPick }) 
         chosen.has(ex.id) ? chosen.delete(ex.id) : chosen.set(ex.id, ex);
         update();
       } },
-        h('span', { class: 'thumb' }, ex.image ? h('img', { src: ex.image, alt: '', loading: 'lazy', width: 48, height: 48 }) : h('span', { class: 'thumb-fallback' }, icon('workout'))),
+        h('span', { class: 'thumb' }, ex.image ? h('img', { src: ex.image, alt: '', loading: 'lazy', width: 48, height: 48, onload: (e) => e.currentTarget.classList.add('loaded') }) : h('span', { class: 'thumb-fallback' }, icon('workout'))),
         h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(ex) }), h('span', { class: 'row-sub', text: `${t(`group.${ex.muscleGroup}`)} · ${t(`equipment.${ex.equipment}`)}` })),
         multi ? h('span', { class: `check${on ? ' on' : ''}` }, on ? icon('check') : null) : null);
     }));
