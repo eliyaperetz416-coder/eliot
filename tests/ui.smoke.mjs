@@ -255,8 +255,8 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.sheet .bell-list .news-card.card-accent');
     await page.click('.sheet .news-card .btn');
     await page.waitForSelector('.sheet .news-list');
-    const newsLines = (await (await fetch(`${base}src/data/news.json`)).json()).reduce((n, e) => n + e.en.length, 0);
-    assert.equal(await page.locator('.sheet .news-all .news-list li').count(), newsLines, 'every update, each under its version (v1.56)');
+    const newsCount = (await (await fetch(`${base}src/data/news.json`)).json()).length;
+    assert.equal(await page.locator('.sheet .news-all .news-list').count(), newsCount, 'every update, each under its version, as one paragraph (v1.56, 10.12)');
     await page.screenshot({ path: `${shots}${lang}-whats-new.png` });
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
@@ -1386,6 +1386,8 @@ for (const lang of ['he', 'en']) {
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => document.querySelectorAll('.crew-msg').length === 2);
       await page.screenshot({ path: `${shots}${lang}-crew-feed.png`, fullPage: true });
+      // a long chat (more than fits) keeps every message at full height; 1.58.0 squashed them onto each other (Elia 10.12)
+      assert.ok(await page.evaluate(() => { const f = document.getElementById('crew-feed'); const m = f.querySelector('.crew-msg'); for (let k = 0; k < 40; k++) f.append(m.cloneNode(true)); const ok = [...f.querySelectorAll('.crew-msg')].every((x) => x.getBoundingClientRect().height + 1 >= x.scrollHeight && x.scrollHeight > 30); f.querySelectorAll('.crew-msg').forEach((x, j) => { if (j >= f.querySelectorAll('.crew-msg').length - 40) x.remove(); }); return ok; }), 'long chat: messages keep their height');
       await page.click('.crew-status-btn'); await page.getByRole('button', { name: T('הולך להתאמן', 'Going to train') }).click();
       await page.waitForFunction(() => document.querySelectorAll('.crew-msg.mine.status').length >= 1);
       await page.goto(`${base}#/workout`);
@@ -1887,7 +1889,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForFunction(async () => (await import('./src/ui/update-state.js')).update.news?.v === '9.9.9'); // the answer arrived
     await page.waitForFunction(() => !document.querySelector('.sheet'));
     await page.waitForSelector('.today-bell'); await page.locator('.today-bell').click();
-    const pending = page.locator('.sheet .update-card:has(.news-pending li)');
+    const pending = page.locator('.sheet .update-card:has(.news-pending)');
     await pending.waitFor({ timeout: 5000 });
     assert.match(await pending.textContent(), /9\.9\.9/);
     assert.match(await pending.textContent(), new RegExp(T('שורה לבדיקה', 'A test line')));
@@ -2199,7 +2201,7 @@ await check('accounts: an old phone moves its data (and crew spot) to the accoun
   await p.waitForSelector('.ob-step .ob-actions .btn-ghost', { timeout: 10000 });
   await p.click('.ob-step .ob-actions .btn-ghost'); // notifications: not now
   await p.waitForSelector('.ob-step .news-list');
-  assert.equal(await p.locator('.ob-step .news-all .news-list li').count(), (await (await fetch(`${base}src/data/news.json`)).json()).reduce((n, e) => n + e.en.length, 0));
+  assert.equal(await p.locator('.ob-step .news-all .news-list').count(), (await (await fetch(`${base}src/data/news.json`)).json()).length);
   await p.click('.ob-step .ob-actions .btn');
   await p.waitForSelector('.tabbar', { timeout: 10000 });
   assert.equal(await p.locator('.today-bell .bell-dot').count(), 0, 'what is new was seen in the questions: no dot');

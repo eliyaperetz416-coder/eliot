@@ -28,8 +28,8 @@ export function markNewsSeen() {
   document.querySelectorAll('.today-bell .bell-dot').forEach((d) => d.remove()); // the bell on Today, without a re-render
 }
 
-const itemList = (entry, cls = '') => h('ol', { class: `tour-list news-list ${cls}`.trim() },
-  newsItems(entry).map((text, i) => h('li', {}, h('span', { class: 'tour-n display', text: String(i + 1) }), h('span', { text }))));
+// OUR DESIGN (Elia 10.12): each update reads as one short paragraph, not a numbered list
+const itemList = (entry, cls = '') => h('p', { class: `news-list news-text ${cls}`.trim(), text: newsItems(entry).join(' ') });
 
 /** Every update, newest first, each under its version. */
 export function newsList() {
