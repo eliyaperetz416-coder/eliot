@@ -1028,3 +1028,110 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 /* v1.52: morning reminder text editor */
 .morning-edit h3 { margin: 0; }
 .morning-preview { display: grid; gap: 2px; padding: var(--s-3); border-radius: 14px; background: var(--surface-3); }
+
+/* ======================================================================================================================
+   Workout screen + motion, taken from the design round on the demo (OUR DESIGN; Elia 10.12: only these go to the app first)
+   ====================================================================================================================== */
+/* Design round 2: in the live workout the rest timer takes the tab bar's place instead of stacking on it */
+body:has(main.live) .rest-bar { inset-block-end: var(--island-gap); }
+.tabbar { transition: opacity var(--dur-2), translate var(--dur-2) var(--ease), visibility var(--dur-2); }
+body:has(main.live):has(#rest-root:not([hidden])) .tabbar { opacity: 0; translate: 0 24px; pointer-events: none; visibility: hidden; }
+/* 4. Things fill and count instead of just appearing: rings sweep round, bars grow, the next card's items arrive in turn. */
+@property --p { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.today-ring, .profile-ring { animation: ring-fill 1.1s .15s var(--spring) both; }
+@keyframes ring-fill { from { --p: 0%; } }
+.today-bar i, .today-lp i, .pyr-lp, .bar-fill, .live-bar i { transform-origin: left center; animation: bar-grow .9s .2s var(--spring) both; }
+:root[dir="rtl"] :is(.today-bar i, .today-lp i, .pyr-lp, .bar-fill, .live-bar i) { transform-origin: right center; }
+@keyframes bar-grow { from { transform: scaleX(0); } }
+.screen:not(.screen-still) > * { animation: item-in 520ms var(--spring) both; }
+.screen:not(.screen-still) > :nth-child(2) { animation-delay: 40ms; } .screen:not(.screen-still) > :nth-child(3) { animation-delay: 80ms; }
+.screen:not(.screen-still) > :nth-child(4) { animation-delay: 120ms; } .screen:not(.screen-still) > :nth-child(5) { animation-delay: 160ms; }
+.screen:not(.screen-still) > :nth-child(6) { animation-delay: 200ms; } .screen:not(.screen-still) > :nth-child(n+7) { animation-delay: 240ms; }
+@keyframes item-in { from { opacity: 0; transform: translateY(18px); } }
+.list > :is(.row, a, button) { animation: item-in 460ms var(--spring) both; }
+.list > :nth-child(2) { animation-delay: 30ms; } .list > :nth-child(3) { animation-delay: 60ms; } .list > :nth-child(4) { animation-delay: 90ms; } .list > :nth-child(n+5) { animation-delay: 120ms; }
+.screen-still .list > * { animation: none; }
+
+/* 5. The tab bar: a lit bubble sits behind the open tab and glides to the next one; the icon pops as it lands. */
+.tab-pill { position: absolute; z-index: 0; top: 5px; bottom: 5px; width: calc((100% - 24px) / 5);
+  inset-inline-start: calc(8px + var(--i, 0) * ((100% - 24px) / 5 + 2px)); border-radius: 28px;
+  background: rgb(var(--accent-rgb) / .16); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .28);
+  transition: inset-inline-start 480ms cubic-bezier(.3, 1.3, .5, 1); }
+.tab { z-index: 1; }
+.tab[aria-current="page"] svg { animation: tab-pop 520ms cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes tab-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.12) translateY(-2px); } 100% { transform: translateY(-1px); } }
+
+/* 6. Moving between screens (main.js): with View Transitions the old screen slides away and dims while the new one slides
+   in over it, like an iPhone push; back is the mirror; another tab is a soft zoom-fade. The tab bar stays where it is. */
+#app { view-transition-name: screen; }
+.tabbar { view-transition-name: tabbar; }
+::view-transition-group(screen) { animation-duration: 420ms; animation-timing-function: var(--spring); }
+:root[data-vt] .screen-in, :root[data-vt] .screen-back, :root[data-vt] .screen-tab { animation: none; }
+:root { --vt-dir: 1; } :root[dir="rtl"] { --vt-dir: -1; }
+:root[data-vt="in"]::view-transition-old(screen) { animation: vt-away 420ms var(--spring) both; }
+:root[data-vt="in"]::view-transition-new(screen) { animation: vt-come 420ms var(--spring) both; }
+:root[data-vt="back"]::view-transition-old(screen) { animation: vt-leave 420ms var(--spring) both; }
+:root[data-vt="back"]::view-transition-new(screen) { animation: vt-return 420ms var(--spring) both; }
+:root[data-vt="tab"]::view-transition-old(screen) { animation: vt-fade-out 220ms ease-out both; }
+:root[data-vt="tab"]::view-transition-new(screen) { animation: vt-zoom-in 360ms var(--spring) both; }
+@keyframes vt-away { to { transform: translateX(calc(var(--vt-dir) * -28%)); opacity: 0; } }
+@keyframes vt-come { from { transform: translateX(calc(var(--vt-dir) * 60%)); opacity: 0; } }
+@keyframes vt-leave { to { transform: translateX(calc(var(--vt-dir) * 60%)); opacity: 0; } }
+@keyframes vt-return { from { transform: translateX(calc(var(--vt-dir) * -28%)); opacity: 0; } }
+@keyframes vt-fade-out { to { opacity: 0; transform: scale(.98); } }
+@keyframes vt-zoom-in { from { opacity: 0; transform: scale(1.03); } }
+/* the slide used where View Transitions are missing goes further, so it reads as a push and not a twitch */
+:root { --slide: 56px; } :root[dir="rtl"] { --slide: -56px; }
+.screen-in, .screen-back { animation-duration: 380ms; }
+
+/* last time, under an open set: a quiet chip; tapping it fills the set */
+.set-prev { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-inline-start: 46px; padding: 0 12px; border: 0; border-radius: var(--r-pill);
+  background: transparent; color: var(--text-mute); font: inherit; font-size: 13px; }
+.set-prev-k { color: var(--text-mute); }
+.set-prev .num { color: var(--text-dim); font-weight: 700; }
+.set-prev:active { background: rgb(var(--accent-rgb) / .12); }
+/* finishing a set: the tick springs in, the row breathes once in the accent */
+.set-row.done .set-v.on { animation: tick-pop 460ms cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes tick-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.set-row.done .set-v.on svg { stroke-dasharray: 30; stroke-dashoffset: 0; animation: tick-draw 360ms 80ms ease-out both; }
+@keyframes tick-draw { from { stroke-dashoffset: 30; } }
+.set-wrap:has(.set-fb.flash) .set-row { animation: row-glow 900ms ease-out both; }
+@keyframes row-glow { 0% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / .0); } 30% { box-shadow: 0 0 0 6px rgb(var(--accent-rgb) / .18); } 100% { box-shadow: 0 0 0 12px rgb(var(--accent-rgb) / 0); } }
+/* a record: the trophy bounces and a gold light passes over the row */
+.set-row.done .pr-mark { animation: pr-bounce 700ms cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes pr-bounce { 0% { transform: scale(0) rotate(-30deg); } 70% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
+.set-wrap:has(.pr-mark):has(.set-fb.flash) .set-row { position: relative; overflow: hidden; }
+.set-wrap:has(.pr-mark):has(.set-fb.flash) .set-row::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 225 150 / .45) 48%, transparent 66%); animation: pr-sweep 900ms ease-out both; }
+@keyframes pr-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* the big rest timer: a ring that empties like the iOS Clock timer */
+button.rest-mid { border: 0; background: none; color: inherit; font: inherit; min-height: 44px; padding: 0; }
+.rest-full { position: fixed; inset: 0; z-index: 65; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; color: var(--text);
+  padding: calc(var(--safe-t) + 10px) var(--gutter) calc(var(--safe-b) + 28px);
+  background: radial-gradient(70% 50% at 50% 42%, rgb(var(--accent-rgb) / .20), transparent 70%), rgb(8 6 4 / .94);
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); animation: rf-in 340ms var(--spring) both; }
+.rest-full.closing { animation: rf-out 240ms ease-in both; }
+@keyframes rf-in { from { opacity: 0; transform: translateY(40px) scale(.96); } }
+@keyframes rf-out { to { opacity: 0; transform: translateY(40px) scale(.97); } }
+.rf-close { justify-self: center; background: rgb(255 255 255 / .08); color: var(--text-dim); }
+.rf-chev { transform: rotate(90deg); width: 20px; height: 20px; }
+.rf-dial { position: relative; align-self: center; width: min(78vw, 320px); aspect-ratio: 1; }
+.rf-ring { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rf-track { fill: none; stroke: rgb(255 255 255 / .08); stroke-width: 14; }
+.rf-arc { fill: none; stroke: var(--accent); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 250ms linear; filter: drop-shadow(0 0 10px rgb(var(--accent-rgb) / .55)); }
+.rf-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; text-align: center; }
+.rf-label { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-mute); }
+.rf-time { font-size: clamp(56px, 18vw, 76px); font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.rf-next { max-width: 22ch; font-size: 14px; color: var(--text-dim); }
+.rf-actions { display: flex; gap: 14px; }
+.rf-btn { min-width: 76px; height: 76px; border-radius: 50%; border: 0; background: rgb(255 255 255 / .10); color: var(--text); font: inherit; font-size: 18px; font-weight: 800; }
+.rf-btn.rf-skip { min-width: 104px; border-radius: 38px; background: var(--accent); color: var(--accent-ink); }
+.rf-btn:active { transform: scale(.94); }
+/* marble: the big timer is a cream sheet, not a dark one (its ink is dark) */
+[data-theme="marble"] .rest-full { background: radial-gradient(70% 50% at 50% 42%, rgb(var(--accent-rgb) / .16), transparent 70%), rgb(250 244 233 / .96); }
+[data-theme="marble"] :is(.rf-close, .rf-btn:not(.rf-skip)) { background: rgb(0 0 0 / .07); }
+[data-theme="marble"] .rf-track { stroke: rgb(0 0 0 / .08); }
+/* Round 7 (OUR DESIGN): screens arrive whole. With the screen push the parts no longer fade in again on top of the slide,
+   and a screen you come back to (kept alive in main.js) or one drawn again in place shows at once: no ring or bar refills. */
+.screen.vt-in > *, .screen.vt-in .list > * { animation: none; }
+.screen-still :is(.today-ring, .profile-ring, .today-bar i, .today-lp i, .pyr-lp, .bar-fill, .live-bar i) { animation: none; }

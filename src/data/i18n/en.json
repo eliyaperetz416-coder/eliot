@@ -1245,5 +1245,10 @@
   "set.busy.busy": "Busy",
   "set.busy.hint": "Adds waiting time for machines and bars to the workout length. The length also learns from how long your own workouts take.",
   "update.version": "Version {v}",
-  "update.whats": "What's in it:"
+  "update.whats": "What's in it:",
+  "live.prev": "Last time",
+  "live.prev.kg": "{kg} × {reps}",
+  "live.prev.reps": "× {reps}",
+  "live.prev.aria": "Last time: {set}. Tap to fill this set",
+  "rest.open": "Open the big timer"
 }

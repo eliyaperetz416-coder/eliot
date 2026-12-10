@@ -125,7 +125,13 @@ export function liveScreen() {
     const left = flash?.key === key ? flash.until - Date.now() : 0;
     const fb = done && left > 0 ? (s.type !== 'warmup' ? feedbackLine(ex, s) : h('div', { class: 'set-fb muted', text: t('fb.warmup') })) : null;
     if (fb) { fb.classList.add('flash'); setTimeout(() => fb.remove(), left); } // removed in place: a redraw would steal the focus from the next set's input
-    return h('div', { class: 'set-wrap' }, row, L.weight && (pb != null || factor === 2) ? platesEl : null, fb);
+    // "last time" under an open set, like the best trackers (design round 5, OUR DESIGN): tap it to fill this set with it
+    const prevTxt = !done && p && p.reps != null ? (L.weight && Number(p.weight) > 0 ? t('live.prev.kg', { kg: formatKg(shownKg(p.weight, factor)), reps: repsShown(ex, p.reps) }) : t('live.prev.reps', { reps: repsShown(ex, p.reps) })) : null;
+    const prevBtn = prevTxt ? h('button', { class: 'set-prev', type: 'button', 'aria-label': t('live.prev.aria', { set: prevTxt }), onclick: () => {
+      if (L.weight && Number(p.weight) > 0) W.setField(w, entry.id, s.idx, 'weight', String(p.weight));
+      W.setField(w, entry.id, s.idx, 'reps', String(p.reps)); save(); haptic('light'); rerender();
+    } }, h('span', { class: 'set-prev-k', text: t('live.prev') }), h('span', { class: 'num', dir: 'ltr', text: prevTxt })) : null;
+    return h('div', { class: 'set-wrap' }, row, prevBtn, L.weight && (pb != null || factor === 2) ? platesEl : null, fb);
   }
 
   function toggle(entry, ex, s, p) {

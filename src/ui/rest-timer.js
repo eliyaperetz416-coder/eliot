@@ -9,7 +9,7 @@ import { store, touchDraft } from './store.js';
 import { data } from './data.js';
 import { playSound } from './sounds.js';
 
-let root, tick = null, doneUntil = 0, audio = null, nextLabel = '';
+let root, tick = null, doneUntil = 0, audio = null, nextLabel = '', full = null;
 
 /** Call from a user gesture (tapping V): iOS only allows audio that was started by a gesture. */
 export function unlockAudio() {
@@ -83,6 +83,7 @@ function paint() {
     if (!document.hidden) restDone();
   }
   const active = store.draft?.timer, over = now < doneUntil;
+  paintFull(active, now);
   root.hidden = !active && !over;
   if (root.hidden) return;
   root.className = `rest-bar${over && !active ? ' over' : ''}`;
@@ -94,9 +95,45 @@ function paint() {
   root.replaceChildren(
     h('span', { class: 'rest-prog', style: `transform:scaleX(${progress(active, now)})` }),
     h('button', { class: 'rest-btn', type: 'button', dir: 'ltr', onclick: () => adjust(-REST_STEP), 'aria-label': t('rest.minus') }, '−15'),
-    h('span', { class: 'rest-mid' }, h('span', { class: 'rest-label', text: t('rest.label') }), h('span', { class: 'rest-time display num', text: formatClock(left) })),
+    h('button', { class: 'rest-mid', type: 'button', 'aria-label': t('rest.open'), onclick: openFull }, h('span', { class: 'rest-label', text: t('rest.label') }), h('span', { class: 'rest-time display num', text: formatClock(left) })),
     h('button', { class: 'rest-btn', type: 'button', dir: 'ltr', onclick: () => adjust(REST_STEP), 'aria-label': t('rest.plus') }, '+15'),
     h('button', { class: 'rest-btn rest-skip', type: 'button', onclick: skipRest }, t('rest.skip')));
+}
+
+/* The big timer (design round 6, OUR DESIGN, Elia: "a rest timer like the iPhone's"): tapping the time opens a full screen
+   with a large ring that empties as the rest runs, like the iOS Clock timer, the next exercise, -15 / +15 and skip. It
+   closes by itself when the rest ends, by the chevron, or by tapping the dark area. The truth stays the end timestamp. */
+const RING = 2 * Math.PI * 130;
+function openFull() {
+  if (full || !store.draft?.timer) return;
+  const close = () => { const el = full; full = null; el?.classList.add('closing'); setTimeout(() => el?.remove(), 260); };
+  const arc = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  arc.setAttribute('class', 'rf-arc'); arc.setAttribute('cx', '150'); arc.setAttribute('cy', '150'); arc.setAttribute('r', '130');
+  arc.setAttribute('stroke-dasharray', String(RING));
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 300 300'); svg.setAttribute('class', 'rf-ring'); svg.setAttribute('aria-hidden', 'true');
+  const track = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  track.setAttribute('class', 'rf-track'); track.setAttribute('cx', '150'); track.setAttribute('cy', '150'); track.setAttribute('r', '130');
+  svg.append(track, arc);
+  const time = h('span', { class: 'rf-time display num', role: 'timer' });
+  const el = h('div', { class: 'rest-full', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('rest.label') },
+    h('button', { class: 'icon-btn rf-close', type: 'button', 'aria-label': t('common.close'), onclick: close }, icon('chevron', 'rf-chev')),
+    h('div', { class: 'rf-dial' }, svg, h('div', { class: 'rf-center' }, h('span', { class: 'rf-label', text: t('rest.label') }), time,
+      nextLabel ? h('span', { class: 'rf-next', text: t('rest.done.next', { name: nextLabel }) }) : null)),
+    h('div', { class: 'rf-actions' },
+      h('button', { class: 'rf-btn', type: 'button', dir: 'ltr', onclick: () => adjust(-REST_STEP), 'aria-label': t('rest.minus') }, '−15'),
+      h('button', { class: 'rf-btn rf-skip', type: 'button', onclick: () => { skipRest(); close(); } }, t('rest.skip')),
+      h('button', { class: 'rf-btn', type: 'button', dir: 'ltr', onclick: () => adjust(REST_STEP), 'aria-label': t('rest.plus') }, '+15')));
+  el.addEventListener('click', (e) => { if (e.target === el) close(); });
+  full = Object.assign(el, { _arc: arc, _time: time, _close: close });
+  document.body.append(el);
+  paintFull(store.draft.timer, Date.now());
+}
+function paintFull(active, now) {
+  if (!full) return;
+  if (!active) { full._close(); return; }
+  full._time.textContent = formatClock(remainingSec(active, now));
+  full._arc.setAttribute('stroke-dashoffset', String(RING * progress(active, now)));
 }
 
 function loop() {

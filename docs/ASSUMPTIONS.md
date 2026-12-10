@@ -441,3 +441,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A broken day in the cloud cannot lock the app (security, 10.12)
 - **OUR DESIGN.** A saved copy from the cloud (or a backup file) is now refused when a workout's or weight entry's day is not plain "YYYY-MM-DD" text. Before, a copy whose day was a list passed the check, the streak math then failed at every start and the app showed "Couldn't open the app" for good on every phone that pulled it. The app itself always writes days as "YYYY-MM-DD", so real data is not affected.
+
+## Workout screen and motion, from the design round (design thread, 10.12)
+- **OUR DESIGN.** After trying the demo design round, Elia chose to bring only the workout screen and the motion to the app first; everything else from the round waits for his yes or no per item.
+- **Workout screen:** during a workout the rest timer takes the tab bar's place instead of stacking on it; under each open set a "Last time 100 × 5" chip fills the set with one tap; finishing a set makes the tick spring in and the row glow once; a record makes the trophy bounce with a gold light over the row; tapping the rest bar opens a full-screen ring timer like the iPhone Clock (−15, skip, +15; it closes by itself when the rest ends).
+- **Motion:** an iPhone-like push between screens (View Transitions on iOS 18 and newer, a short slide before that); the parts of a screen arrive one after another; rings and bars fill; a bubble glides behind the tab bar to the tab you open. Going back shows the very screen you left, at the same place, without drawing it again (only when nothing changed since, at most 5 minutes, never Today or screens with live parts). iOS "reduce motion" and the app's own setting turn all of it off.

@@ -188,6 +188,19 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.onboarding').count(), 0);
   });
 
+  await check(`${lang}: screen push (view transition), tab bubble`, async () => {
+    await page.goto(`${base}#/workout`); await page.waitForSelector('.tabbar .tab-pill');
+    await page.evaluate(() => { window.__forceVt = true; });
+    await page.evaluate(() => { location.hash = '#/workouts'; });
+    if (await page.evaluate(() => !!document.startViewTransition)) {
+      await page.waitForFunction(() => document.documentElement.dataset.vt === 'tab', null, { timeout: 2000 }); // a transition ran
+      await page.waitForFunction(() => !document.documentElement.dataset.vt, null, { timeout: 3000 }); // and finished
+    }
+    await page.waitForSelector('main .screen-head');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.tab-pill')).getPropertyValue('--i').trim() === '1', null, { timeout: 2000 });
+    await page.evaluate(() => { delete window.__forceVt; });
+  });
+
   await check(`${lang}: feel: back keeps your place in a list, screens slide in, taps answer, title bar, swipe back`, async () => {
     await page.goto(`${base}#/workouts`); await page.waitForSelector('.tabbar');
     await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
@@ -195,11 +208,13 @@ for (const lang of ['he', 'en']) {
     await page.locator('.ex-row').nth(20).scrollIntoViewIfNeeded();
     const y0 = await page.evaluate(() => window.scrollY);
     assert.ok(y0 > 800, 'the library is long enough to scroll');
+    await page.evaluate(() => { document.querySelector('main').__mark = 1; });
     await page.locator('.ex-row').nth(20).click();
     await page.waitForFunction(() => location.hash.startsWith('#/exercise/') && document.querySelector('main.screen-in .back-link[href="#/exercises"]')); // the library is a screen-in too: wait for the new one
     assert.equal(await page.evaluate(() => window.scrollY), 0, 'a new screen opens at the top');
     await page.click('.back-link');
-    await page.waitForSelector('main.screen-back');
+    await page.waitForSelector('main.screen-still .ex-row');
+    assert.equal(await page.evaluate(() => document.querySelector('main').__mark), 1, 'back shows the very screen you left (kept alive), not a new one');
     await page.waitForTimeout(150);
     assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - y0) < 40, 'back lands where you were');
     await page.locator('.tabbar a').first().click();
@@ -304,7 +319,10 @@ for (const lang of ['he', 'en']) {
   }
 
   // Both themes everywhere (redesign): the same sweep in marble, plus readable text (WCAG AA) in each theme.
-  const readability = (scope = 'main *, .tabbar *, .sheet *') => page.evaluate((scope) => {
+  // screens arrive with short entrance animations; judge the colours once they have settled
+  const settled = () => page.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getTiming?.().iterations !== Infinity), null, { timeout: 5000 }).catch(() => {});
+  const readability = async (scope = 'main *, .tabbar *, .sheet *') => { await settled(); return readabilityNow(scope); };
+  const readabilityNow = (scope) => page.evaluate((scope) => {
     const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p[3] ?? 1]; };
     const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
     const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -422,6 +440,9 @@ for (const lang of ['he', 'en']) {
     assert.ok(await page.locator('.fb-rating').count() === 1, 'rating preview shown');
     assert.ok(await page.locator('.pr-badge').count() >= 1, 'first record badge shown');
     assert.equal(await page.locator('#rest-root:not([hidden])').count(), 1, 'rest timer running');
+    // in the live workout the rest timer takes the tab bar's place instead of stacking on it
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('.tabbar')).visibility === 'hidden', null, { timeout: 3000 });
+    assert.ok(await page.evaluate(() => { const r = document.getElementById('rest-root').getBoundingClientRect(); return innerHeight - r.bottom < 40; }), 'the rest timer sits at the bottom, where the tab bar was');
     await page.screenshot({ path: `${shots}${lang}-live.png` });
 
     // kill and reopen: the draft must come back exactly
@@ -457,6 +478,24 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.pyramid');
     assert.equal(await page.locator('.pyramid li[aria-current="step"]').count(), 1, 'ranked after 3 ranked exercises: you are on a step');
     await page.screenshot({ path: `${shots}${lang}-workout-ranked.png` });
+    // last time under each open set; a tap fills the set with it
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'barbell bench press');
+    await page.waitForSelector('.set-prev');
+    assert.match(await page.textContent('.set-prev .num'), /100 × 5/);
+    await page.locator('.set-prev').first().click();
+    await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '100');
+    // tapping the rest bar opens the big ring timer; the chevron closes it
+    await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).startRestTimer(90, 'x'));
+    await page.click('.rest-bar .rest-mid');
+    await page.waitForSelector('.rest-full .rf-arc');
+    assert.match(await page.textContent('.rest-full .rf-time'), /\d:\d\d/);
+    await page.click('.rest-full .rf-close');
+    await page.waitForSelector('.rest-full', { state: 'detached' });
+    await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).skipRest?.());
+    await page.evaluate(async () => { const s = await import('./src/ui/store.js'); await s.clearDraft(); });
+    await page.goto(`${base}#/workout`); await page.reload(); await page.waitForSelector('.today-start');
 
     // history: open, edit, save (recalculated), delete with confirmation
     await page.goto(`${base}#/history`);
