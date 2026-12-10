@@ -435,3 +435,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## The monthly return limit holds (security, 10.12)
 - **OUR DESIGN.** "2 returns a month" is now checked one call at a time for each member. Before, several calls sent at the same instant all passed the check and one member could save up to 6 returns in a month. Normal use does not change (migration 029).
+
+## One chat message cannot break the chat (security, 10.12)
+- **OUR DESIGN.** A crew message that cannot wrap (for example a long chain of joined emoji) now stays inside its own bubble. Before, it stretched the chat to about eight screens wide, so every other member's messages were pushed off the screen for everyone in the crew.
