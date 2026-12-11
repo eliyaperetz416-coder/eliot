@@ -470,3 +470,9 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A broken plan or saved workout cannot lock Today (security, 12.12)
 - **OUR DESIGN.** A copy from the cloud is refused when a plan has no days or no "done" list, or a saved workout has no exercise list. A phone that already holds such a plan or saved workout drops it when the app opens. Before, one broken plan from the cloud crashed the Today and Plans screens at every start, on every phone of the account. Normal plans and saved workouts are kept as they are.
+
+## Two phones on one account keep everything (security, 11.12)
+- **OUR DESIGN.** Elia approved the full fix on 11.12. When two phones of one account each log a workout before they sync, the merge now keeps both phones' xp and drachmas: it adds the rewards stored on each workout that only the other phone had, once. Quests claimed on either phone stay claimed.
+- The app now remembers the ids of the newest 500 deleted workouts and sends them with the account data. A workout deleted on one phone is removed on the other too, it never comes back from the other phone, and it is never paid again.
+- The limit of rewarded workouts a day still holds across phones: a workout past the limit adds nothing. An achievement already unlocked on this phone is not paid again.
+- Accepted: an XP Shake or Drachma Boost that was active on both phones before they split can be used once on each. Shop purchases are still taken from one phone.

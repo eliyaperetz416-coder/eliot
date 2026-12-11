@@ -1,5 +1,6 @@
 // App state: profile, bodyweight log, posted workouts, draft, bests. Loaded once, persisted to IndexedDB.
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
+import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
 import { routineOk, planOk } from '../core/backup.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
@@ -174,8 +175,15 @@ export async function saveWodResult(w) {
 export async function deleteWodResult(id) {
   store.workouts = store.workouts.filter((x) => x.id !== id);
   recompute();
-  await dbDelete('workouts', id);
+  await dbBatch([['delete', 'workouts', id], ['put', 'kv', await withDeleted([id]), 'deleted']]);
   emit();
+}
+
+/** Two phones (OUR DESIGN, 2026-12-11): deleted workout ids are remembered, so syncing with another phone never brings them back. */
+async function withDeleted(ids) {
+  const cur = await dbGet('kv', 'deleted').catch(() => null);
+  const list = Array.isArray(cur?.workouts) ? cur.workouts.filter((x) => !ids.includes(x)) : [];
+  return { workouts: [...list, ...ids].slice(-DELETED_KEEP) };
 }
 
 /** After editing or deleting history: recalculates everything and persists changed/removed records. */
@@ -183,7 +191,7 @@ export async function commitHistory(workouts, removedIds = []) {
   const r = afterEdit(workouts, data().byId);
   store.workouts = r.workouts;
   recompute();
-  await dbBatch([...r.workouts.map((w) => ['put', 'workouts', w]), ...removedIds.map((id) => ['delete', 'workouts', id])]);
+  await dbBatch([...r.workouts.map((w) => ['put', 'workouts', w]), ...removedIds.map((id) => ['delete', 'workouts', id]), ...(removedIds.length ? [['put', 'kv', await withDeleted(removedIds), 'deleted']] : [])]);
   emit();
 }
 
