@@ -12,10 +12,21 @@ export function newGame() {
   return { id: 'me', schemaVersion: GAME_VERSION, xp: 0, drachmas: 0, streak: newStreak(), inventory: newInventory(), quests: { claimed: {} }, achievements: { unlocked: {} }, maxRankIndex: -1 };
 }
 
+// Security nightly 2026-12-11 (OUR DESIGN): a saved copy from the cloud could hold any shape here; a wrong one made the streak
+// math throw at every start ("Couldn't open the app"). Numbers must be finite, days "YYYY-MM-DD", lists lists.
+const num = (v) => (Number.isFinite(v) ? v : 0);
+const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const nums = (v) => (Array.isArray(v) ? v.filter(Number.isFinite) : []);
+function cleanStreak(s) {
+  const b = s.broken;
+  const broken = b && typeof b === 'object' && isDay(b.brokenOn) && isDay(b.expiresOn) ? { ...b, lostLength: num(b.lostLength), milestonesPaid: nums(b.milestonesPaid) } : null;
+  return { ...s, current: num(s.current), best: num(s.best), lastWorkoutDate: isDay(s.lastWorkoutDate) ? s.lastWorkoutDate : null, milestonesPaid: nums(s.milestonesPaid), broken };
+}
+
 export function migrateGame(raw) {
   const base = newGame();
   if (!raw || typeof raw !== 'object') return base;
-  return { ...base, ...raw, streak: { ...base.streak, ...(raw.streak ?? {}) }, inventory: { ...base.inventory, ...(raw.inventory ?? {}), equipped: { ...base.inventory.equipped, ...(raw.inventory?.equipped ?? {}) } }, quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: { ...(raw.achievements?.unlocked ?? {}) } }, schemaVersion: GAME_VERSION };
+  return { ...base, ...raw, xp: num(raw.xp), drachmas: num(raw.drachmas), streak: cleanStreak({ ...base.streak, ...(raw.streak && typeof raw.streak === 'object' ? raw.streak : {}) }), inventory: { ...base.inventory, ...(raw.inventory ?? {}), equipped: { ...base.inventory.equipped, ...(raw.inventory?.equipped ?? {}) } }, quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: { ...(raw.achievements?.unlocked ?? {}) } }, schemaVersion: GAME_VERSION };
 }
 
 /** Achievements that may have been earned by something other than a workout (custom exercise, plan, ...). Returns { game, unlocked }. */

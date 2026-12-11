@@ -71,7 +71,9 @@ export async function initStore() {
   store.workouts = workouts.map(migrateWorkout).filter(Boolean).sort((a, b) => a.startedMs - b.startedMs);
   store.draft = newestDraft(draftDb, lsDraft());
   // v1.51.1: WOD days from before v1.50.4 never counted for the streak; the history puts them back (never lowers it)
-  const healed = healStreak(store.game, store.workouts, todayKey());
+  // Security nightly 2026-12-11 (OUR DESIGN): a repair step must never stop the app from opening
+  let healed = store.game;
+  try { healed = healStreak(store.game, store.workouts, todayKey()); } catch (e) { console.warn('healStreak skipped', e); }
   if (healed !== store.game) { store.game = healed; await dbPut('game', healed, 'me').catch(() => {}); }
   recompute();
 }

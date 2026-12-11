@@ -452,3 +452,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A crew never loses its leader (security, 11.12)
 - **OUR DESIGN.** Handing over the lead, removing a member and leaving the crew now run one at a time in each crew, and each one reads the current state before it acts. Before, "make X leader" and "remove X" sent at the same instant could both go through and leave the crew with nobody who could manage it. Normal use does not change (migration 030).
+
+## A broken game state cannot lock the app (security, 11.12)
+- **OUR DESIGN.** When the saved game state (points, drachmas, streak) has the wrong shape, for example from a damaged copy in the cloud, the app now cleans it on load: numbers that are not numbers become 0, a day that is not "YYYY-MM-DD" is dropped, a list that is not a list becomes empty. The streak repair at start can no longer stop the app from opening. Before, such a copy showed "Couldn't open the app" at every start. Normal data is kept exactly as it is.
