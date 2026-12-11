@@ -456,8 +456,5 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 ## A broken game state cannot lock the app (security, 11.12)
 - **OUR DESIGN.** When the saved game state (points, drachmas, streak) has the wrong shape, for example from a damaged copy in the cloud, the app now cleans it on load: numbers that are not numbers become 0, a day that is not "YYYY-MM-DD" is dropped, a list that is not a list becomes empty. The streak repair at start can no longer stop the app from opening. Before, such a copy showed "Couldn't open the app" at every start. Normal data is kept exactly as it is.
 
-## Two phones keep both phones' rewards (security, 11.12)
-- **OUR DESIGN.** When two phones of one account each log a workout before they sync, the merge now adds the xp and drachmas stored on each workout that only the other phone had, once, and keeps the quests claimed on either phone. Before, both workouts were kept but the points and drachmas of one of them were lost on both phones. An achievement earned on both phones is paid once.
-
 ## Blank-looking characters do not make a new name (security, 11.12)
 - **OUR DESIGN.** The crew's look-alike name check now also ignores characters that show as empty space (braille blank, Hangul fillers and other special spaces). Before, "יוסי" plus one such character could join next to the real יוסי and look exactly like him. Names already in a crew are not changed (migration 031).

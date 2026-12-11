@@ -98,21 +98,6 @@ export function mergeData(cur, inc) {
   if (fresh || !c.game) out.game = i.game ?? c.game;
   else if (i.game) {
     out.game = { ...c.game, achievements: { unlocked: { ...(i.game.achievements?.unlocked ?? {}), ...(c.game.achievements?.unlocked ?? {}) } }, maxRankIndex: Math.max(c.game.maxRankIndex ?? -1, i.game.maxRankIndex ?? -1) };
-    // Security nightly 2026-12-11 (OUR DESIGN): xp and drachmas are running totals, so the rewards of workouts that only the
-    // other phone has were lost. Add each such workout's stored rewards once (a workout already here is never counted again),
-    // and keep the quests claimed on either phone.
-    const here = new Set(c.workouts.map((w) => w.id));
-    const mine = c.game.achievements?.unlocked ?? {};
-    let xp = 0, dr = 0;
-    for (const w of i.workouts) {
-      const r = w?.rewards;
-      if (here.has(w?.id) || !r?.rewarded) continue;
-      xp += Number.isFinite(r.xp) ? r.xp : 0;
-      dr += Number.isFinite(r.drachmas) ? r.drachmas : 0;
-      if (Number.isFinite(r.achievementDrachmas) && !(r.achievements ?? []).some((id) => mine[id])) dr += r.achievementDrachmas;
-    }
-    if (xp || dr) out.game = { ...out.game, xp: (Number.isFinite(c.game.xp) ? c.game.xp : 0) + xp, drachmas: (Number.isFinite(c.game.drachmas) ? c.game.drachmas : 0) + dr };
-    out.game.quests = { ...(c.game.quests ?? {}), claimed: { ...(i.game.quests?.claimed ?? {}), ...(c.game.quests?.claimed ?? {}) } };
   }
   return out;
 }
