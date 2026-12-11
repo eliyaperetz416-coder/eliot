@@ -1,4 +1,6 @@
 // Backup file format, validation and merge rules. Pure: no DOM, no storage (see src/ui/backup.js).
+import { MAX_REWARDED_PER_DAY } from './game.mjs';
+export const DELETED_KEEP = 500; // OUR DESIGN: the newest 500 deleted workout ids are remembered
 export const BACKUP_FORMAT = 'demigod-backup';
 export const BACKUP_VERSION = 1;
 export const EXPORT_REMINDER_DAYS = 28; // OUR DESIGN: nag after 4 weeks without a backup
@@ -17,7 +19,7 @@ export function checksum(str) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
-export const EMPTY_DATA = Object.freeze({ profile: null, bodyweight: [], workouts: [], routines: [], folders: [], plans: [], custom: [], blobs: {}, game: null, settings: {}, renames: {}, requests: [], bases: {}, model: null, schedule: null, crew: null });
+export const EMPTY_DATA = Object.freeze({ profile: null, bodyweight: [], workouts: [], routines: [], folders: [], plans: [], custom: [], blobs: {}, game: null, settings: {}, renames: {}, requests: [], bases: {}, model: null, schedule: null, crew: null, deleted: { workouts: [] } });
 const ARRAYS = ['bodyweight', 'workouts', 'routines', 'folders', 'plans', 'custom', 'requests'];
 
 export function buildBackup({ data, appVersion, now }) {
@@ -40,6 +42,8 @@ export function validData(d) {
   for (const w of d.workouts ?? []) if (!objs(w.entries) || !(w.entries ?? []).every((e) => objs(e.sets))) return false;
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
   for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string') return false;
+  // two phones (OUR DESIGN, 2026-12-11): the ids of deleted workouts travel with the data so a merge never brings them back
+  if (d.deleted != null && (typeof d.deleted !== 'object' || Array.isArray(d.deleted) || (d.deleted.workouts != null && !(Array.isArray(d.deleted.workouts) && d.deleted.workouts.every((x) => typeof x === 'string'))))) return false;
   // Security nightly 2026-12-10 (OUR DESIGN): a day key must be "YYYY-MM-DD" text, or the streak math throws and the app cannot open again
   const day = (v) => v == null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
   for (const x of [...(d.workouts ?? []), ...(d.bodyweight ?? [])]) if (!day(x.dateKey)) return false;
@@ -78,9 +82,12 @@ export function mergeData(cur, inc) {
   const c = { ...EMPTY_DATA, ...cur };
   const i = { ...EMPTY_DATA, ...inc };
   const fresh = c.workouts.length === 0;
+  const gone = [...new Set([...(c.deleted?.workouts ?? []), ...(i.deleted?.workouts ?? [])])].slice(-DELETED_KEEP);
+  const goneSet = new Set(gone);
   const out = {
     ...c,
-    workouts: union(c.workouts, i.workouts, (w) => w.id),
+    workouts: union(c.workouts, i.workouts, (w) => w.id).filter((w) => !goneSet.has(w?.id)),
+    deleted: { workouts: gone },
     bodyweight: union(c.bodyweight, i.bodyweight, (e) => e.dateKeyTime),
     routines: union(c.routines, i.routines, (x) => x.id),
     folders: union(c.folders, i.folders, (x) => x.id),
@@ -98,6 +105,25 @@ export function mergeData(cur, inc) {
   if (fresh || !c.game) out.game = i.game ?? c.game;
   else if (i.game) {
     out.game = { ...c.game, achievements: { unlocked: { ...(i.game.achievements?.unlocked ?? {}), ...(c.game.achievements?.unlocked ?? {}) } }, maxRankIndex: Math.max(c.game.maxRankIndex ?? -1, i.game.maxRankIndex ?? -1) };
+    // Two phones (OUR DESIGN, 2026-12-11): xp and drachmas are running totals, so the rewards of a workout that only the other
+    // phone has were lost. Add the rewards stored on each such workout once: never for a workout this phone already has, never
+    // for one deleted on either phone, and not past the daily limit of rewarded workouts. An achievement already unlocked here
+    // is not paid again. Quests claimed on either phone stay claimed.
+    const here = new Set(c.workouts.map((w) => w?.id));
+    const mine = c.game.achievements?.unlocked ?? {};
+    const perDay = {};
+    for (const w of c.workouts) if (w?.rewards?.rewarded && !goneSet.has(w.id)) perDay[w.dateKey] = (perDay[w.dateKey] ?? 0) + 1;
+    let xp = 0, dr = 0;
+    for (const w of i.workouts) {
+      const r = w?.rewards;
+      if (!r?.rewarded || here.has(w.id) || goneSet.has(w.id) || (perDay[w.dateKey] ?? 0) >= MAX_REWARDED_PER_DAY) continue;
+      perDay[w.dateKey] = (perDay[w.dateKey] ?? 0) + 1;
+      xp += Number.isFinite(r.xp) ? r.xp : 0;
+      dr += Number.isFinite(r.drachmas) ? r.drachmas : 0;
+      if (Number.isFinite(r.achievementDrachmas) && !(r.achievements ?? []).some((id) => mine[id])) dr += r.achievementDrachmas;
+    }
+    if (xp || dr) out.game = { ...out.game, xp: (Number.isFinite(c.game.xp) ? c.game.xp : 0) + xp, drachmas: (Number.isFinite(c.game.drachmas) ? c.game.drachmas : 0) + dr };
+    out.game.quests = { ...(c.game.quests ?? {}), claimed: { ...(i.game.quests?.claimed ?? {}), ...(c.game.quests?.claimed ?? {}) } };
   }
   return out;
 }
