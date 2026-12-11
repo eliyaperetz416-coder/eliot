@@ -458,3 +458,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Two phones keep both phones' rewards (security, 11.12)
 - **OUR DESIGN.** When two phones of one account each log a workout before they sync, the merge now adds the xp and drachmas stored on each workout that only the other phone had, once, and keeps the quests claimed on either phone. Before, both workouts were kept but the points and drachmas of one of them were lost on both phones. An achievement earned on both phones is paid once.
+
+## Blank-looking characters do not make a new name (security, 11.12)
+- **OUR DESIGN.** The crew's look-alike name check now also ignores characters that show as empty space (braille blank, Hangul fillers and other special spaces). Before, "יוסי" plus one such character could join next to the real יוסי and look exactly like him. Names already in a crew are not changed (migration 031).
