@@ -1,5 +1,5 @@
 import { bottomDrift } from './core/viewport.mjs';
-import { DIR, LANGS, detectLanguage, setDictionaries, setGender, setLanguage, t } from './core/i18n.mjs';
+import { DEFAULT_LANG, DIR, LANGS, setDictionaries, setGender, setLanguage, t } from './core/i18n.mjs';
 import { identityOf } from './core/profile.mjs';
 import { setReady, applyUpdate, watchForUpdates, onUpdate } from './ui/update-state.js';
 import { APP_VERSION } from './version.js';
@@ -226,7 +226,9 @@ async function boot() {
   let morningTimer = null;
   const morningSoon = () => { clearTimeout(morningTimer); morningTimer = setTimeout(syncMorning, 2000); };
   subscribe(morningSoon); onSettings(morningSoon); morningSoon();
-  const lang = [settings.lang, store.profile?.lang].find((l) => LANGS.includes(l)) ?? detectLanguage(navigator.language);
+  // Elia 11.12: a new phone starts in English whatever its own language (OUR DESIGN); the sign-in screen has the switch to Hebrew.
+  // A language already picked (settings, or the profile from the first run) is kept.
+  const lang = [settings.lang, store.profile?.lang].find((l) => LANGS.includes(l)) ?? DEFAULT_LANG;
   setLanguage(lang);
   document.documentElement.lang = lang;
   screens = buildScreens({ onLanguage: changeLanguage });
@@ -312,6 +314,11 @@ function registerServiceWorker() {
 /** A failed first request (bad network, a busy server) must never leave a black page: try again a few times, then say so (OUR DESIGN). */
 // Launch day lock (spec section 3): only the dictionaries load, then the lock screen. Data, store, crew and the account
 // are never touched while locked.
+/** The language this phone already picked, read straight from the saved settings (the lock screen opens before they load). */
+function savedLanguage() {
+  try { const l = JSON.parse(localStorage.getItem('dg.settings'))?.lang; return LANGS.includes(l) ? l : null; } catch { return null; }
+}
+
 async function bootLocked() {
   const [he, en] = await Promise.all(LANGS.map((l) => fetch(`src/data/i18n/${l}.json`).then((r) => r.json())));
   setDictionaries({ he, en });
@@ -322,7 +329,7 @@ async function bootLocked() {
     document.title = t('app.name');
     app.replaceChildren(maintenanceScreen({ onSwitch: () => draw(lang === 'he' ? 'en' : 'he') }));
   };
-  draw(detectLanguage(navigator.language));
+  draw(savedLanguage() ?? DEFAULT_LANG);
   nav.replaceChildren();
   document.getElementById('rest-root').replaceChildren();
   document.documentElement.dataset.ready = '1';

@@ -161,8 +161,16 @@ async function postThree(page) {
   await page.waitForTimeout(300);
 }
 
+/** English is the default for a new phone (Elia, 11.12), whatever the phone's own language. The Hebrew runs start as a phone
+ * where Hebrew was already picked (the same saved setting the language switch writes), unless a test empties the storage. */
+async function langContext(lang, opts) {
+  const ctx = await browser.newContext(opts);
+  if (lang === 'he') await ctx.addInitScript(() => { try { if (!localStorage.getItem('dg.settings')) localStorage.setItem('dg.settings', JSON.stringify({ lang: 'he' })); } catch { /* ignore */ } });
+  return ctx;
+}
+
 for (const lang of ['he', 'en']) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', hasTouch: true });
+  const ctx = await langContext(lang, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', hasTouch: true });
   const reqFake = createFakeCrew(); // the exercise-request inbox never reaches the real server in tests
   const account = await installFakeSupabase(ctx);
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(submit_exercise_request|my_exercise_requests)/, reqFake.handle);
@@ -1316,7 +1324,7 @@ for (const lang of ['he', 'en']) {
     const fake = createFakeCrew();
     await fake.install(ctx);
     // a second friend on another phone
-    const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', serviceWorkers: 'block' });
+    const ctx2 = await langContext(lang, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', serviceWorkers: 'block' });
     await fake.install(ctx2);
     await installFakeSupabase(ctx2);
     const p2 = await ctx2.newPage();
@@ -1467,7 +1475,7 @@ for (const lang of ['he', 'en']) {
       await page.waitForTimeout(300);
       await page.evaluate(async () => { const { saveSchedule, deleteRoutine } = await import('./src/ui/store.js'); await saveSchedule({ days: {}, done: {} }); await deleteRoutine('r-share'); });
       // leader: chip, tools only for the leader, rename, new code, remove a member, hand over and back
-      const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', serviceWorkers: 'block' });
+      const ctx3 = await langContext(lang, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: lang === 'he' ? 'he-IL' : 'en-US', serviceWorkers: 'block' });
       await installFakeSupabase(ctx3);
       try {
         await fake.install(ctx3);
@@ -2154,7 +2162,7 @@ for (const lang of ['he', 'en']) {
   await ctx.close();
 }
 
-const phone = (over = {}) => browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL', serviceWorkers: 'block', ...over });
+const phone = (over = {}) => langContext('he', { viewport: { width: 390, height: 844 }, locale: 'he-IL', serviceWorkers: 'block', ...over });
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 /** A phone that already has data from before accounts: profile, 2 workouts, a crew spot. */
 /** After signing in on a phone that already had (or pulled) data: answer "not now" to notifications and close what is new,
@@ -2189,6 +2197,19 @@ await check('accounts: iPhone in Safari sees the install screen before sign-in',
   assert.equal(await p.locator('#google').count(), 0);
   await p.screenshot({ path: `${shots}he-onb-0-ios-install.png` });
   await p.click('.ob-actions .btn-ghost'); await p.waitForSelector('#google');
+  await c.close();
+});
+
+await check('language: a new phone starts in English even when the phone is in Hebrew; the switch on the sign-in screen picks Hebrew and it stays', async () => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'he-IL', serviceWorkers: 'block' }); await installFakeSupabase(c);
+  const p = await c.newPage(); p.on('pageerror', (e) => errors.push(`language: ${e.message}`));
+  await p.goto(base); await p.waitForSelector('html[data-ready="1"] #google');
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
+  assert.equal(await p.evaluate(() => document.documentElement.dir), 'ltr');
+  await p.click('.ob-lang[lang="he"]');
+  await p.waitForFunction(() => document.documentElement.lang === 'he' && document.documentElement.dir === 'rtl');
+  await p.reload(); await p.waitForSelector('html[data-ready="1"] #google');
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'he', 'the picked language stays after a reload');
   await c.close();
 });
 
@@ -2435,8 +2456,9 @@ await check('maintenance lock: only "Updating." with the return time and a langu
   const lockServer = await serve(0, { locked: true });
   const lockBase = `http://localhost:${lockServer.address().port}/`;
   try {
-    for (const [locale, title] of [['he-IL', 'מתעדכנים.'], ['en-US', 'Updating.'], ['ru-RU', 'Updating.']]) {
-      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale, serviceWorkers: 'block' });
+    // a new phone sees English whatever its own language (Elia, 11.12); a phone where Hebrew was picked keeps Hebrew
+    for (const [locale, title, picked] of [['he-IL', 'Updating.'], ['he-IL', 'מתעדכנים.', 'he'], ['en-US', 'Updating.'], ['ru-RU', 'Updating.']]) {
+      const ctx = await langContext(picked, { viewport: { width: 390, height: 844 }, locale, serviceWorkers: 'block' });
       const page = await ctx.newPage();
       await page.goto(lockBase);
       await page.waitForSelector('html[data-ready="1"]');

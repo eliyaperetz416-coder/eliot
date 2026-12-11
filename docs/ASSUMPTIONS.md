@@ -458,3 +458,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Blank-looking characters do not make a new name (security, 11.12)
 - **OUR DESIGN.** The crew's look-alike name check now also ignores characters that show as empty space (braille blank, Hangul fillers and other special spaces). Before, "יוסי" plus one such character could join next to the real יוסי and look exactly like him. Names already in a crew are not changed (migration 031).
+
+## English is the default language (Elia, 11.12)
+- **OUR DESIGN.** A new phone opens Demigod in English, whatever language the phone itself is set to. The sign-in screen (and the "Updating." screen) has the switch to Hebrew, and the choice is kept. Before, a phone set to Hebrew opened in Hebrew. People who already use the app keep the language they have: it is saved in their settings or profile.

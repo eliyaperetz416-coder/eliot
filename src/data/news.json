@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.58.3",
+  "he": [
+   "אנגלית היא עכשיו שפת ברירת המחדל למשתמשים חדשים. מי שכבר משתמש בעברית נשאר בעברית."
+  ],
+  "en": [
+   "English is now the default language for new users. If you already use Hebrew, nothing changes."
+  ]
+ },
+ {
   "v": "1.58.2",
   "he": [
    "3 תיקוני אבטחה שצוות הבדיקות מצא."
