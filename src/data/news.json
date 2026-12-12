@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.58.4",
+  "he": [
+   "תיקון: כשמתאמנים משני טלפונים באותו חשבון, הנקודות והדרכמות של שניהם נשמרות, ואימון שנמחק לא חוזר. ועוד 3 תיקוני אבטחה שצוות הבדיקות מצא."
+  ],
+  "en": [
+   "Fix: when you train on two phones with one account, both phones' points and drachmas are kept, and a deleted workout stays deleted. Plus 3 security fixes found by our test team."
+  ]
+ },
+ {
   "v": "1.58.3",
   "he": [
    "אנגלית היא עכשיו שפת ברירת המחדל למשתמשים חדשים. מי שכבר משתמש בעברית נשאר בעברית."
