@@ -4,7 +4,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeData, validData } from '../src/core/backup.mjs';
 
-const w = (id, xp, drachmas, dateKey = '2026-12-10', extra = {}) => ({ id, startedMs: 1, dateKey, entries: [], rewards: { rewarded: true, xp, drachmas, achievements: [], achievementDrachmas: 0, ...extra } });
+// 20 done sets, each a record: the workout is worth up to 750 XP / 380 drachmas, more than the rewards these tests store
+const big = () => [{ exerciseId: 'x', sets: Array.from({ length: 20 }, () => ({ done: true, type: 'normal', weight: 50, reps: 5, prAllTime: true })) }];
+const w = (id, xp, drachmas, dateKey = '2026-12-10', extra = {}) => ({ id, startedMs: 1, dateKey, entries: big(), rewards: { rewarded: true, xp, drachmas, achievements: [], achievementDrachmas: 0, ...extra } });
 const game = (xp, drachmas, claimed = {}, unlocked = {}) => ({ id: 'me', xp, drachmas, quests: { claimed }, achievements: { unlocked }, maxRankIndex: 0 });
 
 test('each phone logged a workout offline: both workouts and both rewards are kept', () => {
@@ -45,4 +47,41 @@ test('the deleted list must be a list of ids', () => {
   assert.equal(validData({ deleted: { workouts: ['a'] } }), true);
   assert.equal(validData({ deleted: { workouts: [1] } }), false);
   assert.equal(validData({ deleted: [] }), false);
+});
+
+// Security nightly 2026-12-12: the attacker team found that a Shake, a Boost and a streak milestone active on both phones were paid twice.
+test('a shake, boost and milestone used on both phones are paid once', async () => {
+  const { applyPost, newGame } = await import('../src/core/gamestate.mjs');
+  const set = () => ({ done: true, type: 'normal', weight: 50, reps: 5 });
+  const wk = (id, dateKey) => ({ id, startedMs: Date.parse(dateKey + 'T10:00:00Z'), dateKey, entries: [{ exerciseId: 'x', sets: [set(), set(), set(), set()] }] });
+  let g = newGame(); const hist = [];
+  for (let d = 5; d <= 10; d++) { const x = wk('h' + d, `2026-12-${String(d).padStart(2, '0')}`); hist.push(x); g = applyPost({ game: g, workout: x, workouts: [...hist], byId: {}, now: Date.parse(x.dateKey) }).game; }
+  g.inventory.shakeActive = true; g.inventory.boostActive = true;
+  const post = (phone, x) => { const workouts = [...phone.workouts, x]; return { workouts, game: applyPost({ game: phone.game, workout: x, workouts, byId: {}, now: Date.parse(x.dateKey) }).game }; };
+  const start = { workouts: hist, game: g };
+  const A = post(structuredClone(start), wk('A1', '2026-12-11'));
+  const B = post(structuredClone(start), wk('B1', '2026-12-11'));
+  const one = post(post(structuredClone(start), wk('A1', '2026-12-11')), wk('B1', '2026-12-11'));
+  const m = mergeData(B, A);
+  assert.ok(m.game.xp <= one.game.xp && m.game.drachmas <= one.game.drachmas, `merged ${m.game.xp}/${m.game.drachmas} vs one phone ${one.game.xp}/${one.game.drachmas}`);
+  assert.ok(m.game.xp > B.game.xp, 'the other phone\'s base XP is still added');
+});
+
+test('a crafted reward is never worth more than the workout, and a doubled id is paid once', () => {
+  const here = { workouts: [], game: game(0, 0) };
+  here.workouts = [w('mine', 10, 10, '2026-12-01')];
+  const forged = { ...w('f', 1e9, 1e9, '2026-12-02'), entries: [{ exerciseId: 'x', sets: [{ done: true, type: 'normal', weight: 50, reps: 5 }] }] };
+  const m = mergeData(here, { workouts: [forged, forged, w('d', 100, 50, '2026-12-03'), w('d', 100, 50, '2026-12-03')], game: game(0, 0) });
+  assert.ok(m.game.xp < 1000 && m.game.drachmas < 1000);
+  assert.deepEqual(m.workouts.map((x) => x.id), ['mine', 'f', 'd']);
+  const once = mergeData(here, { workouts: [w('d', 100, 50, '2026-12-03')], game: game(0, 0) });
+  const twice = mergeData(here, { workouts: [w('d', 100, 50, '2026-12-03'), w('d', 100, 50, '2026-12-03')], game: game(0, 0) });
+  assert.equal(twice.game.xp, once.game.xp); assert.equal(twice.game.drachmas, once.game.drachmas);
+});
+
+test('this phone\'s own deletions are kept when the deleted list is full', () => {
+  const theirs = Array.from({ length: 500 }, (_, k) => 't' + k);
+  const m = mergeData({ workouts: [w('a', 1, 1)], game: game(0, 0), deleted: { workouts: ['mine-del'] } }, { workouts: [], game: game(0, 0), deleted: { workouts: theirs } });
+  assert.ok(m.deleted.workouts.includes('mine-del'));
+  assert.equal(m.deleted.workouts.length, 500);
 });
