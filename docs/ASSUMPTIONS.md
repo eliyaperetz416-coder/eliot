@@ -464,3 +464,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A new invite code or crew name only from the current leader (security, 12.12)
 - **OUR DESIGN.** Changing the invite code and renaming the crew now wait their turn with handing over the lead, removing and leaving, and check the caller is still the leader. Before, a leader who left the crew and at the same instant asked for a new code could still change it after leaving. Normal use does not change (migration 032).
+
+## A crew name is one plain line (security, 12.12)
+- **OUR DESIGN.** Line breaks, invisible characters and text-direction characters are removed from crew names, on the server and again in the invite text. Before, a leader could hide a fake link line inside the crew name, and another member who tapped "Invite" sent it out under their own name. Names already stored are cleaned the same way; normal names do not change (migration 033).
