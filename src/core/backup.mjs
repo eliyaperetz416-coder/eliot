@@ -1,5 +1,6 @@
 // Backup file format, validation and merge rules. Pure: no DOM, no storage (see src/ui/backup.js).
-import { MAX_REWARDED_PER_DAY } from './game.mjs';
+import { MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, workoutRewards } from './game.mjs';
+import { MILESTONES } from './streak.mjs';
 export const DELETED_KEEP = 500; // OUR DESIGN: the newest 500 deleted workout ids are remembered
 export const BACKUP_FORMAT = 'demigod-backup';
 export const BACKUP_VERSION = 1;
@@ -82,7 +83,8 @@ export function summarize(data) {
   return { workouts: d.workouts.length, sets: d.workouts.reduce((n, w) => n + (w.stats?.workingSets ?? 0), 0), routines: d.routines.length, plans: d.plans.length, custom: d.custom.length, bodyweight: d.bodyweight.length };
 }
 
-const union = (cur, inc, key) => { const seen = new Set(cur.map(key)); return [...cur, ...inc.filter((x) => !seen.has(key(x)))]; };
+// An id that comes twice in the incoming list is added once (security nightly 2026-12-12)
+const union = (cur, inc, key) => { const seen = new Set(cur.map(key)); return [...cur, ...inc.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; })]; };
 
 /**
  * Merge keeps everything you already have and adds what is missing (matched by id).
@@ -93,7 +95,8 @@ export function mergeData(cur, inc) {
   const c = { ...EMPTY_DATA, ...cur };
   const i = { ...EMPTY_DATA, ...inc };
   const fresh = c.workouts.length === 0;
-  const gone = [...new Set([...(c.deleted?.workouts ?? []), ...(i.deleted?.workouts ?? [])])].slice(-DELETED_KEEP);
+  // This phone's own deletions go last, so they are the ones kept when the list is cut to its size
+  const gone = [...new Set([...(i.deleted?.workouts ?? []), ...(c.deleted?.workouts ?? [])])].slice(-DELETED_KEEP);
   const goneSet = new Set(gone);
   const out = {
     ...c,
@@ -124,16 +127,31 @@ export function mergeData(cur, inc) {
     const mine = c.game.achievements?.unlocked ?? {};
     const perDay = {};
     for (const w of c.workouts) if (w?.rewards?.rewarded && !goneSet.has(w.id)) perDay[w.dateKey] = (perDay[w.dateKey] ?? 0) + 1;
+    // Security nightly 2026-12-12 (OUR DESIGN): only the BASE rewards of the other phone's workout are added, never more than the
+    // workout itself is worth. An XP Shake or Drachma Boost that was active on both phones was already used here, so its bonus is not
+    // paid a second time, and a streak milestone is paid only if this phone has not paid it.
+    const fin = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+    const paid = new Set(Array.isArray(c.game.streak?.milestonesPaid) ? c.game.streak.milestonesPaid : []);
+    const newPaid = [];
+    const seen = new Set();
     let xp = 0, dr = 0;
     for (const w of i.workouts) {
       const r = w?.rewards;
-      if (!r?.rewarded || here.has(w.id) || goneSet.has(w.id) || (perDay[w.dateKey] ?? 0) >= MAX_REWARDED_PER_DAY) continue;
+      if (!r?.rewarded || here.has(w.id) || seen.has(w.id) || goneSet.has(w.id) || (perDay[w.dateKey] ?? 0) >= MAX_REWARDED_PER_DAY) continue;
+      seen.add(w.id);
       perDay[w.dateKey] = (perDay[w.dateKey] ?? 0) + 1;
-      xp += Number.isFinite(r.xp) ? r.xp : 0;
-      dr += Number.isFinite(r.drachmas) ? r.drachmas : 0;
+      let worth;
+      try { worth = workoutRewards(w); } catch { worth = { xp: 0, drachmas: 0 }; }
+      const ms = Array.isArray(r.milestones) ? r.milestones : [];
+      const xpBase = Number.isFinite(r.xpBase) ? r.xpBase : fin(r.xp) / (r.shake ? XP_SHAKE_MULTIPLIER : 1);
+      const drBase = Number.isFinite(r.drachmasBase) ? r.drachmasBase : Math.max(0, fin(r.drachmas) - ms.reduce((n, m) => n + fin(m?.drachmas), 0)) / (r.boost ? 2 : 1);
+      xp += Math.min(fin(xpBase), worth.xp);
+      dr += Math.min(fin(drBase), worth.drachmas);
+      for (const m of ms) if (Number.isFinite(m?.days) && !paid.has(m.days)) { paid.add(m.days); newPaid.push(m.days); dr += Math.min(fin(m.drachmas), MILESTONES[m.days] ?? 0); }
       if (Number.isFinite(r.achievementDrachmas) && !(r.achievements ?? []).some((id) => mine[id])) dr += r.achievementDrachmas;
     }
     if (xp || dr) out.game = { ...out.game, xp: (Number.isFinite(c.game.xp) ? c.game.xp : 0) + xp, drachmas: (Number.isFinite(c.game.drachmas) ? c.game.drachmas : 0) + dr };
+    if (newPaid.length && c.game.streak) out.game.streak = { ...c.game.streak, milestonesPaid: [...paid] };
     out.game.quests = { ...(c.game.quests ?? {}), claimed: { ...(i.game.quests?.claimed ?? {}), ...(c.game.quests?.claimed ?? {}) } };
   }
   return out;

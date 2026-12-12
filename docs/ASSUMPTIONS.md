@@ -475,4 +475,5 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Elia approved the full fix on 11.12. When two phones of one account each log a workout before they sync, the merge now keeps both phones' xp and drachmas: it adds the rewards stored on each workout that only the other phone had, once. Quests claimed on either phone stay claimed.
 - The app now remembers the ids of the newest 500 deleted workouts and sends them with the account data. A workout deleted on one phone is removed on the other too, it never comes back from the other phone, and it is never paid again.
 - The limit of rewarded workouts a day still holds across phones: a workout past the limit adds nothing. An achievement already unlocked on this phone is not paid again.
-- Accepted: an XP Shake or Drachma Boost that was active on both phones before they split can be used once on each. Shop purchases are still taken from one phone.
+- Accepted: shop purchases are still taken from one phone.
+- Only the base reward of the other phone's workout is added, never more than the workout itself is worth (security, 12.12): an XP Shake or Drachma Boost that was active on both phones is not paid twice, a streak milestone is paid only once, and the same workout listed twice is counted once.
