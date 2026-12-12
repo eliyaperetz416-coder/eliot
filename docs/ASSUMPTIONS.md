@@ -461,3 +461,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## English is the default language (Elia, 11.12)
 - **OUR DESIGN.** A new phone opens Demigod in English, whatever language the phone itself is set to. The sign-in screen (and the "Updating." screen) has the switch to Hebrew, and the choice is kept. Before, a phone set to Hebrew opened in Hebrew. People who already use the app keep the language they have: it is saved in their settings or profile.
+
+## A broken plan or saved workout cannot lock Today (security, 12.12)
+- **OUR DESIGN.** A copy from the cloud is refused when a plan has no days or no "done" list, or a saved workout has no exercise list. A phone that already holds such a plan or saved workout drops it when the app opens. Before, one broken plan from the cloud crashed the Today and Plans screens at every start, on every phone of the account. Normal plans and saved workouts are kept as they are.

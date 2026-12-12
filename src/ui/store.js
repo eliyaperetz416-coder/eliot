@@ -1,6 +1,7 @@
 // App state: profile, bodyweight log, posted workouts, draft, bests. Loaded once, persisted to IndexedDB.
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
+import { routineOk, planOk } from '../core/backup.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
 import { overallRating } from '../core/ranks.mjs';
 import { rankBonus, setWeeklyGoal, setQuestClaims } from '../core/bonus.mjs';
@@ -53,11 +54,15 @@ async function loadCustom() {
 }
 
 export async function initStore() {
-  const [profile, bw, workouts, draftDb, routines, folders, plans, gameRaw] = await Promise.all([
+  let [profile, bw, workouts, draftDb, routines, folders, plans, gameRaw] = await Promise.all([
     dbGet('profile', 'me').catch(() => null), dbAll('bodyweight').catch(() => []), dbAll('workouts').catch(() => []), dbGet('draft', 'current').catch(() => null),
     dbAll('routines').catch(() => []), dbAll('folders').catch(() => []), dbAll('plans').catch(() => []), dbGet('game', 'me').catch(() => null),
   ]);
   store.game = migrateGame(gameRaw);
+  // Security nightly 2026-12-12 (OUR DESIGN): a broken saved workout or plan is dropped on load, so it cannot crash Today or Plans
+  const broken = [...routines.filter((r) => !routineOk(r)).map((r) => ['routines', r]), ...plans.filter((p) => !planOk(p)).map((p) => ['plans', p])];
+  routines = routines.filter(routineOk); plans = plans.filter(planOk);
+  for (const [k, x] of broken) if (x && x.id != null) dbDelete(k, x.id).catch(() => {});
   store.routines = routines.sort((a, b) => a.createdMs - b.createdMs); store.folders = folders; store.plans = plans.sort((a, b) => a.createdMs - b.createdMs);
   await loadCustom();
   setRenames(await dbGet('kv', 'renames').catch(() => null));
