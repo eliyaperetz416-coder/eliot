@@ -461,3 +461,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## English is the default language (Elia, 11.12)
 - **OUR DESIGN.** A new phone opens Demigod in English, whatever language the phone itself is set to. The sign-in screen (and the "Updating." screen) has the switch to Hebrew, and the choice is kept. Before, a phone set to Hebrew opened in Hebrew. People who already use the app keep the language they have: it is saved in their settings or profile.
+
+## A new invite code or crew name only from the current leader (security, 12.12)
+- **OUR DESIGN.** Changing the invite code and renaming the crew now wait their turn with handing over the lead, removing and leaving, and check the caller is still the leader. Before, a leader who left the crew and at the same instant asked for a new code could still change it after leaving. Normal use does not change (migration 032).
