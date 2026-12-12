@@ -112,9 +112,17 @@ export function unreadCount(messages, lastSeenId, myMemberId) {
 }
 
 export function inviteText({ name, code, url }, lang) {
+  // OUR DESIGN (security 12.12): the crew name is one plain line here, so a name with line breaks or
+  // direction characters cannot add its own lines (such as a fake link) to the message a member sends.
+  name = oneLine(name);
   return lang === 'he'
     ? `מצטרפים אליי לקבוצה "${name}" ב-Demigod?\nפותחים ${url} ובוחרים "הצטרף לקבוצה".\nקוד: ${code}`
     : `Join my crew "${name}" on Demigod.\nOpen ${url} and choose "Join a crew".\nCode: ${code}`;
+}
+
+/** Removes control, invisible and direction characters and folds every run of spaces/line breaks into one space. */
+export function oneLine(s) {
+  return String(s ?? '').replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb]/g, '').replace(/\s+/g, ' ').trim();
 }
 
 /** The push key arrives as base64url text; the browser wants bytes. */
