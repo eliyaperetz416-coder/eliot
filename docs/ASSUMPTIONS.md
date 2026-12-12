@@ -467,3 +467,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A crew name is one plain line (security, 12.12)
 - **OUR DESIGN.** Line breaks, invisible characters and text-direction characters are removed from crew names, on the server and again in the invite text. Before, a leader could hide a fake link line inside the crew name, and another member who tapped "Invite" sent it out under their own name. Names already stored are cleaned the same way; normal names do not change (migration 033).
+
+## A broken plan or saved workout cannot lock Today (security, 12.12)
+- **OUR DESIGN.** A copy from the cloud is refused when a plan has no days or no "done" list, or a saved workout has no exercise list. A phone that already holds such a plan or saved workout drops it when the app opens. Before, one broken plan from the cloud crashed the Today and Plans screens at every start, on every phone of the account. Normal plans and saved workouts are kept as they are.

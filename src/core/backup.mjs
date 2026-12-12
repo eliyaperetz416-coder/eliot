@@ -28,6 +28,14 @@ export function buildBackup({ data, appVersion, now }) {
 const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /** True when `d` has the shape of our data (a backup's data, or the snapshot that comes down from the account). */
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const objList = (v) => Array.isArray(v) && v.every(isObj);
+/** A saved workout (routine) the screens can read: an id and a list of entries. */
+export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries);
+/** A plan the screens can read: an id, days that each have a list of entries, and a list of done day ids. */
+export const planOk = (p) => isObj(p) && typeof p.id === 'string' && objList(p.days) && p.days.every((d) => objList(d.entries))
+  && Array.isArray(p.done) && p.done.every((x) => typeof x === 'string');
+
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
@@ -39,6 +47,9 @@ export function validData(d) {
   const objs = (v) => v == null || (Array.isArray(v) && v.every((x) => x && typeof x === 'object' && !Array.isArray(x)));
   for (const w of d.workouts ?? []) if (!objs(w.entries) || !(w.entries ?? []).every((e) => objs(e.sets))) return false;
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
+  // Security nightly 2026-12-12 (OUR DESIGN): a saved workout or plan must have its lists, or Today and Plans crash at every start
+  for (const r of d.routines ?? []) if (!routineOk(r)) return false;
+  for (const p of d.plans ?? []) if (!planOk(p)) return false;
   for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string') return false;
   // Security nightly 2026-12-10 (OUR DESIGN): a day key must be "YYYY-MM-DD" text, or the streak math throws and the app cannot open again
   const day = (v) => v == null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));

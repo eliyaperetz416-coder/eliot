@@ -6,7 +6,7 @@ import { buildNumbers } from '../scripts/build-numbers.mjs';
 
 const DAY = 86400000;
 const w = (id, ms = 1e12) => ({ id, startedMs: ms, stats: { workingSets: 3 } });
-const data = (over = {}) => ({ profile: { name: 'A' }, bodyweight: [{ dateKeyTime: 'k1', kg: 80 }], workouts: [w('a'), w('b')], routines: [{ id: 'r1' }], folders: [], plans: [], custom: [], blobs: {}, game: { xp: 5, achievements: { unlocked: { x: '2026-01-01' } }, maxRankIndex: 7 }, settings: { lang: 'he' }, ...over });
+const data = (over = {}) => ({ profile: { name: 'A' }, bodyweight: [{ dateKeyTime: 'k1', kg: 80 }], workouts: [w('a'), w('b')], routines: [{ id: 'r1', entries: [] }], folders: [], plans: [], custom: [], blobs: {}, game: { xp: 5, achievements: { unlocked: { x: '2026-01-01' } }, maxRankIndex: 7 }, settings: { lang: 'he' }, ...over });
 const file = (d = data()) => JSON.stringify(buildBackup({ data: d, appVersion: '1.0.0', now: 5 }));
 
 test('round trip passes validation and keeps the data', () => {
