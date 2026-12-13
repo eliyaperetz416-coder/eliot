@@ -21,7 +21,14 @@ export const data = () => cache;
 /** Custom exercises live next to the library: same lists, same lookups. imageUrl is an object URL made from the stored photo. */
 export function registerCustom(ex, imageUrl = '') {
   const d = cache;
+  // Security nightly 2026-12-13 (OUR DESIGN): a custom exercise never replaces a library exercise, and its rating curve
+  // always comes from the library exercise it "counts like", never from the stored record (which a cloud copy could carry).
+  if (d.byId[ex.id] && !d.byId[ex.id].custom) return null;
   const rec = { ...ex, image: imageUrl, image2: '' };
+  delete rec.R; delete rec.family; delete rec.bwFactor; delete rec.perHand;
+  const like = ex.countsLike ? d.byId[ex.countsLike] : null;
+  if (like && !like.custom && like.ranked) { rec.ranked = true; rec.R = like.R; rec.family = like.family; if (like.bwFactor) rec.bwFactor = like.bwFactor; if (like.perHand) rec.perHand = true; }
+  else { rec.ranked = false; rec.countsLike = null; }
   applyName(rec);
   const i = d.exercises.findIndex((e) => e.id === ex.id);
   if (i >= 0) d.exercises[i] = rec; else d.exercises.push(rec);

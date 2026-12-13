@@ -39,6 +39,13 @@ export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(
 export const planOk = (p) => isObj(p) && typeof p.id === 'string' && objList(p.days) && p.days.every((d) => objList(d.entries))
   && Array.isArray(p.done) && p.done.every((x) => typeof x === 'string');
 
+const strList = (v) => v == null || (Array.isArray(v) && v.every((x) => typeof x === 'string'));
+const optStr = (v) => v == null || typeof v === 'string';
+/** A custom exercise as the app makes it: a "custom-" id, text names, lists of muscle names and of note lines. */
+export const customOk = (x) => isObj(x) && typeof x.id === 'string' && /^custom-[\w-]{1,60}$/.test(x.id)
+  && optStr(x.nameEn) && optStr(x.nameHe) && optStr(x.equipment) && optStr(x.type) && optStr(x.muscleGroup) && optStr(x.countsLike)
+  && strList(x.primaryMuscles) && strList(x.secondaryMuscles) && strList(x.instructionsEn) && strList(x.instructionsHe);
+
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
@@ -62,6 +69,8 @@ export function validData(d) {
   // v1.51.2 (security audit): a crew seat must look like ours, and ids must not be names every object already has
   if (d.crew != null && (typeof d.crew !== 'object' || Array.isArray(d.crew) || typeof d.crew.token !== 'string' || d.crew.token.length < 32 || d.crew.token.length > 256)) return false;
   for (const x of d.custom ?? []) if (RESERVED_IDS.has(x.id)) return false;
+  // Security nightly 2026-12-13 (OUR DESIGN): a custom exercise has the shape the app makes, so it cannot take a library id or crash a screen
+  for (const x of d.custom ?? []) if (!customOk(x)) return false;
   return true;
 }
 

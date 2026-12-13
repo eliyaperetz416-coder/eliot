@@ -480,3 +480,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Opening a link never creates a saved workout (security, 13.12)
 - **OUR DESIGN.** A link to a saved workout that does not exist now shows "Workout not found" instead of creating an empty one. Only the app's own "New workout" buttons create one. Before, every tap on a link like ".../#/routine/x" added an "Untitled" workout to the list and to the account.
+
+## A custom exercise cannot replace a library exercise (security, 13.12)
+- **OUR DESIGN.** A copy from the cloud is refused when a custom exercise does not have the shape the app makes (an id starting with "custom-", text names, lists of muscles). A custom exercise never takes the place of a library exercise, and its rank curve always comes from the library exercise it "counts like". Before, a crafted copy could replace, for example, the bench press with a fake curve and give a huge rank. Custom exercises made in the app do not change.
