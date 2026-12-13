@@ -131,6 +131,7 @@ export function mergeData(cur, inc) {
     // workout itself is worth. An XP Shake or Drachma Boost that was active on both phones was already used here, so its bonus is not
     // paid a second time, and a streak milestone is paid only if this phone has not paid it.
     const fin = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+    const streakHere = Number.isFinite(c.game.streak?.current) ? c.game.streak.current : 0;
     const paid = new Set(Array.isArray(c.game.streak?.milestonesPaid) ? c.game.streak.milestonesPaid : []);
     const newPaid = [];
     const seen = new Set();
@@ -147,7 +148,8 @@ export function mergeData(cur, inc) {
       const drBase = Number.isFinite(r.drachmasBase) ? r.drachmasBase : Math.max(0, fin(r.drachmas) - ms.reduce((n, m) => n + fin(m?.drachmas), 0)) / (r.boost ? 2 : 1);
       xp += Math.min(fin(xpBase), worth.xp);
       dr += Math.min(fin(drBase), worth.drachmas);
-      for (const m of ms) if (Number.isFinite(m?.days) && !paid.has(m.days)) { paid.add(m.days); newPaid.push(m.days); dr += Math.min(fin(m.drachmas), MILESTONES[m.days] ?? 0); }
+      // (gamification 12.12) only a milestone this phone's own streak has reached: one it has not reached yet is paid here later
+      for (const m of ms) if (Number.isFinite(m?.days) && !paid.has(m.days) && m.days <= streakHere) { paid.add(m.days); newPaid.push(m.days); dr += Math.min(fin(m.drachmas), MILESTONES[m.days] ?? 0); }
       if (Number.isFinite(r.achievementDrachmas) && !(r.achievements ?? []).some((id) => mine[id])) dr += r.achievementDrachmas;
     }
     if (xp || dr) out.game = { ...out.game, xp: (Number.isFinite(c.game.xp) ? c.game.xp : 0) + xp, drachmas: (Number.isFinite(c.game.drachmas) ? c.game.drachmas : 0) + dr };

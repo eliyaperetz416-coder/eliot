@@ -85,3 +85,16 @@ test('this phone\'s own deletions are kept when the deleted list is full', () =>
   assert.ok(m.deleted.workouts.includes('mine-del'));
   assert.equal(m.deleted.workouts.length, 500);
 });
+
+// Gamification note 12.12: the other phone's milestone must not block a milestone this phone has not reached yet.
+test('a milestone this phone has not reached is left for this phone to pay later', () => {
+  const streak = (current, milestonesPaid = []) => ({ current, best: current, lastWorkoutDate: '2026-12-10', milestonesPaid, broken: null });
+  const here = { workouts: [w('mine', 10, 10, '2026-12-09')], game: { ...game(0, 0), streak: streak(3) } };
+  const other = { workouts: [w('o', 10, 60, '2026-12-10', { drachmasBase: 10, milestones: [{ days: 7, drachmas: 50 }] })], game: game(0, 0) };
+  const m = mergeData(here, other);
+  assert.deepEqual(m.game.streak?.milestonesPaid ?? [], []);
+  assert.equal(m.game.drachmas, 10);
+  const reached = mergeData({ ...here, game: { ...here.game, streak: streak(7) } }, other);
+  assert.deepEqual(reached.game.streak.milestonesPaid, [7]);
+  assert.equal(reached.game.drachmas, 60);
+});

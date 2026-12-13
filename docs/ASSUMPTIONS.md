@@ -477,3 +477,4 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - The limit of rewarded workouts a day still holds across phones: a workout past the limit adds nothing. An achievement already unlocked on this phone is not paid again.
 - Accepted: shop purchases are still taken from one phone.
 - Only the base reward of the other phone's workout is added, never more than the workout itself is worth (security, 12.12): an XP Shake or Drachma Boost that was active on both phones is not paid twice, a streak milestone is paid only once, and the same workout listed twice is counted once.
+- A streak milestone from the other phone is paid here only if this phone's own streak has reached it; otherwise this phone pays it when it gets there (gamification, 13.12).
