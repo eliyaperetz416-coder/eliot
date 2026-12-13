@@ -518,6 +518,7 @@
   "choose.empty": "Empty workout",
   "choose.empty.sub": "Add exercises as you go",
   "routines.title": "My workouts",
+  "routines.notfound": "Workout not found",
   "routines.sub": "Prepare workouts in advance",
   "routines.hint": "Build a workout once. When you start training you just pick it.",
   "routines.new": "New workout",
