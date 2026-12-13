@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.59.0",
+  "he": [
+   "החשבון שומר עכשיו הרבה יותר אימונים (בערך 1,000 במקום 140), ובהגדרות רואים כמה מקום בחשבון כבר בשימוש."
+  ],
+  "en": [
+   "Your account now holds many more workouts (about 1,000 instead of 140), and Settings shows how much account space is used."
+  ]
+ },
+ {
   "v": "1.58.5",
   "he": [
    "3 תיקוני אבטחה שצוות הבדיקות מצא."
