@@ -477,3 +477,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - The limit of rewarded workouts a day still holds across phones: a workout past the limit adds nothing. An achievement already unlocked on this phone is not paid again.
 - Accepted: shop purchases are still taken from one phone.
 - Only the base reward of the other phone's workout is added, never more than the workout itself is worth (security, 12.12): an XP Shake or Drachma Boost that was active on both phones is not paid twice, a streak milestone is paid only once, and the same workout listed twice is counted once.
+
+## A custom exercise cannot replace a library exercise (security, 13.12)
+- **OUR DESIGN.** A copy from the cloud is refused when a custom exercise does not have the shape the app makes (an id starting with "custom-", text names, lists of muscles). A custom exercise never takes the place of a library exercise, and its rank curve always comes from the library exercise it "counts like". Before, a crafted copy could replace, for example, the bench press with a fake curve and give a huge rank. Custom exercises made in the app do not change.

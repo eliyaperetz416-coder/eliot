@@ -2,7 +2,7 @@
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { routineOk, planOk } from '../core/backup.mjs';
+import { routineOk, planOk, customOk } from '../core/backup.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
 import { overallRating } from '../core/ranks.mjs';
 import { rankBonus, setWeeklyGoal, setQuestClaims } from '../core/bonus.mjs';
@@ -45,7 +45,8 @@ async function purgeOldModel() {
 
 const urls = new Map();
 async function loadCustom() {
-  const list = await dbAll('custom').catch(() => []);
+  // Security nightly 2026-12-13 (OUR DESIGN): a custom exercise with a broken shape is left out instead of crashing screens
+  const list = (await dbAll('custom').catch(() => [])).filter(customOk);
   store.custom = list;
   for (const ex of list) {
     let url = '';
