@@ -10,6 +10,7 @@ import { retireLink } from './link-state.js';
 import { getSession, signOut, authFetch, startGoogleSignIn } from './auth.js';
 import { signedInWithin, REAUTH_S } from '../core/pkce.mjs';
 import { syncNow, syncState, onSync } from './sync.js';
+import { usageOf, WARN_AT } from '../core/sync.mjs';
 import { dbGet, dbPut, dbDelete } from './db.js';
 import { enablePush, setRestPush } from './push.js';
 import { morningMessages, cleanCustom, CASES, TITLE_MAX, BODY_MAX, WORKOUT_TOKENS } from '../core/morning.mjs';
@@ -123,6 +124,16 @@ function installSheet() {
 
 const yesNo = (label, key, after) => segmented({ label, value: getSettings()[key] === false ? 'no' : 'yes', onChange: async (v) => { await updateSettings({ [key]: v === 'yes' }); after?.(v === 'yes'); }, options: [{ value: 'yes', label: t('set.yes') }, { value: 'no', label: t('set.no') }] });
 
+/** How much of the account's room the saved copy uses (OUR DESIGN, 2026-12-13): a plain line, a warning from 70%. */
+function spaceLine(bytes) {
+  const u = usageOf(bytes);
+  if (u == null) return '';
+  const pct = Math.min(999, Math.round(u * 100));
+  if (u >= 1) return t('sync.space.full');
+  if (u >= WARN_AT) return t('sync.space.warn', { pct });
+  return pct < 1 ? t('sync.space.low') : t('sync.space', { pct });
+}
+
 export function settingsScreen({ onLanguage }) {
   const root = h('main', { class: 'screen' });
   let session = null;
@@ -135,7 +146,7 @@ export function settingsScreen({ onLanguage }) {
       h('div', { class: 'section-label', text: t('set.account') }),
       list([
         listRow({ title: session?.user?.name || session?.user?.email || '-', sub: session?.user?.email ?? '', icon: 'profile' }),
-        listRow({ title: t(`sync.state.${syncState.status}`, {}), icon: 'shield' }),
+        listRow({ title: t(`sync.state.${syncState.status}`, {}), sub: session ? spaceLine(syncState.bytes) : '', icon: 'shield' }),
         listRow({ title: t('set.account.signout'), icon: 'refresh', onClick: async () => {
           if (session && (await syncNow()) !== 'ok') { showToast({ message: t('set.signout.unsaved'), duration: 6000 }); return; } // save first: nothing may be left only on this phone
           await signOut();
