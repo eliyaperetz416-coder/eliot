@@ -8,12 +8,13 @@ import { collectData, applyImport, resetAll } from './backup.js';
 import { store, subscribe } from './store.js';
 import { onSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
-import { decideSync, tooBig, hasLocalData, snapshotHash, newerApp, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
+import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
 import { mergeData, validData } from '../core/backup.mjs';
 import { APP_VERSION } from '../version.js';
 
 /** status: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'waiting' | 'too-big' | 'rejected' | 'other-user' | 'old-app' | 'switched' */
-export const syncState = { status: 'idle', lastOkAt: null };
+// bytes: size of the account copy as last sent or read (Settings shows how much of the room is used, OUR DESIGN 2026-12-13)
+export const syncState = { status: 'idle', lastOkAt: null, bytes: null };
 const listeners = new Set();
 export const onSync = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const set = (status) => { syncState.status = status; if (status === 'ok') syncState.lastOkAt = Date.now(); listeners.forEach((fn) => fn(syncState)); return status; };
@@ -36,29 +37,35 @@ async function remoteVersion(uid) {
   const row = (await json(r))?.[0];
   return { version: row?.version ?? null, appVersion: row?.app_version ?? null };
 }
+/** -> { data, version } | null (no row) | 'unreadable' (a packed copy this phone cannot open) */
 async function remoteFull(uid) {
   const r = await authFetch(`/rest/v1/user_data?select=data,version&user_id=eq.${uid}`, {}, UPLOAD_MS);
   if (!r.ok) throw new Error(`http_${r.status}`);
   const row = (await json(r))?.[0];
-  return row ? { data: row.data, version: row.version } : null;
+  if (!row) return null;
+  await noteBytes(byteLength(JSON.stringify(row.data ?? null)));
+  try { return { data: await unpackData(row.data), version: row.version }; } catch { return 'unreadable'; }
 }
+const noteBytes = async (bytes) => { syncState.bytes = bytes; await patchMeta({ bytes }); };
 
 /** Writes the snapshot only if the server still holds `expected` (null = no row yet). -> { status: 'ok', version } | 'conflict' | 'too-big' | 'rejected' */
 async function write(uid, data, expected, meta) {
-  const row = { user_id: uid, data, app_version: APP_VERSION };
+  const row = { user_id: uid, data: await packData(data), app_version: APP_VERSION };
   if (!meta.consentSent && meta.consentAt) { row.consent_at = new Date(meta.consentAt).toISOString(); row.consent_version = meta.consentVersion; }
   const body = JSON.stringify(row);
-  if (tooBig(body)) return 'too-big';
+  const size = byteLength(body);
+  if (size > MAX_SYNC_BYTES) { await noteBytes(size); return 'too-big'; }
   const headers = { Prefer: 'return=representation' };
   const r = expected == null
-    ? await authFetch('/rest/v1/user_data', { method: 'POST', headers, body }, UPLOAD_MS)
-    : await authFetch(`/rest/v1/user_data?user_id=eq.${uid}&version=eq.${expected}`, { method: 'PATCH', headers, body }, UPLOAD_MS);
+    ? await authFetch('/rest/v1/user_data?select=version', { method: 'POST', headers, body }, UPLOAD_MS)
+    : await authFetch(`/rest/v1/user_data?user_id=eq.${uid}&version=eq.${expected}&select=version`, { method: 'PATCH', headers, body }, UPLOAD_MS);
   if (r.status === 409) return 'conflict';
   if (r.status >= 400 && r.status < 500) return r.status === 401 ? 'offline' : 'rejected';
   if (!r.ok) throw new Error(`http_${r.status}`);
   const back = (await json(r))?.[0];
   if (!back) return 'conflict'; // the PATCH matched no row: another phone wrote first
   if (row.consent_at) await patchMeta({ consentSent: true });
+  await noteBytes(size);
   return { status: 'ok', version: back.version };
 }
 
@@ -110,6 +117,7 @@ async function once(fromChange) {
   if (store.draft) return 'waiting'; // pull and merge replace the phone's data: never during a workout
   const remote = await remoteFull(uid);
   if (!remote) return 'again';
+  if (remote === 'unreadable') return 'rejected'; // never replace the phone's data with a copy it cannot open
   if (!validData(remote.data)) return 'rejected'; // never replace the phone's data with something that is not ours
   if (action === 'pull') return (await applyLocal(remote.data, remote.version, hash)) === 'changed' ? 'again' : 'ok';
   const merged = mergeData(local, remote.data);
@@ -149,6 +157,7 @@ const onChange = () => {
 export function startSync() {
   if (started) return;
   started = true;
+  getMeta().then((m) => { if (syncState.bytes == null && Number.isFinite(m.bytes)) { syncState.bytes = m.bytes; listeners.forEach((fn) => fn(syncState)); } }).catch(() => {});
   subscribe(onChange);
   onSettings(onChange);
   addEventListener('online', () => { syncNow(); });

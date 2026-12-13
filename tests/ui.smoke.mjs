@@ -190,6 +190,7 @@ for (const lang of ['he', 'en']) {
     assert.ok(account.uploads.length >= 1, 'the profile was uploaded');
     assert.equal(account.uploads[0].consent_version, '2026-12');
     assert.equal(account.uploads.at(-1).data.profile.name, 'Elia');
+    assert.equal(account.uploads.at(-1).packed.workouts, 'packed', 'sent packed: an older app cannot apply it by mistake');
     await page.reload();
     await page.waitForSelector('html[data-ready="1"]');
     await page.waitForSelector('.tabbar');
@@ -1584,7 +1585,7 @@ for (const lang of ['he', 'en']) {
     {
       const T = (he, en) => L(lang, he, en);
       await page.goto(`${base}#/settings`); await page.waitForSelector('.screen h1');
-      assert.ok(await page.locator('main .row .row-sub').count() <= 2, 'only the account e-mail and "delete" keep a second line');
+      assert.ok(await page.locator('main .row .row-sub').count() <= 3, 'only the account e-mail, the account space (2026-12-13) and "delete" keep a second line');
       assert.equal(await page.getByText('free-exercise-db').count(), 0, 'the credits are not spread on the page');
       await page.locator('.row', { hasText: T('קרדיטים ורישיונות', 'Credits and licences') }).click();
       await page.waitForSelector('.sheet');
@@ -1596,6 +1597,11 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/settings`);
     await page.waitForSelector('.screen h1');
     await page.waitForSelector(`.row:has-text("tester@example.com")`);
+    // the account copy goes packed, and Settings says how much of the account's room it uses (OUR DESIGN, 2026-12-13)
+    assert.equal(account.uploads.at(-1).packed?.packed, 'gzip-b64-1', 'the upload is packed');
+    await page.evaluate(async () => (await import('./src/ui/sync.js')).syncNow());
+    await page.waitForSelector(T('.row-sub:has-text("מקום בחשבון")', '.row-sub:has-text("Account space")'));
+    assert.match(await page.textContent('main'), T(/מקום בחשבון: (פחות מ-1|\d+)% בשימוש/, /Account space: (under 1|\d+)% used/));
     await page.screenshot({ path: `${shots}${lang}-settings.png`, fullPage: true });
     assert.ok(!/גיבוי|backup/i.test(await page.textContent('main')), 'no backups anywhere in settings');
     // colour theme (dark / marble) + reduced motion

@@ -26,7 +26,53 @@ export function decideSync({ remoteVersion, syncedVersion, localDirty, localHasD
   return localDirty ? 'push' : 'none';
 }
 
-export const tooBig = (json) => new TextEncoder().encode(json).length > MAX_SYNC_BYTES;
+export const byteLength = (text) => new TextEncoder().encode(text).length;
+export const tooBig = (json) => byteLength(json) > MAX_SYNC_BYTES;
+
+/* ---- packed account copy (OUR DESIGN, 2026-12-13, Elia approved) ----
+ * The whole account was one JSON row, and a regular workout takes ~5.8 KB, so the 800 KB limit was reached after ~140 workouts.
+ * The copy is now gzip-compressed (about 9x smaller) and sent as base64 text inside the same row: room for ~1,000 workouts.
+ * Only what travels to the server is packed; the phone keeps its data as before, so merging, versions and hashes do not change.
+ * `workouts: 'packed'` is on purpose: an older app's validData refuses a non-list `workouts`, so it never applies (or wipes
+ * the phone with) a copy it cannot read. `bytes` is the unpacked size, for the server's "data shrank" alarm (migration 034). */
+export const PACK_FORMAT = 'gzip-b64-1';
+export const WARN_AT = 0.7; // OUR DESIGN: Settings warns when the account copy uses 70% of its room
+export const isPacked = (d) => !!d && typeof d === 'object' && d.packed === PACK_FORMAT && typeof d.z === 'string';
+
+const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+export const canPack = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+
+function toBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+function fromBase64(text) {
+  const raw = atob(text);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+/** The account copy as it is sent: packed when this phone can compress, else the data itself (as before). */
+export async function packData(data) {
+  if (!canPack()) return data;
+  const raw = new TextEncoder().encode(JSON.stringify(data));
+  return { packed: PACK_FORMAT, workouts: 'packed', bytes: raw.length, z: toBase64(await pipe(raw, new CompressionStream('gzip'))) };
+}
+
+/** The data inside a copy from the server. A plain (older) copy comes back as it is. Throws when a packed copy cannot be read. */
+export async function unpackData(d) {
+  if (!isPacked(d)) {
+    if (d && typeof d === 'object' && 'packed' in d) throw new Error('unknown_pack'); // a format from a newer app
+    return d;
+  }
+  if (!canPack()) throw new Error('no_gzip');
+  return JSON.parse(new TextDecoder().decode(await pipe(fromBase64(d.z), new DecompressionStream('gzip'))));
+}
+
+/** Share of the account's room in use, 0..1+ (above 1 = too big to save). null when not known yet. */
+export const usageOf = (bytes) => (Number.isFinite(bytes) && bytes >= 0 ? bytes / MAX_SYNC_BYTES : null);
 
 /** True when app version `a` is newer than `b` ("1.49.0" > "1.48.2"). Unknown or malformed: false. */
 export function newerApp(a, b) {

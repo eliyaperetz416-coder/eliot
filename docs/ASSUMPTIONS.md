@@ -485,3 +485,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** A copy from the cloud is refused when a custom exercise does not have the shape the app makes (an id starting with "custom-", text names, lists of muscles). A custom exercise never takes the place of a library exercise, and its rank curve always comes from the library exercise it "counts like". Before, a crafted copy could replace, for example, the bench press with a fake curve and give a huge rank. Custom exercises made in the app do not change.
 
 - A streak milestone from the other phone is paid here only if this phone's own streak has reached it; otherwise this phone pays it when it gets there (gamification, 13.12).
+
+## Room for years of workouts in the account (Elia, 13.12)
+- **OUR DESIGN.** Elia approved this on 13.12. The account copy is now sent compressed, about 9 times smaller. Before, a regular workout took about 6 KB and the account stopped saving after about 140 workouts (100 with long workouts); now there is room for about 1,000. Only the copy sent to the account is compressed: the data on the phone, merging two phones and the account's limit do not change.
+- Settings shows how much of the account's room is in use, and from 70% it warns that the account is almost full. When it is full, new workouts are saved only on the phone, and Settings says so (it used to blame photos).
+- A phone with an older version of the app does not open a compressed copy and never replaces its own data with it; it saves again after it updates. A phone that cannot compress (iPhone before iOS 16.4) keeps sending the copy as before.
