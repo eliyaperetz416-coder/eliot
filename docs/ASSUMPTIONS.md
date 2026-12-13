@@ -477,3 +477,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - The limit of rewarded workouts a day still holds across phones: a workout past the limit adds nothing. An achievement already unlocked on this phone is not paid again.
 - Accepted: shop purchases are still taken from one phone.
 - Only the base reward of the other phone's workout is added, never more than the workout itself is worth (security, 12.12): an XP Shake or Drachma Boost that was active on both phones is not paid twice, a streak milestone is paid only once, and the same workout listed twice is counted once.
+
+## Opening a link never creates a saved workout (security, 13.12)
+- **OUR DESIGN.** A link to a saved workout that does not exist now shows "Workout not found" instead of creating an empty one. Only the app's own "New workout" buttons create one. Before, every tap on a link like ".../#/routine/x" added an "Untitled" workout to the list and to the account.

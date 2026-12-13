@@ -103,7 +103,7 @@ export function openChooseWorkout() {
   }
   body.append(h('div', { class: 'section-label', text: t('choose.mine') }));
   if (!store.routines.length) {
-    body.append(h('p', { class: 'row-sub', text: t('choose.none') }), button({ label: t('routines.new'), variant: 'secondary', block: true, onClick: pick(() => go('#/routine/new')) }));
+    body.append(h('p', { class: 'row-sub', text: t('choose.none') }), button({ label: t('routines.new'), variant: 'secondary', block: true, onClick: pick(() => newRoutineAndOpen()) }));
   } else {
     for (const g of R.groupByFolder(store.folders, store.routines)) {
       if (!g.routines.length) continue;
@@ -179,7 +179,7 @@ function folderSheet(folder, rerender) {
 /** The "+" on Workouts: a new workout, one from a template, or a new folder (OUR DESIGN, redesign). */
 function addSheet(redraw) {
   const sh = openSheet({ title: t('wk.add'), content: list([
-    listRow({ title: t('routines.new'), icon: 'workout', onClick: () => { sh.close(); go('#/routine/new'); } }),
+    listRow({ title: t('routines.new'), icon: 'workout', onClick: () => { sh.close(); newRoutineAndOpen(); } }),
     listRow({ title: t('routines.fromTemplate'), icon: 'bolt', onClick: () => { sh.close(); templateSheet(); } }),
     listRow({ title: t('folder.new'), icon: 'plus', onClick: () => { sh.close(); folderSheet(null, redraw); } }),
   ]) });
@@ -218,14 +218,18 @@ export function workoutsScreen() {
 }
 
 /* ---------- editor ---------- */
+/** Creates an empty saved workout and opens it (only from the app's own buttons). */
+export async function newRoutineAndOpen() {
+  const r = R.newRoutine({});
+  await saveRoutine(r);
+  go(`#/routine/${r.id}`);
+}
+
 export function routineEditScreen(id) {
-  let r = store.routines.find((x) => x.id === id);
-  if (id === 'new' || !r) {
-    r = R.newRoutine({});
-    saveRoutine(r);
-    location.replace(`#/routine/${r.id}`);
-    return h('main', { class: 'screen' });
-  }
+  const r = store.routines.find((x) => x.id === id);
+  // Security nightly 2026-12-13 (OUR DESIGN): an address alone never creates data. A link to an unknown saved workout
+  // (or the old "#/routine/new") shows "not found"; the app's own "New workout" buttons create it (newRoutineAndOpen).
+  if (!r) return h('main', { class: 'screen' }, emptyState({ icon: 'workout', title: t('routines.notfound'), body: '' }), h('a', { class: 'btn btn-secondary btn-block', href: '#/routines' }, t('routines.title')));
   const byId = data().byId;
   const root = h('main', { class: 'screen' });
   const save = () => saveRoutine(r);
