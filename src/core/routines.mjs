@@ -102,7 +102,7 @@ export function moveToFolder(r, folderId, now = Date.now()) { r.folderId = folde
 export function groupByFolder(folders, routines) {
   const by = (id) => routines.filter((r) => (r.folderId ?? null) === id).sort((a, b) => a.createdMs - b.createdMs);
   const out = [{ folder: null, routines: by(null) }];
-  for (const f of [...folders].sort((a, b) => a.name.localeCompare(b.name))) out.push({ folder: f, routines: by(f.id) });
+  for (const f of [...folders].sort((a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')))) out.push({ folder: f, routines: by(f.id) });
   return out.filter((g, i) => i === 0 || g.routines.length || true);
 }
 
