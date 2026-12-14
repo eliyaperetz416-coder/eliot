@@ -10,12 +10,18 @@ export const WOD_XP = 100, WOD_DRACHMAS = 30;
 
 /** XP needed to go from level n to n+1 (level 1 is the start). */
 export const xpToNext = (n) => 100 + 25 * (n - 1);
+export const XP_MAX = 1e9; // OUR DESIGN (security nightly 2026-12-14): far above anything earned in a lifetime of workouts
 export function levelFromXp(xp) {
-  let level = 1, left = Math.max(0, Math.floor(xp));
-  while (left >= xpToNext(level)) { left -= xpToNext(level); level += 1; }
+  // Security nightly 2026-12-14 (OUR DESIGN): the level comes from a formula, not one loop step per level, so a huge xp
+  // (for example from a damaged cloud copy) cannot freeze the app. xp needed for level L: 100(L-1) + 12.5(L-1)(L-2).
+  const x = Math.min(XP_MAX, Math.max(0, Math.floor(Number.isFinite(xp) ? xp : 0)));
+  let level = Math.max(1, Math.floor(1 + (-87.5 + Math.sqrt(87.5 * 87.5 + 50 * x)) / 25));
+  while (level > 1 && xpForLevel(level) > x) level -= 1;
+  while (xpForLevel(level + 1) <= x) level += 1;
+  let left = x - xpForLevel(level);
   return { level, into: left, need: xpToNext(level), progress: left / xpToNext(level) };
 }
-export const xpForLevel = (level) => { let t = 0; for (let n = 1; n < level; n++) t += xpToNext(n); return t; };
+export const xpForLevel = (level) => { const k = Math.max(0, level - 1); return 100 * k + 12.5 * k * (k - 1); };
 
 export const workingSetsOf = (w) => w.entries.reduce((n, e) => n + e.sets.filter((s) => s.done && s.type !== 'warmup').length, 0);
 export const prSetsOf = (w) => w.entries.reduce((n, e) => n + e.sets.filter((s) => s.done && s.type !== 'warmup' && (s.prWeekly || s.prAllTime)).length, 0);

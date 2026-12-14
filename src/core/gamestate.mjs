@@ -2,7 +2,7 @@
 import { newStreak, recordWorkout, view, settle, diffDays, addDays, STREAK_MAX_GAP_DAYS } from './streak.mjs';
 import { dateKey as keyOf } from './workout.mjs';
 import { newInventory } from './shop.mjs';
-import { isValidWorkout, workoutRewards, levelFromXp, MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER } from './game.mjs';
+import { isValidWorkout, workoutRewards, levelFromXp, MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, XP_MAX } from './game.mjs';
 import { computeStats, newlyUnlocked, unlock } from './achievements.mjs';
 import { questBoard } from './quests.mjs';
 
@@ -15,6 +15,8 @@ export function newGame() {
 // Security nightly 2026-12-11 (OUR DESIGN): a saved copy from the cloud could hold any shape here; a wrong one made the streak
 // math throw at every start ("Couldn't open the app"). Numbers must be finite, days "YYYY-MM-DD", lists lists.
 const num = (v) => (Number.isFinite(v) ? v : 0);
+// Security nightly 2026-12-14 (OUR DESIGN): xp and drachmas stay between 0 and XP_MAX, so a damaged copy cannot freeze the level math
+const total = (v) => Math.min(XP_MAX, Math.max(0, num(v)));
 const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const nums = (v) => (Array.isArray(v) ? v.filter(Number.isFinite) : []);
 function cleanStreak(s) {
@@ -26,7 +28,7 @@ function cleanStreak(s) {
 export function migrateGame(raw) {
   const base = newGame();
   if (!raw || typeof raw !== 'object') return base;
-  return { ...base, ...raw, xp: num(raw.xp), drachmas: num(raw.drachmas), streak: cleanStreak({ ...base.streak, ...(raw.streak && typeof raw.streak === 'object' ? raw.streak : {}) }), inventory: { ...base.inventory, ...(raw.inventory ?? {}), equipped: { ...base.inventory.equipped, ...(raw.inventory?.equipped ?? {}) } }, quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: { ...(raw.achievements?.unlocked ?? {}) } }, schemaVersion: GAME_VERSION };
+  return { ...base, ...raw, xp: total(raw.xp), drachmas: total(raw.drachmas), streak: cleanStreak({ ...base.streak, ...(raw.streak && typeof raw.streak === 'object' ? raw.streak : {}) }), inventory: { ...base.inventory, ...(raw.inventory ?? {}), equipped: { ...base.inventory.equipped, ...(raw.inventory?.equipped ?? {}) } }, quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: { ...(raw.achievements?.unlocked ?? {}) } }, schemaVersion: GAME_VERSION };
 }
 
 /** Achievements that may have been earned by something other than a workout (custom exercise, plan, ...). Returns { game, unlocked }. */

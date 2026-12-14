@@ -1,6 +1,7 @@
 // Backup file format, validation and merge rules. Pure: no DOM, no storage (see src/ui/backup.js).
 import { MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, workoutRewards } from './game.mjs';
 import { MILESTONES } from './streak.mjs';
+const ACHIEVEMENT_REWARD_MAX = 500; // the biggest single achievement reward in src/data/achievements.json
 export const DELETED_KEEP = 500; // OUR DESIGN: the newest 500 deleted workout ids are remembered
 export const BACKUP_FORMAT = 'demigod-backup';
 export const BACKUP_VERSION = 1;
@@ -144,6 +145,7 @@ export function mergeData(cur, inc) {
     const paid = new Set(Array.isArray(c.game.streak?.milestonesPaid) ? c.game.streak.milestonesPaid : []);
     const newPaid = [];
     const seen = new Set();
+    const achPaid = new Set();
     let xp = 0, dr = 0;
     for (const w of i.workouts) {
       const r = w?.rewards;
@@ -159,7 +161,10 @@ export function mergeData(cur, inc) {
       dr += Math.min(fin(drBase), worth.drachmas);
       // (gamification 12.12) only a milestone this phone's own streak has reached: one it has not reached yet is paid here later
       for (const m of ms) if (Number.isFinite(m?.days) && !paid.has(m.days) && m.days <= streakHere) { paid.add(m.days); newPaid.push(m.days); dr += Math.min(fin(m.drachmas), MILESTONES[m.days] ?? 0); }
-      if (Number.isFinite(r.achievementDrachmas) && !(r.achievements ?? []).some((id) => mine[id])) dr += r.achievementDrachmas;
+      // (2026-12-14) achievement drachmas only for named achievements not unlocked here or already paid in this merge,
+      // and never more than the biggest achievement reward for each one
+      const ach = Array.isArray(r.achievements) ? r.achievements.filter((id) => typeof id === 'string') : [];
+      if (ach.length && !ach.some((id) => mine[id] || achPaid.has(id))) { ach.forEach((id) => achPaid.add(id)); dr += Math.min(fin(r.achievementDrachmas), ACHIEVEMENT_REWARD_MAX * ach.length); }
     }
     if (xp || dr) out.game = { ...out.game, xp: (Number.isFinite(c.game.xp) ? c.game.xp : 0) + xp, drachmas: (Number.isFinite(c.game.drachmas) ? c.game.drachmas : 0) + dr };
     if (newPaid.length && c.game.streak) out.game.streak = { ...c.game.streak, milestonesPaid: [...paid] };
