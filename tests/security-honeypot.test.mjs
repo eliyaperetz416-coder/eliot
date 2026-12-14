@@ -24,3 +24,8 @@ test('the app never uses the canary key or calls a decoy function', () => {
   const decoys = /admin_export_users|get_service_key|list_all_groups|admin_reset|debug_dump|dmgd-adm-/;
   for (const f of [...walk('src/'), ...walk('supabase/functions/'), 'sw.js']) assert.ok(!decoys.test(read(f)), `${f} mentions a decoy`);
 });
+
+test('the morning report storage figure uses the same limit as the app', async () => {
+  const { MAX_SYNC_BYTES } = await import('../src/core/sync.mjs');
+  assert.ok(read('supabase/migrations/036_report_storage.sql').includes(`/ ${MAX_SYNC_BYTES})`), 'migration 036 must divide by MAX_SYNC_BYTES');
+});

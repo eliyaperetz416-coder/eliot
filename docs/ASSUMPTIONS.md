@@ -508,3 +508,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Decoys that give attackers away (security, 14.12)
 - **OUR DESIGN.** Elia asked for more than one trap (after a video about decoys for AI attackers). The server now has 5 decoy functions with attractive names (admin_export_users, get_service_key, list_all_groups, admin_reset, debug_dump) that no real user or app version ever calls. Anyone who calls one is written to the security log with time, address and device, and shows up in the morning report ("מלכודות"). A fake admin key in the public file supabase/.env.example works as a second trap: if anyone uses it, that is logged as an alarm of its own. The decoys return only empty answers after a short pause and never expose anything. One address can write at most 10 lines per 10 minutes. The Supabase security advisor will now list these 5 functions as open to everyone; that is intended (migration 035).
+
+## The morning report shows how full the biggest account is (releases thread, 14.12)
+- **OUR DESIGN.** The 07:31 owner report now has one more figure: "מקום", the biggest account copy as a % of the app's sync limit (800,000 bytes, the same limit the app uses). From 70% it counts as one of the things to check, like the warning in Settings. Report only: nothing in the app or in anyone's data changes (migration 036).
