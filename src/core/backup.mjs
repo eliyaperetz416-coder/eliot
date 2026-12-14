@@ -33,6 +33,8 @@ const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype']);
 /** True when `d` has the shape of our data (a backup's data, or the snapshot that comes down from the account). */
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const objList = (v) => Array.isArray(v) && v.every(isObj);
+/** A folder the screens can read: an id and a text name (security nightly 2026-12-14, OUR DESIGN). */
+export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string';
 /** A saved workout (routine) the screens can read: an id and a list of entries. */
 export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries);
 /** A plan the screens can read: an id, days that each have a list of entries, and a list of done day ids. */
@@ -58,6 +60,7 @@ export function validData(d) {
   for (const w of d.workouts ?? []) if (!objs(w.entries) || !(w.entries ?? []).every((e) => objs(e.sets))) return false;
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
   // Security nightly 2026-12-12 (OUR DESIGN): a saved workout or plan must have its lists, or Today and Plans crash at every start
+  for (const f of d.folders ?? []) if (!folderOk(f)) return false;
   for (const r of d.routines ?? []) if (!routineOk(r)) return false;
   for (const p of d.plans ?? []) if (!planOk(p)) return false;
   for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string') return false;

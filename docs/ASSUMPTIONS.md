@@ -485,3 +485,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** A copy from the cloud is refused when a custom exercise does not have the shape the app makes (an id starting with "custom-", text names, lists of muscles). A custom exercise never takes the place of a library exercise, and its rank curve always comes from the library exercise it "counts like". Before, a crafted copy could replace, for example, the bench press with a fake curve and give a huge rank. Custom exercises made in the app do not change.
 
 - A streak milestone from the other phone is paid here only if this phone's own streak has reached it; otherwise this phone pays it when it gets there (gamification, 13.12).
+
+## A folder without a name cannot lock My workouts (security, 14.12)
+- **OUR DESIGN.** A copy from the cloud is refused when a folder has no text name, and a phone that already holds such a folder gives it an empty name when the app opens. Sorting folders no longer fails on a missing name. Before, two such folders showed "Something went wrong" on the Workouts tab at every start, on every phone of the account. Normal folders do not change.
