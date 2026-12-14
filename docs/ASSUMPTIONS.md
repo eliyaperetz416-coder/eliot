@@ -493,3 +493,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A folder without a name cannot lock My workouts (security, 14.12)
 - **OUR DESIGN.** A copy from the cloud is refused when a folder has no text name, and a phone that already holds such a folder gives it an empty name when the app opens. Sorting folders no longer fails on a missing name. Before, two such folders showed "Something went wrong" on the Workouts tab at every start, on every phone of the account. Normal folders do not change.
+
+## A huge XP number cannot freeze the app (security, 14.12)
+- **OUR DESIGN.** The level is now computed with a formula instead of one step per level, and saved XP and drachmas are kept between 0 and 1,000,000,000. Achievement drachmas brought over from the other phone are paid once per achievement and never more than the biggest achievement reward. Before, a damaged copy with a giant XP number froze the app at every start, on every phone of the account. Levels and points of normal users do not change.
