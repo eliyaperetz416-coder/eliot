@@ -13,10 +13,10 @@ create or replace function app_private.trap_hit(p_name text, p_arg text) returns
 language plpgsql security definer set search_path = '' as $$
 declare canary constant text := 'dmgd-adm-9c7941290f1c2b0c4f5dcbe41085dff5'; recent int;
 begin
-  perform pg_sleep(1.5);
   select count(*) into recent from app_private.audit_log
    where action in ('honeypot', 'canary_key_used') and ip is not distinct from app_private.req_ip() and at > now() - interval '10 minutes';
-  if recent >= 10 then return; end if;
+  if recent >= 10 then return; end if; -- over the limit: answer at once, never hold a connection
+  perform pg_sleep(1.5); -- only logged hits are slowed down
   if p_arg is not null and p_arg = canary then
     perform app_private.audit('canary_key_used', p_name, jsonb_build_object('fn', p_name));
   else
