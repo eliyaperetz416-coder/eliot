@@ -502,3 +502,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A friend's workout name cannot break your plan sharing (security, 15.12)
 - **OUR DESIGN.** Names are cut by whole characters (never half an emoji) and broken halves are removed, in the "add to my workouts" copy and in the plan sent to the crew. Before, a cut in the middle of an emoji made every plan save fail until the workout was renamed.
+
+## A saved copy cannot break the Shop (security, 15.12)
+- **OUR DESIGN.** Inventory from the cloud is cleaned on load: counters are whole numbers 0 to 9,999, active flags are true/false, `owned` is a list of up to 300 short unique texts and `equipped` holds a text or nothing per slot. Before, a copy with `owned: 5` made the Shop fail at every open.

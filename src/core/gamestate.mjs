@@ -25,10 +25,22 @@ function cleanStreak(s) {
   return { ...s, current: num(s.current), best: num(s.best), lastWorkoutDate: isDay(s.lastWorkoutDate) ? s.lastWorkoutDate : null, milestonesPaid: nums(s.milestonesPaid), broken };
 }
 
+// Security nightly 2026-12-15 (OUR DESIGN): a saved copy from the cloud could hold `owned: 5` or `equipped: []` and the Shop then
+// threw at every open. Counters are whole numbers 0..9999, flags booleans, `owned` a list of short unique texts, `equipped` text-or-null per slot.
+const cnt = (v) => (Number.isFinite(v) ? Math.min(9999, Math.max(0, Math.floor(v))) : 0);
+const idText = (v) => typeof v === 'string' && v.length > 0 && v.length <= 40;
+export function cleanInventory(raw, base) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const eq = r.equipped && typeof r.equipped === 'object' && !Array.isArray(r.equipped) ? r.equipped : {};
+  const equipped = {};
+  for (const k of Object.keys(base.equipped)) equipped[k] = idText(eq[k]) ? eq[k] : null;
+  return { ...base, super: cnt(r.super), mega: cnt(r.mega), revive: cnt(r.revive), xpshake: cnt(r.xpshake), dboost: cnt(r.dboost), shakeActive: r.shakeActive === true, boostActive: r.boostActive === true, owned: [...new Set((Array.isArray(r.owned) ? r.owned : []).filter(idText))].slice(0, 300), equipped };
+}
+
 export function migrateGame(raw) {
   const base = newGame();
   if (!raw || typeof raw !== 'object') return base;
-  return { ...base, ...raw, xp: total(raw.xp), drachmas: total(raw.drachmas), streak: cleanStreak({ ...base.streak, ...(raw.streak && typeof raw.streak === 'object' ? raw.streak : {}) }), inventory: { ...base.inventory, ...(raw.inventory ?? {}), equipped: { ...base.inventory.equipped, ...(raw.inventory?.equipped ?? {}) } }, quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: { ...(raw.achievements?.unlocked ?? {}) } }, schemaVersion: GAME_VERSION };
+  return { ...base, ...raw, xp: total(raw.xp), drachmas: total(raw.drachmas), streak: cleanStreak({ ...base.streak, ...(raw.streak && typeof raw.streak === 'object' ? raw.streak : {}) }), inventory: cleanInventory(raw.inventory, base.inventory), quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: { ...(raw.achievements?.unlocked ?? {}) } }, schemaVersion: GAME_VERSION };
 }
 
 /** Achievements that may have been earned by something other than a workout (custom exercise, plan, ...). Returns { game, unlocked }. */
