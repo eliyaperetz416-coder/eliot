@@ -490,3 +490,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **OUR DESIGN.** Elia approved this on 13.12. The account copy is now sent compressed, about 9 times smaller. Before, a regular workout took about 6 KB and the account stopped saving after about 140 workouts (100 with long workouts); now there is room for about 1,000. Only the copy sent to the account is compressed: the data on the phone, merging two phones and the account's limit do not change.
 - Settings shows how much of the account's room is in use, and from 70% it warns that the account is almost full. When it is full, new workouts are saved only on the phone, and Settings says so (it used to blame photos).
 - A phone with an older version of the app does not open a compressed copy and never replaces its own data with it; it saves again after it updates. A phone that cannot compress (iPhone before iOS 16.4) keeps sending the copy as before.
+
+## A packed account copy cannot freeze a new phone (security, 15.12)
+- **OUR DESIGN.** Unpacking an account copy stops as soon as the result is more than 10% above the size the copy claims (at least 1 MB of room, never above 40 MB) and the copy is treated as unreadable. Before, a copy that claimed a tiny size but unpacked to gigabytes froze the phone at sign-in.

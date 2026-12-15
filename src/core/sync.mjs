@@ -40,6 +40,23 @@ export const WARN_AT = 0.7; // OUR DESIGN: Settings warns when the account copy 
 export const isPacked = (d) => !!d && typeof d === 'object' && d.packed === PACK_FORMAT && typeof d.z === 'string';
 
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+// Security nightly 2026-12-15 (OUR DESIGN): a packed copy that claims a small size but unpacks to gigabytes froze a new phone at sign-in
+// (gzip inflates ~1000x). Unpacking stops as soon as the output passes what the copy claims (+10%), and never goes above 40 MB.
+export const MAX_UNPACKED_BYTES = 40_000_000;
+async function pipeLimited(bytes, stream, limit) {
+  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
+  const parts = []; let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) { try { await reader.cancel(); } catch { /* already closing */ } throw new Error('too_big_unpacked'); }
+    parts.push(value);
+  }
+  const out = new Uint8Array(total); let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
 export const canPack = () => typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 
 function toBase64(bytes) {
@@ -68,7 +85,9 @@ export async function unpackData(d) {
     return d;
   }
   if (!canPack()) throw new Error('no_gzip');
-  return JSON.parse(new TextDecoder().decode(await pipe(fromBase64(d.z), new DecompressionStream('gzip'))));
+  const claimed = Number.isFinite(d.bytes) && d.bytes > 0 ? d.bytes : 0;
+  const limit = Math.min(MAX_UNPACKED_BYTES, Math.max(1_000_000, Math.ceil(claimed * 1.1)));
+  return JSON.parse(new TextDecoder().decode(await pipeLimited(fromBase64(d.z), new DecompressionStream('gzip'), limit)));
 }
 
 /** Share of the account's room in use, 0..1+ (above 1 = too big to save). null when not known yet. */
