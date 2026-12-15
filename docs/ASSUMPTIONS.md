@@ -496,3 +496,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A huge XP number cannot freeze the app (security, 14.12)
 - **OUR DESIGN.** The level is now computed with a formula instead of one step per level, and saved XP and drachmas are kept between 0 and 1,000,000,000. Achievement drachmas brought over from the other phone are paid once per achievement and never more than the biggest achievement reward. Before, a damaged copy with a giant XP number froze the app at every start, on every phone of the account. Levels and points of normal users do not change.
+
+## A packed account copy cannot freeze a new phone (security, 15.12)
+- **OUR DESIGN.** Unpacking an account copy stops as soon as the result is more than 10% above the size the copy claims (at least 1 MB of room, never above 40 MB) and the copy is treated as unreadable. Before, a copy that claimed a tiny size but unpacked to gigabytes froze the phone at sign-in.
