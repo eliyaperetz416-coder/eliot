@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.60.3",
+  "he": [
+   "מתיחות אחרי אימון, אופציונלי: מפעילים בהגדרות וקבלו מתיחות מודרכות לשרירים שעבדו."
+  ],
+  "en": [
+   "Optional stretches after a workout: switch it on in Settings for guided stretches for the muscles you trained."
+  ]
+ },
+ {
   "v": "1.60.2",
   "he": [
    "עונות חדשות בפרופיל: מדליית ארד, כסף או זהב לפי כמה ימים התאמנת בכל 3 חודשים."
