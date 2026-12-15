@@ -95,6 +95,20 @@ export function sortBoard(members, by = 'rating') {
   });
 }
 
+/**
+ * The weekly challenge (OUR DESIGN, Elia 15.12): who has lifted the most volume since Monday. Only members who shared their numbers THIS
+ * week count (an old number from last week must not win), suspended members do not, and it needs at least two people in the race.
+ * -> { id, nickname, volume, daysLeft (this week's Sunday counts), racers } or null.
+ */
+export function weeklyLeader(members, todayKey) {
+  const wk = weekStart(todayKey);
+  const racers = (members ?? []).filter((m) => m && !m.suspended_until && Number(m.stats?.weekVolume) > 0 && String(m.stats_updated_at ?? '').slice(0, 10) >= wk);
+  if (racers.length < 2) return null;
+  const top = sortBoard(racers.map((m) => ({ ...m, suspended: false })), 'week')[0];
+  const end = new Date((dayNumber(wk) + 6) * 86400000).toISOString().slice(0, 10);
+  return { id: top.id, nickname: top.nickname, volume: Math.round(top.stats.weekVolume), daysLeft: dayNumber(end) - dayNumber(todayKey) + 1, racers: racers.length };
+}
+
 /** Server error text -> i18n key suffix. */
 export function errorKey(err) {
   const m = String(err?.message ?? err ?? '');

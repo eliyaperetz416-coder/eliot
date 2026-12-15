@@ -1340,5 +1340,13 @@
   "body.before": "First",
   "body.after": "Latest",
   "body.empty.title": "Nothing here yet",
-  "body.empty.body": "Add a photo or your measurements today, and again in a few weeks to see the change."
+  "body.empty.body": "Add a photo or your measurements today, and again in a few weeks to see the change.",
+  "crew.week.title": "Weekly challenge",
+  "crew.week.leads": "{name} leads with {kg} kg this week",
+  "crew.week.you": "You lead with {kg} kg this week",
+  "crew.week.left": {
+    "one": "Last day: the week ends tonight",
+    "other": "{n} days left. The week ends on Sunday."
+  },
+  "crew.week.note": "Most volume lifted since Monday, among people who shared their numbers this week."
 }

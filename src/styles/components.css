@@ -1315,3 +1315,9 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .body-compare-grid figure { margin: 0; display: grid; gap: 4px; }
 .body-compare-grid figcaption { font-size: 12px; color: var(--text-mute); text-align: center; }
 .body-big { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: var(--r-md); background: var(--surface-3); }
+
+/* Crew weekly challenge (OUR DESIGN, 15.12) */
+.crew-week { display: grid; gap: 4px; margin-block-end: var(--s-3); }
+.crew-week-head { display: flex; align-items: center; gap: var(--s-2); color: var(--accent); }
+.crew-week-line { font-weight: 700; }
+.crew-week .row-sub { margin: 0; }

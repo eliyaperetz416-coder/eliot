@@ -119,3 +119,16 @@ test('recent heavy sets and the leader review summary', async () => {
   assert.deepEqual([sum.workouts, sum.rating, sum.week, sum.streak], [8, 80, 900, 3], 'compares with the last entry that is at least 14 days older');
   assert.equal(reviewSummary([]), null);
 });
+
+import { weeklyLeader } from '../src/core/crew.mjs';
+test('weekly challenge: most volume since Monday, only people who shared this week, at least two racers', () => {
+  const m = (id, nickname, weekVolume, at, extra = {}) => ({ id, nickname, stats: { weekVolume }, stats_updated_at: at, ...extra });
+  const today = '2026-12-16'; // a Wednesday; the week started Monday 2026-12-14
+  const board = [m(1, 'Dana', 9000, '2026-12-15T08:00:00Z'), m(2, 'Avi', 12000, '2026-12-16T07:00:00Z'), m(3, 'Old', 99999, '2026-12-10T07:00:00Z'), m(4, 'Zero', 0, '2026-12-16T07:00:00Z'), m(5, 'Banned', 50000, '2026-12-16T07:00:00Z', { suspended_until: '2027-01-01T00:00:00Z' })];
+  const w = weeklyLeader(board, today);
+  assert.equal(w.nickname, 'Avi'); assert.equal(w.volume, 12000); assert.equal(w.racers, 2); assert.equal(w.daysLeft, 5); // Wed..Sun
+  assert.equal(weeklyLeader([m(1, 'Solo', 5000, '2026-12-16T07:00:00Z')], today), null, 'one racer is no race');
+  assert.equal(weeklyLeader([m(1, 'A', 1, '2026-12-01T00:00:00Z'), m(2, 'B', 2, '2026-12-01T00:00:00Z')], today), null, 'last week does not count');
+  assert.equal(weeklyLeader(null, today), null);
+  assert.equal(weeklyLeader(board, '2026-12-20').daysLeft, 1, 'Sunday is the last day');
+});

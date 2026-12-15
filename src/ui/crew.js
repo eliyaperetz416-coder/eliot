@@ -6,7 +6,7 @@ import { button, exThumb, list, listRow, openSheet, segmented, showToast } from 
 import { crew, createCrew, joinCrew, leaveCrew, fetchView, fetchMessages, sendMessage, markSeen, syncStats, syncPlan, onCrew, pushStatus, enablePush, disablePush, kickMember, makeLeader, renameGroup, newInviteCode, syncGroupInfo, fetchPlanDetail } from './crew-state.js';
 import { data } from './data.js';
 import { newRoutine, routineEntry } from '../core/routines.mjs';
-import { sortBoard, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, safeText, MAX_MESSAGE } from '../core/crew.mjs';
+import { sortBoard, weeklyLeader, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, safeText, MAX_MESSAGE } from '../core/crew.mjs';
 import { ACTIVITIES } from '../core/schedule.mjs';
 import { getSettings, updateSettings } from './storage.js';
 import { saveRoutine, todayKey } from './store.js';
@@ -79,9 +79,24 @@ export function crewScreen() {
   const tierLabel = (s) => (s.tier ? `${t(`tier.${s.tier}`)}${s.division ? ` ${s.division}` : ''}` : t('crew.unranked'));
   const metric = { rating: (s) => (s.rating != null ? formatNum(s.rating, 0) : '–'), level: (s) => t('game.level', { n: s.level ?? 1 }), week: (s) => `${formatNum(s.weekVolume ?? 0, 0)} ${t('unit.kg')}`, streak: (s) => t('game.streakDays', { n: s.streak ?? 0 }) };
 
+  /** The weekly challenge (OUR DESIGN, Elia 15.12): who leads the volume race since Monday. Never allowed to break the board. */
+  function weekCard() {
+    try {
+      const w = weeklyLeader(view.members, todayKey());
+      if (!w) return null;
+      const mine = w.id === crew.local.memberId, kg = formatNum(w.volume, 0);
+      return h('section', { class: 'card crew-week', 'data-leader': w.nickname },
+        h('div', { class: 'crew-week-head' }, icon('trophy'), h('div', { class: 'row-title', text: t('crew.week.title') })),
+        h('div', { class: 'crew-week-line', text: mine ? t('crew.week.you', { kg }) : t('crew.week.leads', { name: w.nickname, kg }) }),
+        h('div', { class: 'row-sub', text: t('crew.week.left', { n: w.daysLeft }) }),
+        h('div', { class: 'row-sub', text: t('crew.week.note') }));
+    } catch { return null; }
+  }
+
   function boardView() {
     const members = sortBoard(view.members, sort);
     return [
+      weekCard(),
       segmented({ label: t('crew.sort'), value: sort, onChange: (v) => { sort = v; boardRender?.(); }, options: SORTS.map((s) => ({ value: s, label: t(`crew.sort.${s}`) })) }),
       h('div', { class: 'list crew-board', style: 'margin-block-start:12px' }, members.map((m, i) => {
         const s = m.stats ?? {};
