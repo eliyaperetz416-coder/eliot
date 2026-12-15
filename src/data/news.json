@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.60.7",
+  "he": [
+   "תיקון בסיכום השבועי: השינוי כבר לא מכסה את המספרים, והשבוע הנוכחי מושווה לאותה נקודה בשבוע שעבר."
+  ],
+  "en": [
+   "Fix in the weekly recap: changes no longer cover the numbers, and the current week is compared with the same point last week."
+  ]
+ },
+ {
   "v": "1.60.6",
   "he": [
    "מדיניות הפרטיות עודכנה עם הפיצ'רים החדשים: תמונות ומדידות נשארות רק בטלפון שלך."
