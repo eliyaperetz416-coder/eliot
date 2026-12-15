@@ -499,3 +499,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A packed account copy cannot freeze a new phone (security, 15.12)
 - **OUR DESIGN.** Unpacking an account copy stops as soon as the result is more than 10% above the size the copy claims (at least 1 MB of room, never above 40 MB) and the copy is treated as unreadable. Before, a copy that claimed a tiny size but unpacked to gigabytes froze the phone at sign-in.
+
+## A friend's workout name cannot break your plan sharing (security, 15.12)
+- **OUR DESIGN.** Names are cut by whole characters (never half an emoji) and broken halves are removed, in the "add to my workouts" copy and in the plan sent to the crew. Before, a cut in the middle of an emoji made every plan save fail until the workout was renamed.

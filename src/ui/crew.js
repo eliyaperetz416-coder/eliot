@@ -6,7 +6,7 @@ import { button, exThumb, list, listRow, openSheet, segmented, showToast } from 
 import { crew, createCrew, joinCrew, leaveCrew, fetchView, fetchMessages, sendMessage, markSeen, syncStats, syncPlan, onCrew, pushStatus, enablePush, disablePush, kickMember, makeLeader, renameGroup, newInviteCode, syncGroupInfo, fetchPlanDetail } from './crew-state.js';
 import { data } from './data.js';
 import { newRoutine, routineEntry } from '../core/routines.mjs';
-import { sortBoard, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, MAX_MESSAGE } from '../core/crew.mjs';
+import { sortBoard, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, safeText, MAX_MESSAGE } from '../core/crew.mjs';
 import { ACTIVITIES } from '../core/schedule.mjs';
 import { getSettings, updateSettings } from './storage.js';
 import { saveRoutine, todayKey } from './store.js';
@@ -146,7 +146,7 @@ export function crewScreen() {
       saved
         ? h('a', { class: 'btn btn-primary btn-block', href: `#/routine/${saved.id}`, onclick: () => sh.close() }, t('crew.peek.open'))
         : button({ label: t('crew.peek.add'), icon: 'plus', block: true, onClick: async () => {
-          const r = newRoutine({ name: `${title} · ${nick}`.slice(0, 60) });
+          const r = newRoutine({ name: safeText(`${title} · ${nick}`, 60) });
           r.entries = items.map((x) => routineEntry(byId[x.e], { sets: x.s, repsMin: x.a, repsMax: x.b }));
           await saveRoutine(r); saved = r; showToast({ message: t('crew.peek.added') }); draw2();
         } }));
