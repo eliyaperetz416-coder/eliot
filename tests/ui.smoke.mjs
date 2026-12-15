@@ -1440,18 +1440,34 @@ for (const lang of ['he', 'en']) {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);
     await page.goto(`${base}#/profile`);
+    // two bigger workouts exactly a week ago (in memory only), so the changes against last week have numbers to show
+    await page.evaluate(async () => {
+      const { store, todayKey } = await import('/src/ui/store.js');
+      const d = new Date(`${todayKey()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7);
+      const key = d.toISOString().slice(0, 10);
+      for (const n of [1, 2]) store.workouts.push({ id: `smoke-recap-${n}`, dateKey: key, startedMs: d.getTime() + n, endedMs: d.getTime() + n + 1, entries: [], stats: { workingSets: 30, volume: 20000, prs: 7, durationSec: 4000 } });
+    });
     await page.getByText(T('סיכום שבועי', 'Weekly recap')).first().click();
     await page.waitForSelector('.recap-week');
+    assert.ok(await page.locator('.recap-delta').count() >= 1, 'the changes against last week are shown');
     assert.equal(await page.locator('.recap-day').count(), 7);
     assert.ok(await page.locator('.recap-day.on').count() >= 1, 'a trained day is filled this week');
     assert.ok(await page.locator('.recap-grid .stat').count() === 6, 'six numbers');
     await page.waitForTimeout(1200); // the screen's entrance animation
+    // the change against the week before sits beside the label, never on top of the big number (Elia, iPhone 15.12)
+    const overlap = await page.evaluate(() => [...document.querySelectorAll('.recap-grid .stat')].filter((st) => {
+      const d = st.querySelector('.recap-delta'); if (!d) return false;
+      const a = d.getBoundingClientRect(), b = st.querySelector('.stat-v').getBoundingClientRect();
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }).length);
+    assert.equal(overlap, 0, 'a change number covers a big number');
     await page.screenshot({ path: `${shots}${lang}-recap.png`, fullPage: true });
     await page.getByRole('button', { name: T('שבוע שעבר', 'Last week') }).click();
     await page.waitForFunction(() => document.querySelector('.seg button[aria-pressed="true"]')?.textContent.length > 0);
     assert.equal(await page.locator('.recap-day').count(), 7);
-    await page.getByRole('button', { name: T('השבוע', 'This week') }).click();
+    await page.getByRole('button', { name: T('השבוע', 'This week'), exact: true }).click();
     await page.waitForSelector('.recap-grid');
+    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !String(w.id).startsWith('smoke-recap-')); });
     const url = await page.evaluate(async () => { const m = await import('/src/ui/recap.js'); return typeof m.recapScreen; });
     assert.equal(url, 'function');
   });
