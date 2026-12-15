@@ -1254,3 +1254,17 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 
 /* What's new reads as one short paragraph (Elia 10.12) */
 .news-text { margin: 0; line-height: 1.6; }
+
+/* Weekly recap (OUR DESIGN, 15.12) */
+.recap { display: grid; gap: var(--s-3); align-content: start; }
+.recap-range { margin: 0; text-align: center; }
+.recap-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.recap-day { display: grid; place-items: center; aspect-ratio: 1; min-height: 40px; border-radius: 50%; border: 1px solid var(--line); color: var(--text-mute); font-size: 13px; }
+.recap-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
+.recap-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-mute); }
+.recap-day.on.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.recap-grid .stat { position: relative; }
+.recap-delta { position: absolute; inset-block-start: var(--s-2); inset-inline-end: var(--s-3); font-size: 13px; font-weight: 800; color: var(--text-mute); }
+.recap-delta.up { color: var(--ok); }
+.recap-delta.down { color: var(--danger); }
+.recap-vs { margin: 0; text-align: center; }

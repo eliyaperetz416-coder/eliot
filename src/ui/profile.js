@@ -75,6 +75,7 @@ export function profileScreen() {
         tile('#/calendar', 'calendar', t('cal.title'), String(monthWorkouts())))),
       list([
         store.workouts.length ? listRow({ title: t('hist.title'), icon: 'history', onClick: () => { location.hash = '#/history'; } }) : null,
+        store.workouts.length ? listRow({ title: t('recap.title'), sub: t('recap.row.sub'), icon: 'progress', onClick: () => { location.hash = '#/recap'; } }) : null,
         listRow({ title: t('profile.edit'), icon: 'edit', onClick: () => editSheet(draw) })]));
   }
   draw();

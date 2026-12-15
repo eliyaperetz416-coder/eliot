@@ -1258,5 +1258,18 @@
   "rest.open": "Open the big timer",
   "exercise.trend.up": "Up {d} over the last {n} sessions",
   "exercise.trend.down": "Down {d} over the last {n} sessions",
-  "exercise.trend.flat": "Steady over the last {n} sessions"
+  "exercise.trend.flat": "Steady over the last {n} sessions",
+  "recap.title": "Weekly recap",
+  "recap.row.sub": "Your week in numbers",
+  "recap.this": "This week",
+  "recap.last": "Last week",
+  "recap.vs": "vs the week before",
+  "recap.days": "Days trained",
+  "recap.time": "Time trained",
+  "recap.minutes": "{n} min",
+  "recap.empty.title": "No workouts in this week",
+  "recap.empty.body": "After your first workout the week fills in here.",
+  "recap.share": "Share my week",
+  "recap.share.title": "My week on Demigod",
+  "recap.workouts": "Workouts"
 }

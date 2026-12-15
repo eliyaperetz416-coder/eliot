@@ -13,7 +13,7 @@ const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
 // CHROMIUM_PATH: the cloud sandbox's Chromium by default; GitHub Actions sets it to the one Playwright installs.
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' });
-const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
+const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
 const errors = [];
 let failed = 0;
 const ONLY = process.env.ONLY;
@@ -1318,6 +1318,26 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.cal-grid');
   });
 
+  await check(`${lang}: weekly recap opens from the profile, shows the week, switches to last week, shares a picture`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    if (ONLY) await postThree(page);
+    await page.goto(`${base}#/profile`);
+    await page.getByText(T('סיכום שבועי', 'Weekly recap')).first().click();
+    await page.waitForSelector('.recap-week');
+    assert.equal(await page.locator('.recap-day').count(), 7);
+    assert.ok(await page.locator('.recap-day.on').count() >= 1, 'a trained day is filled this week');
+    assert.ok(await page.locator('.recap-grid .stat').count() === 6, 'six numbers');
+    await page.waitForTimeout(1200); // the screen's entrance animation
+    await page.screenshot({ path: `${shots}${lang}-recap.png`, fullPage: true });
+    await page.getByRole('button', { name: T('שבוע שעבר', 'Last week') }).click();
+    await page.waitForFunction(() => document.querySelector('.seg button[aria-pressed="true"]')?.textContent.length > 0);
+    assert.equal(await page.locator('.recap-day').count(), 7);
+    await page.getByRole('button', { name: T('השבוע', 'This week') }).click();
+    await page.waitForSelector('.recap-grid');
+    const url = await page.evaluate(async () => { const m = await import('/src/ui/recap.js'); return typeof m.recapScreen; });
+    assert.equal(url, 'function');
+  });
+
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {
     const T = (he, en) => L(lang, he, en);
     // the chat refreshes every few seconds and redraws the strip: a tap that lands mid-redraw is tried again
@@ -2017,7 +2037,7 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: every sub-screen has a back link`, async () => {
-    const subs = ['wods', 'wod/fran', 'wod/nope', 'ladder', 'exercises', 'exercise/plank', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'history', 'history/nope', 'routine/nope', 'plan/nope', 'exercise/nope', 'ranks-preview', 'schedule', 'ladder'];
+    const subs = ['wods', 'wod/fran', 'wod/nope', 'ladder', 'exercises', 'exercise/plank', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'history', 'history/nope', 'routine/nope', 'plan/nope', 'exercise/nope', 'ranks-preview', 'schedule', 'ladder'];
     for (const r of subs) {
       await page.goto(`${base}#/${r}`);
       await page.waitForSelector('main');

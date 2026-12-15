@@ -511,3 +511,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## The morning report shows how full the biggest account is (releases thread, 14.12)
 - **OUR DESIGN.** The 07:31 owner report now has one more figure: "מקום", the biggest account copy as a % of the app's sync limit (800,000 bytes, the same limit the app uses). From 70% it counts as one of the things to check, like the warning in Settings. Report only: nothing in the app or in anyone's data changes (migration 036).
+
+## Weekly recap (ideas thread, 15.12)
+- **OUR DESIGN.** Elia chose it (15.12). Profile > "Weekly recap" shows this week or last week: workouts, days trained, working sets, volume, records and time, each with the change against the week before, plus a picture to share. A week is Sunday to Saturday in Hebrew and Monday to Sunday in English (like the calendar). It only adds up what saved workouts already hold, so it never changes ranks, points, drachmas or anyone's data.

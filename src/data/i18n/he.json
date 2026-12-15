@@ -1272,5 +1272,18 @@
   "rest.open": "פתיחת הטיימר הגדול",
   "exercise.trend.up": "עלייה של {d} ב־{n} האימונים האחרונים",
   "exercise.trend.down": "ירידה של {d} ב־{n} האימונים האחרונים",
-  "exercise.trend.flat": "יציב ב־{n} האימונים האחרונים"
+  "exercise.trend.flat": "יציב ב־{n} האימונים האחרונים",
+  "recap.title": "סיכום שבועי",
+  "recap.row.sub": "השבוע שלך במספרים",
+  "recap.this": "השבוע",
+  "recap.last": "שבוע שעבר",
+  "recap.vs": "לעומת השבוע הקודם",
+  "recap.days": "ימי אימון",
+  "recap.time": "זמן אימון",
+  "recap.minutes": "{n} דק׳",
+  "recap.empty.title": "אין אימונים בשבוע הזה",
+  "recap.empty.body": "אחרי האימון הראשון השבוע יתמלא כאן.",
+  "recap.share": "שיתוף השבוע",
+  "recap.share.title": "השבוע שלי ב-Demigod",
+  "recap.workouts": "אימונים"
 }

@@ -25,6 +25,7 @@ import { numbersScreen } from './numbers.js';
 import { privacyScreen } from './privacy.js';
 import { requestsScreen } from './requests.js';
 import { calendarScreen } from './calendar.js';
+import { recapScreen } from './recap.js';
 import { crewScreen } from './crew.js';
 import { store } from './store.js';
 import { ranksPreviewScreen } from './ranks-preview.js';
@@ -97,6 +98,7 @@ export function buildScreens(ctx) {
     privacy: privacyScreen,
     requests: requestsScreen,
     calendar: calendarScreen,
+    recap: recapScreen,
     crew: crewScreen,
     ladder: ladderScreen,
     weakest: weakestScreen,

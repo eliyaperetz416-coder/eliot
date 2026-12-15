@@ -1,0 +1,117 @@
+// Weekly recap (OUR DESIGN, Elia 15.12): this week or last week in numbers, set against the week before, with a picture to share.
+// Reads only the saved workouts; it changes nothing (no points, no drachmas, no rank).
+import { h } from './dom.js';
+import { icon } from './icons.js';
+import { t, getLanguage } from '../core/i18n.mjs';
+import { segmented, emptyState, button, showToast } from './components.js';
+import { store, todayKey, shownOverall } from './store.js';
+import { weekRecap } from '../core/recap.mjs';
+import { cardFileName } from '../core/card.mjs';
+import { tierFor, TIER_COLORS } from '../core/ranks.mjs';
+import { formatNum } from './format.js';
+
+const loc = () => (getLanguage() === 'he' ? 'he-IL' : 'en-GB');
+const firstDay = () => (getLanguage() === 'he' ? 0 : 1);
+const dayName = (key, style) => new Intl.DateTimeFormat(loc(), { weekday: style, timeZone: 'UTC' }).format(Date.parse(`${key}T12:00:00Z`));
+const rangeText = (keys) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  .formatRange(Date.parse(`${keys[0]}T12:00:00Z`), Date.parse(`${keys[6]}T12:00:00Z`));
+
+/** The 6 numbers, as [label, value text, difference to the week before (number) or null]. */
+export function recapRows(r) {
+  const c = r.current, d = r.hasPrevious ? r.delta : null;
+  return [
+    [t('recap.workouts'), String(c.workouts), d?.workouts ?? null, 'workouts'],
+    [t('recap.days'), String(c.days), d?.days ?? null, 'days'],
+    [t('fin.sets'), String(c.sets), d?.sets ?? null, 'sets'],
+    [t('fin.volume'), `${formatNum(c.volume, 0)} ${t('unit.kg')}`, d?.volume ?? null, 'volume'],
+    [t('fin.prs'), String(c.prs), d?.prs ?? null, 'prs'],
+    [t('recap.time'), t('recap.minutes', { n: c.minutes }), d?.minutes ?? null, 'minutes'],
+  ];
+}
+
+const deltaChip = (n, key) => {
+  if (n == null) return null;
+  const dir = n > 0 ? 'up' : n < 0 ? 'down' : 'same';
+  const sign = n > 0 ? '+' : n < 0 ? '−' : '';
+  const txt = n === 0 ? '=' : `${sign}${formatNum(Math.abs(n), 0)}`;
+  return h('span', { class: `recap-delta ${dir}`, 'data-delta': key, dir: 'ltr', 'aria-label': `${t('recap.vs')}: ${txt}`, text: txt });
+};
+
+async function renderCard(r, label) {
+  try { await Promise.all([document.fonts.load('700 54px Cinzel'), document.fonts.load('700 70px Heebo'), document.fonts.load('400 32px Heebo')]); } catch { /* fonts optional */ }
+  const W = 1080, H = 1080, rtl = getLanguage() === 'he';
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const o = shownOverall();
+  const tier = o && !o.pending ? tierFor(o.rating)?.tier : null;
+  const accent = tier ? TIER_COLORS[tier] : '#ffc43d';
+  g.fillStyle = '#0a0b12'; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(W / 2, 200, 30, W / 2, 200, 760);
+  glow.addColorStop(0, `${accent}44`); glow.addColorStop(1, '#0a0b1200');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  g.strokeStyle = `${accent}88`; g.lineWidth = 6; g.beginPath(); g.roundRect(30, 30, W - 60, H - 60, 56); g.stroke();
+  g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center';
+  g.fillStyle = accent; g.font = '700 50px Cinzel, serif'; g.fillText('DEMIGOD', W / 2, 125);
+  g.fillStyle = '#f4f5fa'; g.font = '700 66px Heebo, system-ui, sans-serif'; g.fillText(t('recap.share.title'), W / 2, 215, W - 160);
+  g.fillStyle = '#b0b5cc'; g.font = '400 34px Heebo, system-ui, sans-serif'; g.fillText(`${label} · ${rangeText(r.keys)}`, W / 2, 270, W - 160);
+  // the seven days
+  const gap = 118, x0 = W / 2 - gap * 3;
+  r.keys.forEach((k, i) => {
+    const x = x0 + i * gap, y = 360;
+    g.beginPath(); g.arc(x, y, 38, 0, Math.PI * 2);
+    if (r.trained[i]) { g.fillStyle = accent; g.fill(); } else { g.strokeStyle = '#3a3f58'; g.lineWidth = 4; g.stroke(); }
+    g.fillStyle = r.trained[i] ? '#0a0b12' : '#8a90ab'; g.font = '700 30px Heebo, system-ui, sans-serif'; g.fillText(dayName(k, 'narrow'), x, y + 11);
+  });
+  // the numbers: 2 columns x 3 rows
+  recapRows(r).forEach(([lab, val], i) => {
+    const col = i % 2, row = Math.floor(i / 2);
+    const x = col ? W / 2 + 40 : 70, w = W / 2 - 110, y = 470 + row * 150;
+    g.fillStyle = '#151827'; g.beginPath(); g.roundRect(x, y, w, 126, 26); g.fill();
+    g.direction = 'ltr'; g.textAlign = 'center';
+    g.fillStyle = '#f4f5fa'; g.font = '700 54px Heebo, system-ui, sans-serif'; g.fillText(val, x + w / 2, y + 66, w - 30);
+    g.direction = rtl ? 'rtl' : 'ltr';
+    g.fillStyle = '#8a90ab'; g.font = '400 28px Heebo, system-ui, sans-serif'; g.fillText(lab, x + w / 2, y + 106, w - 30);
+  });
+  const who = store.profile?.name ?? '';
+  g.textAlign = 'center'; g.fillStyle = accent; g.font = '600 34px Heebo, system-ui, sans-serif'; g.fillText(who, W / 2, H - 70, W - 200);
+  return c;
+}
+
+async function shareRecap(r, label) {
+  let blob = null;
+  try { const cv = await renderCard(r, label); blob = await new Promise((res) => cv.toBlob(res, 'image/png')); } catch { blob = null; }
+  if (!blob) { showToast({ message: t('share.failed') }); return; }
+  const file = new File([blob], cardFileName('week'), { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Demigod' }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: file.name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  showToast({ message: t('share.downloaded') });
+}
+
+export function recapScreen() {
+  let back = 0;
+  const root = h('main', { class: 'screen recap' });
+  function draw() {
+    const r = weekRecap(store.workouts, todayKey(), { firstDay: firstDay(), back });
+    const label = t(back === 0 ? 'recap.this' : 'recap.last');
+    root.replaceChildren(
+      h('a', { class: 'back-link', href: '#/profile' }, icon('chevron', 'chev back-chev'), t('tab.profile')),
+      h('header', { class: 'screen-head' }, h('h1', { text: t('recap.title') })),
+      segmented({ label: t('recap.title'), value: String(back), options: [{ value: '0', label: t('recap.this') }, { value: '1', label: t('recap.last') }], onChange: (v) => { back = Number(v); draw(); } }),
+      h('p', { class: 'recap-range row-sub', text: rangeText(r.keys) }),
+      h('div', { class: 'recap-week', role: 'img', 'aria-label': `${t('recap.days')}: ${r.current.days}` },
+        r.keys.map((k, i) => h('span', { class: `recap-day${r.trained[i] ? ' on' : ''}${k === todayKey() ? ' today' : ''}` }, h('b', { text: dayName(k, 'narrow'), 'aria-hidden': 'true' })))),
+      r.empty
+        ? emptyState({ icon: 'progress', title: t('recap.empty.title'), body: t('recap.empty.body') })
+        : h('div', { class: 'stats-grid recap-grid' }, recapRows(r).map(([lab, val, dl, key]) =>
+          h('div', { class: 'stat', 'data-stat': key }, h('span', { class: 'stat-v display num', text: val }), h('span', { class: 'stat-l', text: lab }), deltaChip(dl, key)))),
+      !r.empty && r.hasPrevious ? h('p', { class: 'recap-vs row-sub', text: t('recap.vs') }) : null,
+      r.empty ? null : button({ label: t('recap.share'), icon: 'share', block: true, onClick: () => shareRecap(r, label) }));
+  }
+  draw();
+  return root;
+}
