@@ -27,6 +27,7 @@ import { requestsScreen } from './requests.js';
 import { calendarScreen } from './calendar.js';
 import { recapScreen } from './recap.js';
 import { seasonsScreen } from './seasons.js';
+import { bodyScreen } from './body.js';
 import { crewScreen } from './crew.js';
 import { store } from './store.js';
 import { ranksPreviewScreen } from './ranks-preview.js';
@@ -101,6 +102,7 @@ export function buildScreens(ctx) {
     calendar: calendarScreen,
     recap: recapScreen,
     seasons: seasonsScreen,
+    body: bodyScreen,
     crew: crewScreen,
     ladder: ladderScreen,
     weakest: weakestScreen,

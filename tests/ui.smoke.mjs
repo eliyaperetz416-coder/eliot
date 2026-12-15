@@ -13,7 +13,7 @@ const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
 // CHROMIUM_PATH: the cloud sandbox's Chromium by default; GitHub Actions sets it to the one Playwright installs.
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' });
-const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'seasons', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
+const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'seasons', 'body', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
 const errors = [];
 let failed = 0;
 const ONLY = process.env.ONLY;
@@ -1393,6 +1393,49 @@ for (const lang of ['he', 'en']) {
     assert.equal(await card(), 0, 'off again: no card');
   });
 
+  await check(`${lang}: photos and measurements: add with a photo, compare the first and the latest, delete`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    if (ONLY) await postThree(page);
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGM4UaGBFTEMLQkAUtVaAV8W4QQAAAAASUVORK5CYII=', 'base64');
+    const add = async (waist, withPhoto) => {
+      await page.getByRole('button', { name: T('הוספה להיום', 'Add today') }).click();
+      await page.waitForSelector('#body-m-waist');
+      await page.fill('#body-m-waist', waist);
+      if (withPhoto) await page.setInputFiles('#body-photo', { name: 'me.png', mimeType: 'image/png', buffer: png });
+      await page.locator('.sheet .btn-primary').click();
+      await page.waitForFunction(() => !document.querySelector('.sheet'));
+    };
+    await page.goto(`${base}#/profile`);
+    await page.getByText(T('תמונות ומדידות', 'Photos and measurements')).first().click();
+    await page.waitForSelector('.body');
+    assert.equal(await page.locator('.body-entry').count(), 0, 'empty at first');
+    await page.getByRole('button', { name: T('הוספה להיום', 'Add today') }).click();
+    await page.waitForSelector('#body-m-waist');
+    await page.fill('#body-m-waist', '5');
+    await page.locator('.sheet .btn-primary').click();
+    assert.ok(await page.locator('.sheet').count() === 1, 'a bad number keeps the sheet open');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await add('88,5', true);
+    await page.waitForSelector('.body-entry');
+    assert.equal(await page.locator('.body-compare').count(), 0, 'one photo: no comparison yet');
+    await add('86', true);
+    await page.waitForSelector('.body-compare');
+    assert.equal(await page.locator('.body-entry').count(), 2);
+    assert.equal(await page.locator('.body-compare img').count(), 2, 'both photos shown');
+    assert.ok((await page.locator('.body-delta.down').count()) >= 1, 'the waist went down');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${shots}${lang}-body.png`, fullPage: true });
+    await page.locator('.body-entry .icon-btn').first().click();
+    await page.locator('.sheet .btn-danger').click();
+    await page.waitForFunction(() => document.querySelectorAll('.body-entry').length === 1);
+    assert.equal(await page.locator('.body-compare').count(), 0);
+    await page.locator('.body-entry .icon-btn').first().click();
+    await page.locator('.sheet .btn-danger').click();
+    await page.waitForFunction(() => document.querySelectorAll('.body-entry').length === 0);
+    const left = await page.evaluate(async () => { const m = await import('/src/ui/db.js'); return (await m.dbGet('kv', 'body'))?.entries?.length ?? 0; });
+    assert.equal(left, 0);
+  });
+
   await check(`${lang}: weekly recap opens from the profile, shows the week, switches to last week, shares a picture`, async () => {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);
@@ -2112,7 +2155,7 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: every sub-screen has a back link`, async () => {
-    const subs = ['wods', 'wod/fran', 'wod/nope', 'ladder', 'exercises', 'exercise/plank', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'seasons', 'history', 'history/nope', 'routine/nope', 'plan/nope', 'exercise/nope', 'ranks-preview', 'schedule', 'ladder'];
+    const subs = ['wods', 'wod/fran', 'wod/nope', 'ladder', 'exercises', 'exercise/plank', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'seasons', 'body', 'history', 'history/nope', 'routine/nope', 'plan/nope', 'exercise/nope', 'ranks-preview', 'schedule', 'ladder'];
     for (const r of subs) {
       await page.goto(`${base}#/${r}`);
       await page.waitForSelector('main');
