@@ -108,8 +108,8 @@ export function recapScreen() {
       r.empty
         ? emptyState({ icon: 'progress', title: t('recap.empty.title'), body: t('recap.empty.body') })
         : h('div', { class: 'stats-grid recap-grid' }, recapRows(r).map(([lab, val, dl, key]) =>
-          h('div', { class: 'stat', 'data-stat': key }, h('span', { class: 'stat-v display num', text: val }), h('span', { class: 'stat-l', text: lab }), deltaChip(dl, key)))),
-      !r.empty && r.hasPrevious ? h('p', { class: 'recap-vs row-sub', text: t('recap.vs') }) : null,
+          h('div', { class: 'stat', 'data-stat': key }, h('span', { class: 'stat-v display num', text: val }), h('span', { class: 'recap-sub' }, h('span', { class: 'stat-l', text: lab }), deltaChip(dl, key))))),
+      !r.empty && r.hasPrevious ? h('p', { class: 'recap-vs row-sub', text: t(r.samePoint ? 'recap.vs.same' : 'recap.vs') }) : null,
       r.empty ? null : button({ label: t('recap.share'), icon: 'share', block: true, onClick: () => shareRecap(r, label) }));
   }
   draw();

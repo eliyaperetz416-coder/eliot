@@ -1263,10 +1263,9 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .recap-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
 .recap-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-mute); }
 .recap-day.on.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.recap-grid .stat { position: relative; }
-.recap-delta { position: absolute; inset-block-start: var(--s-2); inset-inline-end: var(--s-3); font-size: 13px; font-weight: 800; color: var(--text-mute); }
+.recap-sub { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.recap-delta { flex: none; font-size: 13px; font-weight: 700; color: var(--text-mute); }
 .recap-delta.up { color: var(--ok); }
-.recap-delta.down { color: var(--danger); }
 .recap-vs { margin: 0; text-align: center; }
 
 /* Seasons (OUR DESIGN, 15.12) */
