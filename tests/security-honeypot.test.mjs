@@ -29,3 +29,11 @@ test('the morning report storage figure uses the same limit as the app', async (
   const { MAX_SYNC_BYTES } = await import('../src/core/sync.mjs');
   assert.ok(read('supabase/migrations/036_report_storage.sql').includes(`/ ${MAX_SYNC_BYTES})`), 'migration 036 must divide by MAX_SYNC_BYTES');
 });
+
+test('a decoy over its rate limit answers at once: the sleep comes after the limit check', () => {
+  const body = read('supabase/migrations/035_honeypots.sql').split('function app_private.trap_hit')[1].split('revoke all')[0];
+  const limit = body.indexOf('if recent >= 10 then return; end if;');
+  const sleep = body.indexOf('pg_sleep');
+  assert.ok(limit > 0 && sleep > limit, 'pg_sleep must come after the over-limit return');
+  assert.equal(body.split('pg_sleep').length - 1, 1, 'exactly one sleep');
+});
