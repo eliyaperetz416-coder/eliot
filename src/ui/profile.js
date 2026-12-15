@@ -4,6 +4,7 @@ import { identityPicker } from './identity.js';
 import { flameClass } from './celebrations.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { button, list, listRow, numberField, openSheet, showToast } from './components.js';
+import { shows } from './game-parts.js';
 import { store, saveProfile, bodyweightKg, todayKey } from './store.js';
 import { data } from './data.js';
 import { validateProfile, identityOf } from '../core/profile.mjs';
@@ -59,19 +60,19 @@ export function profileScreen() {
     root.replaceChildren(
       h('section', { class: 'profile-hero' }, // OUR DESIGN (round 6): the profile opens on the same lit gold card as Today
       h('header', { class: 'profile-head' },
-        h('span', { class: 'profile-ring', style: `--p:${Math.round(lv.progress * 100)}%`, role: 'img', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) },
+        h('span', { class: 'profile-ring', style: `--p:${shows('Level') ? Math.round(lv.progress * 100) : 0}%`, ...(shows('Level') ? { role: 'img', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) } : {}) },
           h('b', { class: 'display', 'aria-hidden': 'true', text: (p.name || '?').trim().charAt(0).toUpperCase() })),
         h('div', { class: 'profile-who' },
           h('h1', { text: p.name }),
           title ? h('div', { class: 'profile-title', text: getLanguage() === 'he' ? title.nameHe : title.nameEn }) : null,
           h('div', { class: 'profile-stats row-sub' },
-            h('span', { class: 'num', text: t('game.level', { n: lv.level }) }),
-            h('span', { class: 'profile-stat' }, icon('flame', flameClass()), h('span', { class: 'num', text: String(sv.current) })),
-            h('span', { class: 'profile-stat' }, icon('coin'), h('span', { class: 'num', text: formatNum(g.drachmas, 0) })))),
+            shows('Level') ? h('span', { class: 'num', text: t('game.level', { n: lv.level }) }) : null,
+            shows('Streak') ? h('span', { class: 'profile-stat' }, icon('flame', flameClass()), h('span', { class: 'num', text: String(sv.current) })) : null,
+            shows('Drachmas') ? h('span', { class: 'profile-stat' }, icon('coin'), h('span', { class: 'num', text: formatNum(g.drachmas, 0) })) : null)),
         h('a', { class: 'icon-btn profile-gear', href: '#/settings', 'aria-label': t('set.title') }, icon('settings'))),
-      h('nav', { class: 'profile-tiles', 'aria-label': t('tab.profile') },
-        tile('#/achievements', 'trophy', t('ach.title'), `${Object.keys(g.achievements.unlocked).length}/${data().achievements.length}`),
-        tile('#/shop', 'coin', t('tab.shop'), formatNum(g.drachmas, 0)),
+      h('nav', { class: 'profile-tiles', 'aria-label': t('tab.profile'), style: `--tiles:${1 + (shows('Level') ? 1 : 0) + (shows('Drachmas') ? 1 : 0)}` },
+        shows('Level') ? tile('#/achievements', 'trophy', t('ach.title'), `${Object.keys(g.achievements.unlocked).length}/${data().achievements.length}`) : null,
+        shows('Drachmas') ? tile('#/shop', 'coin', t('tab.shop'), formatNum(g.drachmas, 0)) : null,
         tile('#/calendar', 'calendar', t('cal.title'), String(monthWorkouts())))),
       list([
         store.workouts.length ? listRow({ title: t('hist.title'), icon: 'history', onClick: () => { location.hash = '#/history'; } }) : null,

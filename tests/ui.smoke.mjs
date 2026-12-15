@@ -1318,6 +1318,35 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.cal-grid');
   });
 
+  await check(`${lang}: simple mode hides drachmas, quests, streak and level (each on its own) and ranks stay`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    if (ONLY) await postThree(page);
+    const part = async (label, yes) => { const f = page.locator('.field', { has: page.locator('label', { hasText: label }) }); await f.getByRole('button', { name: yes ? T('כן', 'Yes') : T('לא', 'No'), exact: true }).click(); };
+    await page.goto(`${base}#/settings`);
+    await page.getByText(T('מצב פשוט', 'Keep it simple')).first().waitFor();
+    await part(T('הצגת משימות יומיות', 'Show daily quests'), false);
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-top');
+    assert.equal(await page.locator('.today-quests').count(), 0, 'quests button hidden');
+    assert.ok(await page.locator('.today-level').count() === 1 && await page.locator('a.today-stat[href="#/shop"]').count() === 1, 'other parts still shown');
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('button', { name: T('פשוט', 'Simple'), exact: true }).click();
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-top');
+    assert.equal(await page.locator('.today-level, a.today-stat, .today-quests').count(), 0, 'level, streak, drachmas, quests hidden');
+    assert.ok(await page.locator('.today-hero').count() === 1, 'the rank stays');
+    await page.goto(`${base}#/profile`);
+    await page.waitForSelector('.profile-tiles');
+    assert.equal(await page.locator('.profile-tile').count(), 1, 'only the calendar tile is left');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${shots}${lang}-simple-profile.png`, fullPage: true });
+    await page.goto(`${base}#/settings`);
+    await page.getByRole('button', { name: T('הכול מוצג', 'Show all'), exact: true }).click();
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-top');
+    assert.ok(await page.locator('.today-quests').count() === 1 && await page.locator('.today-level').count() === 1, 'all back');
+  });
+
   await check(`${lang}: weekly recap opens from the profile, shows the week, switches to last week, shares a picture`, async () => {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);

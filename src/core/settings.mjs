@@ -17,9 +17,18 @@ export const DEFAULT_SETTINGS = Object.freeze({
   morningReminder: true,   // OUR DESIGN (25.11): a morning notification with today's plan
   morningTime: '08:00',    // when it comes (the phone's own time zone)
   morningCustom: null,     // v1.52: your own words for the morning reminder ({ train, rest, none } × { title, body }); null = the app's
+  // OUR DESIGN (Elia 15.12, "simple mode", he picks what to hide): true = shown. Each game part can be hidden on its own;
+  // hiding changes only what is drawn, never what is earned or saved. Ranks and the workout screen always stay.
+  showDrachmas: true,      // the drachma count on Today and Profile, the Shop tile, drachmas in the workout summary
+  showQuests: true,        // the daily quests button on Today
+  showStreak: true,        // the streak flame on Today and Profile
+  showLevel: true,         // the level ring, the level on Profile, the Achievements tile, XP in the workout summary
   lastExportAt: null,
   reminderSnoozedUntil: null, // export reminder hidden until this time
 });
+
+/** The game parts that can be hidden (Settings > Keep it simple). */
+export const GAME_PARTS = Object.freeze(['showDrachmas', 'showQuests', 'showStreak', 'showLevel']);
 
 const migrations = {
   // 0 -> 1: pre-versioned objects get defaults filled in.
@@ -40,5 +49,7 @@ export function migrateSettings(raw) {
   // Security round 2026-12-08 (OUR DESIGN): a language the app does not have (bad backup or bad saved value) is dropped,
   // so the app uses the phone's language instead of failing to open on every start.
   if (s.lang != null && !['he', 'en'].includes(s.lang)) { s = { ...s }; delete s.lang; }
+  // Only true / false are kept for the four "show" switches (a bad backup cannot put anything else there).
+  for (const k of GAME_PARTS) if (typeof s[k] !== 'boolean') { s = { ...s }; delete s[k]; }
   return { ...DEFAULT_SETTINGS, ...s };
 }

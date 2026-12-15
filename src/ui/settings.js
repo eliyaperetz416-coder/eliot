@@ -3,6 +3,7 @@ import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { button, list, listRow, openSheet, segmented, showToast, backLink } from './components.js';
 import { getSettings, updateSettings } from './storage.js';
+import { GAME_PARTS } from '../core/settings.mjs';
 import { exportBackup, resetAll } from './backup.js';
 import { recompute } from './store.js';
 import { APP_VERSION } from '../version.js';
@@ -187,6 +188,15 @@ export function settingsScreen({ onLanguage }) {
         segmented({ label: t('set.accent'), value: s.rankAccent === true ? 'rank' : 'fixed', onChange: async (v) => { await updateSettings({ rankAccent: v === 'rank' }); draw(); }, options: [{ value: 'fixed', label: t('set.accent.fixed') }, { value: 'rank', label: t('set.accent.rank') }] })),
       h('div', { class: 'field' }, h('label', { text: t('set.motion') }),
         segmented({ label: t('set.motion'), value: s.reducedMotion ? 'on' : 'off', onChange: async (v) => { await updateSettings({ reducedMotion: v === 'on' }); draw(); }, options: [{ value: 'off', label: t('set.motion.off') }, { value: 'on', label: t('set.motion.on') }] })),
+
+      h('div', { class: 'section-label', text: t('set.simple') }),
+      h('div', { class: 'field' }, h('label', { text: t('set.simple.mode') }),
+        segmented({ label: t('set.simple.mode'), value: GAME_PARTS.every((k) => s[k] === false) ? 'simple' : GAME_PARTS.every((k) => s[k] !== false) ? 'all' : 'custom',
+          onChange: async (v) => { if (v === 'custom') return; await updateSettings(Object.fromEntries(GAME_PARTS.map((k) => [k, v === 'all']))); draw(); },
+          options: [{ value: 'all', label: t('set.simple.all') }, { value: 'simple', label: t('set.simple.on') }] }),
+        h('p', { class: 'row-sub', text: t('set.simple.hint') })),
+      ...GAME_PARTS.map((k) => h('div', { class: 'field' }, h('label', { text: t(`set.simple.${k}`) }),
+        yesNo(t(`set.simple.${k}`), k, () => draw()))),
 
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([

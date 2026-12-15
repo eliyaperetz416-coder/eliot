@@ -24,6 +24,7 @@ import { emblem } from './emblem.js';
 import { workoutMinutes } from './estimate.js';
 import { shownOverall } from './store.js';
 import { openBellSheet, openQuestsSheet, bellCount } from './today-sheets.js';
+import { shows } from './game-parts.js';
 
 const nameOf = (ex) => (ex ? (getLanguage() === 'he' ? ex.nameHe : ex.nameEn) : t('exercise.unknown')); // a deleted custom exercise must not break a list
 
@@ -67,12 +68,12 @@ function topBar() {
   const g = store.game, lv = levelFromXp(g.xp), sv = view(g.streak, todayKey());
   const news = bellCount();
   return h('header', { class: 'today-top' },
-    h('a', { class: 'today-level', href: '#/achievements', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) },
+    shows('Level') ? h('a', { class: 'today-level', href: '#/achievements', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) },
       h('span', { class: 'today-ring', style: `--p:${Math.round(lv.progress * 100)}%` }, h('b', { class: 'display num', text: String(lv.level) })),
-      h('span', { class: 'today-level-label', text: t('today.level') })),
+      h('span', { class: 'today-level-label', text: t('today.level') })) : h('span'),
     h('div', { class: 'today-stats' },
-      h('a', { class: 'today-stat', href: '#/calendar', 'aria-label': t('today.streak.aria', { days: t('game.streakDays', { n: sv.current }) }) }, icon('flame', flameClass()), countTo('streak', h('span', { class: 'display num' }), sv.current)),
-      h('a', { class: 'today-stat', href: '#/shop', 'aria-label': t('today.drachmas.aria', { n: formatNum(g.drachmas, 0) }) }, icon('coin'), countTo('drachmas', h('span', { class: 'display num' }), g.drachmas, (n) => formatNum(n, 0))),
+      shows('Streak') ? h('a', { class: 'today-stat', href: '#/calendar', 'aria-label': t('today.streak.aria', { days: t('game.streakDays', { n: sv.current }) }) }, icon('flame', flameClass()), countTo('streak', h('span', { class: 'display num' }), sv.current)) : null,
+      shows('Drachmas') ? h('a', { class: 'today-stat', href: '#/shop', 'aria-label': t('today.drachmas.aria', { n: formatNum(g.drachmas, 0) }) }, icon('coin'), countTo('drachmas', h('span', { class: 'display num' }), g.drachmas, (n) => formatNum(n, 0))) : null,
       h('button', { class: 'icon-btn today-bell', type: 'button', 'aria-label': news ? t('today.bell.n', { n: news }) : t('today.bell'), onclick: () => openBellSheet() },
         icon('bell'), news ? h('i', { class: 'bell-dot', 'aria-hidden': 'true' }) : null)));
 }
@@ -131,6 +132,6 @@ export function startScreen() {
     weekRow(),
     nextRow(n),
     h('div', { class: 'today-actions' }, start,
-      h('button', { class: 'today-quests', type: 'button', 'aria-label': claimable ? t('today.quests.ready', { n: claimable }) : t('home.quests'), onclick: () => openQuestsSheet() },
+      !shows('Quests') ? null : h('button', { class: 'today-quests', type: 'button', 'aria-label': claimable ? t('today.quests.ready', { n: claimable }) : t('home.quests'), onclick: () => openQuestsSheet() },
         icon('trophy'), questDot ? h('i', { class: 'quest-dot', 'aria-hidden': 'true' }) : null)));
 }

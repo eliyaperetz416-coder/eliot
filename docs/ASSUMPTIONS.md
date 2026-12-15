@@ -514,3 +514,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Weekly recap (ideas thread, 15.12)
 - **OUR DESIGN.** Elia chose it (15.12). Profile > "Weekly recap" shows this week or last week: workouts, days trained, working sets, volume, records and time, each with the change against the week before, plus a picture to share. A week is Sunday to Saturday in Hebrew and Monday to Sunday in English (like the calendar). It only adds up what saved workouts already hold, so it never changes ranks, points, drachmas or anyone's data.
+
+## Simple mode: hide the game parts you do not want (ideas thread, 15.12)
+- **OUR DESIGN.** Elia chose it (15.12) and asked that each person can pick. Settings > "Keep it simple" has a quick choice (Show all / Simple) and four switches: drachmas and the shop, daily quests, the streak, level and achievements. Hiding only changes what is drawn (Today, Profile, the workout summary): points, drachmas, quests and the streak keep counting underneath, and the rank and the workout screen always stay. Default is everything shown. The four switches are saved on this phone only and a backup can only set them to true or false.

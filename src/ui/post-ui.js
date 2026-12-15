@@ -9,6 +9,7 @@ import { postWorkout, rankIndex, ratingDelta } from '../core/post.mjs';
 import { filledOpenSets, completeFilled } from '../core/live.mjs';
 import { applyPost } from '../core/gamestate.mjs';
 import { rewardsCard } from './game-ui.js';
+import { shows } from './game-parts.js';
 import { tierFor } from '../core/ranks.mjs';
 import { button, emptyState, openSheet, backLink } from './components.js';
 import { data } from './data.js';
@@ -191,8 +192,8 @@ export function resultScreen() {
         up(statTile(t('fin.prs'), String(s.stats.prs)), s.stats.prs, String))),
     ...prList(s, byId),
     compareCard(s.stats.volume),
-    h('div', { class: 'section-label', text: t('rewards.title') }),
-    rewardsCard(r.rewards, r.game),
+    shows('Level') || shows('Drachmas') ? h('div', { class: 'section-label', text: t('rewards.title') }) : null,
+    shows('Level') || shows('Drachmas') ? rewardsCard(r.rewards, r.game) : null,
     h('div', { class: 'section-label', text: t('res.overall') }),
     rankCard(s.overallAfter, { title: false }),
   ];

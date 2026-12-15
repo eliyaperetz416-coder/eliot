@@ -1285,5 +1285,14 @@
   "recap.empty.body": "אחרי האימון הראשון השבוע יתמלא כאן.",
   "recap.share": "שיתוף השבוע",
   "recap.share.title": "השבוע שלי ב-Demigod",
-  "recap.workouts": "אימונים"
+  "recap.workouts": "אימונים",
+  "set.simple": "מצב פשוט",
+  "set.simple.mode": "חלקי המשחק",
+  "set.simple.all": "הכול מוצג",
+  "set.simple.on": "פשוט",
+  "set.simple.hint": "פשוט מסתיר דרכמות, משימות, רצף ורמה. למטה אפשר לבחור כל אחד בנפרד. הנקודות והפרסים ממשיכים להצטבר, והדרגה תמיד נשארת.",
+  "set.simple.showDrachmas": "הצגת דרכמות וחנות",
+  "set.simple.showQuests": "הצגת משימות יומיות",
+  "set.simple.showStreak": "הצגת רצף",
+  "set.simple.showLevel": "הצגת רמה והישגים"
 }

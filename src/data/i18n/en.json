@@ -1271,5 +1271,14 @@
   "recap.empty.body": "After your first workout the week fills in here.",
   "recap.share": "Share my week",
   "recap.share.title": "My week on Demigod",
-  "recap.workouts": "Workouts"
+  "recap.workouts": "Workouts",
+  "set.simple": "Keep it simple",
+  "set.simple.mode": "Game parts",
+  "set.simple.all": "Show all",
+  "set.simple.on": "Simple",
+  "set.simple.hint": "Simple hides drachmas, quests, streak and level. Below you can choose each one. Your points and rewards keep counting, and your rank always stays.",
+  "set.simple.showDrachmas": "Show drachmas and the shop",
+  "set.simple.showQuests": "Show daily quests",
+  "set.simple.showStreak": "Show the streak",
+  "set.simple.showLevel": "Show level and achievements"
 }
