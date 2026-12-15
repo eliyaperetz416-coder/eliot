@@ -1315,5 +1315,20 @@
   "seasons.medal.bronze": "ארד",
   "seasons.medal.silver": "כסף",
   "seasons.medal.gold": "זהב",
-  "seasons.aria": "{season}: {days} ימי אימון, {medal}"
+  "seasons.aria": "{season}: {days} ימי אימון, {medal}",
+  "set.stretch": "מתיחות",
+  "set.stretch.after": "מתיחות אחרי אימון",
+  "set.stretch.hint": "אחרי הסיום, מתיחות קצרות עם הדרכה לשרירים שעבדו. זה אופציונלי ולא נחוץ לנקודות.",
+  "stretch.title": "מתיחות",
+  "stretch.card.title": "מתיחות לסיום",
+  "stretch.card.sub": "{n} מתיחות, בערך {m} דקות, לשרירים שעבדו.",
+  "stretch.start": "התחלת מתיחות",
+  "stretch.count": "מתיחה {i} מתוך {n}",
+  "stretch.hold": "מחזיקים {n} שניות",
+  "stretch.each": "{n} שניות לכל צד",
+  "stretch.next": "הבאה",
+  "stretch.back": "הקודמת",
+  "stretch.finish": "סיום",
+  "stretch.done": "כל הכבוד",
+  "stretch.done.sub": "השרירים מודים לכם. כדאי לשתות מים."
 }

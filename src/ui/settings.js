@@ -198,6 +198,9 @@ export function settingsScreen({ onLanguage }) {
       ...GAME_PARTS.map((k) => h('div', { class: 'field' }, h('label', { text: t(`set.simple.${k}`) }),
         yesNo(t(`set.simple.${k}`), k, () => draw()))),
 
+      h('div', { class: 'section-label', text: t('set.stretch') }),
+      h('div', { class: 'field' }, h('label', { text: t('set.stretch.after') }), yesNo(t('set.stretch.after'), 'stretchAfter'), h('p', { class: 'row-sub', text: t('set.stretch.hint') })),
+
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([
         listRow({ title: t('set.perm.notify'), icon: 'bolt', onClick: async () => {

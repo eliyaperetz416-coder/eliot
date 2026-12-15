@@ -18,3 +18,10 @@ test('a bad saved value (from a backup) is dropped, not trusted', () => {
   const s = migrateSettings({ schemaVersion: 3, showLevel: 'no', showDrachmas: { x: 1 }, showQuests: 0, showStreak: null });
   for (const k of GAME_PARTS) assert.equal(s[k], true);
 });
+
+test('stretches after a workout are off by default; a bad saved value is dropped', () => {
+  assert.equal(DEFAULT_SETTINGS.stretchAfter, false);
+  assert.equal(migrateSettings({}).stretchAfter, false);
+  assert.equal(migrateSettings({ schemaVersion: 3, stretchAfter: true }).stretchAfter, true);
+  assert.equal(migrateSettings({ schemaVersion: 3, stretchAfter: 'yes' }).stretchAfter, false);
+});

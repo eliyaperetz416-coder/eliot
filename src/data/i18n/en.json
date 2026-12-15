@@ -1301,5 +1301,20 @@
   "seasons.medal.bronze": "Bronze",
   "seasons.medal.silver": "Silver",
   "seasons.medal.gold": "Gold",
-  "seasons.aria": "{season}: {days} days trained, {medal}"
+  "seasons.aria": "{season}: {days} days trained, {medal}",
+  "set.stretch": "Stretching",
+  "set.stretch.after": "Stretches after a workout",
+  "set.stretch.hint": "After you finish, a short guided stretch for the muscles you trained. It is optional and never needed for your points.",
+  "stretch.title": "Stretching",
+  "stretch.card.title": "Cool down with a stretch",
+  "stretch.card.sub": "{n} stretches, about {m} min, for the muscles you trained.",
+  "stretch.start": "Start stretching",
+  "stretch.count": "Stretch {i} of {n}",
+  "stretch.hold": "Hold {n} seconds",
+  "stretch.each": "{n} seconds each side",
+  "stretch.next": "Next",
+  "stretch.back": "Previous",
+  "stretch.finish": "Finish",
+  "stretch.done": "Nicely done",
+  "stretch.done.sub": "Your muscles thank you. Drink some water."
 }

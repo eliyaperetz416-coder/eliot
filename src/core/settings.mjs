@@ -23,6 +23,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showQuests: true,        // the daily quests button on Today
   showStreak: true,        // the streak flame on Today and Profile
   showLevel: true,         // the level ring, the level on Profile, the Achievements tile, XP in the workout summary
+  stretchAfter: false,     // OUR DESIGN (Elia 15.12, "whoever chooses it"): a short stretching routine after a workout (off until switched on)
   lastExportAt: null,
   reminderSnoozedUntil: null, // export reminder hidden until this time
 });
@@ -50,6 +51,6 @@ export function migrateSettings(raw) {
   // so the app uses the phone's language instead of failing to open on every start.
   if (s.lang != null && !['he', 'en'].includes(s.lang)) { s = { ...s }; delete s.lang; }
   // Only true / false are kept for the four "show" switches (a bad backup cannot put anything else there).
-  for (const k of GAME_PARTS) if (typeof s[k] !== 'boolean') { s = { ...s }; delete s[k]; }
+  for (const k of [...GAME_PARTS, 'stretchAfter']) if (typeof s[k] !== 'boolean') { s = { ...s }; delete s[k]; }
   return { ...DEFAULT_SETTINGS, ...s };
 }

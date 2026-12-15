@@ -1360,6 +1360,39 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-seasons.png`, fullPage: true });
   });
 
+  await check(`${lang}: optional stretches: off by default, switched on in Settings, a card with a guided sheet`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    if (ONLY) await postThree(page);
+    const card = () => page.evaluate(async () => {
+      const m = await import('/src/ui/stretch.js');
+      const el = m.stretchCard({ entries: [{ exerciseId: 'barbell-bench-press-medium-grip', sets: [{ done: true, type: 'normal' }] }, { exerciseId: 'barbell-squat', sets: [{ done: true, type: 'normal' }] }] });
+      return el ? Number(el.dataset.stretch) : 0;
+    });
+    await page.goto(`${base}#/settings`);
+    await page.getByText(T('מתיחות אחרי אימון', 'Stretches after a workout')).first().waitFor();
+    assert.equal(await card(), 0, 'off by default: no card');
+    const f = page.locator('.field', { has: page.locator('label', { hasText: T('מתיחות אחרי אימון', 'Stretches after a workout') }) });
+    await f.getByRole('button', { name: T('כן', 'Yes'), exact: true }).click();
+    assert.equal(await card(), 4, 'two groups x two stretches');
+    await page.evaluate(async () => {
+      const m = await import('/src/ui/stretch.js');
+      const el = m.stretchCard({ entries: [{ exerciseId: 'barbell-bench-press-medium-grip', sets: [{ done: true, type: 'normal' }] }] });
+      document.querySelector('main').append(el);
+    });
+    await page.locator('.stretch-card .btn-primary').click();
+    await page.waitForSelector('.stretch-clock');
+    assert.match(await page.textContent('.stretch-count'), /1/);
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${shots}${lang}-stretch.png` });
+    await page.locator('.stretch-nav .btn-primary').click();
+    await page.waitForFunction(() => /2/.test(document.querySelector('.stretch-count')?.textContent ?? ''));
+    await page.locator('.stretch-nav .btn-primary').click();
+    await page.waitForSelector('.stretch-done');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await f.getByRole('button', { name: T('לא', 'No'), exact: true }).click();
+    assert.equal(await card(), 0, 'off again: no card');
+  });
+
   await check(`${lang}: weekly recap opens from the profile, shows the week, switches to last week, shares a picture`, async () => {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);

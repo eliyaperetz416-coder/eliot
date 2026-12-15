@@ -10,6 +10,7 @@ import { filledOpenSets, completeFilled } from '../core/live.mjs';
 import { applyPost } from '../core/gamestate.mjs';
 import { rewardsCard } from './game-ui.js';
 import { shows } from './game-parts.js';
+import { stretchCard } from './stretch.js';
 import { tierFor } from '../core/ranks.mjs';
 import { button, emptyState, openSheet, backLink } from './components.js';
 import { data } from './data.js';
@@ -194,6 +195,7 @@ export function resultScreen() {
     compareCard(s.stats.volume),
     shows('Level') || shows('Drachmas') ? h('div', { class: 'section-label', text: t('rewards.title') }) : null,
     shows('Level') || shows('Drachmas') ? rewardsCard(r.rewards, r.game) : null,
+    stretchCard(r.workout),
     h('div', { class: 'section-label', text: t('res.overall') }),
     rankCard(s.overallAfter, { title: false }),
   ];
