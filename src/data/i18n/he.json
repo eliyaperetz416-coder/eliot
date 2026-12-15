@@ -1294,5 +1294,26 @@
   "set.simple.showDrachmas": "הצגת דרכמות וחנות",
   "set.simple.showQuests": "הצגת משימות יומיות",
   "set.simple.showStreak": "הצגת רצף",
-  "set.simple.showLevel": "הצגת רמה והישגים"
+  "set.simple.showLevel": "הצגת רמה והישגים",
+  "seasons.title": "עונות",
+  "seasons.row.sub": "מדליה חדשה כל 3 חודשים",
+  "seasons.q1": "חורף {year}",
+  "seasons.q2": "אביב {year}",
+  "seasons.q3": "קיץ {year}",
+  "seasons.q4": "סתיו {year}",
+  "seasons.current": "העונה הנוכחית",
+  "seasons.left": {
+    "one": "נשאר יום אחד",
+    "other": "נשארו {n} ימים"
+  },
+  "seasons.days": "ימי אימון",
+  "seasons.next": "עוד {n} ימים עד {medal}",
+  "seasons.top": "זכית בכל המדליות העונה",
+  "seasons.hint": "ארד 10 ימים, כסף 25, זהב 40. יום נספר פעם אחת, גם אם היו בו כמה אימונים. המדליה היא מזכרת בלבד ולא משנה את הדרגה.",
+  "seasons.past": "עונות קודמות",
+  "seasons.none": "בלי מדליה",
+  "seasons.medal.bronze": "ארד",
+  "seasons.medal.silver": "כסף",
+  "seasons.medal.gold": "זהב",
+  "seasons.aria": "{season}: {days} ימי אימון, {medal}"
 }

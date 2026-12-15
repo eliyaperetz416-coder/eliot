@@ -13,7 +13,7 @@ const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
 // CHROMIUM_PATH: the cloud sandbox's Chromium by default; GitHub Actions sets it to the one Playwright installs.
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' });
-const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
+const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'seasons', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
 const errors = [];
 let failed = 0;
 const ONLY = process.env.ONLY;
@@ -1347,6 +1347,19 @@ for (const lang of ['he', 'en']) {
     assert.ok(await page.locator('.today-quests').count() === 1 && await page.locator('.today-level').count() === 1, 'all back');
   });
 
+  await check(`${lang}: seasons open from the profile, show this season's medal progress and the way to the next medal`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    if (ONLY) await postThree(page);
+    await page.goto(`${base}#/profile`);
+    await page.getByText(T('עונות', 'Seasons'), { exact: true }).first().click();
+    await page.waitForSelector('.season-now');
+    assert.equal(await page.locator('.season-now .season-medal').count(), 1);
+    assert.ok(await page.locator('.season-bar').count() === 1);
+    assert.ok((await page.locator('.season-now .row-sub').first().textContent()).length > 3, 'days left shown');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: `${shots}${lang}-seasons.png`, fullPage: true });
+  });
+
   await check(`${lang}: weekly recap opens from the profile, shows the week, switches to last week, shares a picture`, async () => {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);
@@ -2066,7 +2079,7 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: every sub-screen has a back link`, async () => {
-    const subs = ['wods', 'wod/fran', 'wod/nope', 'ladder', 'exercises', 'exercise/plank', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'history', 'history/nope', 'routine/nope', 'plan/nope', 'exercise/nope', 'ranks-preview', 'schedule', 'ladder'];
+    const subs = ['wods', 'wod/fran', 'wod/nope', 'ladder', 'exercises', 'exercise/plank', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'seasons', 'history', 'history/nope', 'routine/nope', 'plan/nope', 'exercise/nope', 'ranks-preview', 'schedule', 'ladder'];
     for (const r of subs) {
       await page.goto(`${base}#/${r}`);
       await page.waitForSelector('main');

@@ -1280,5 +1280,26 @@
   "set.simple.showDrachmas": "Show drachmas and the shop",
   "set.simple.showQuests": "Show daily quests",
   "set.simple.showStreak": "Show the streak",
-  "set.simple.showLevel": "Show level and achievements"
+  "set.simple.showLevel": "Show level and achievements",
+  "seasons.title": "Seasons",
+  "seasons.row.sub": "A new medal every 3 months",
+  "seasons.q1": "Winter {year}",
+  "seasons.q2": "Spring {year}",
+  "seasons.q3": "Summer {year}",
+  "seasons.q4": "Autumn {year}",
+  "seasons.current": "This season",
+  "seasons.left": {
+    "one": "{n} day left",
+    "other": "{n} days left"
+  },
+  "seasons.days": "Days trained",
+  "seasons.next": "{n} more days to {medal}",
+  "seasons.top": "You earned every medal this season",
+  "seasons.hint": "Bronze 10 days, Silver 25, Gold 40. A day counts once, however many workouts it had. The medal is only a keepsake: it does not change your rank.",
+  "seasons.past": "Past seasons",
+  "seasons.none": "No medal",
+  "seasons.medal.bronze": "Bronze",
+  "seasons.medal.silver": "Silver",
+  "seasons.medal.gold": "Gold",
+  "seasons.aria": "{season}: {days} days trained, {medal}"
 }
