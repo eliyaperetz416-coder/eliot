@@ -125,6 +125,15 @@ export function oneLine(s) {
   return String(s ?? '').replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb]/g, '').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * Security nightly 2026-12-15 (OUR DESIGN): text cut to `max` characters by whole characters (never half an emoji) with lone
+ * surrogate halves removed, so it always travels as valid JSON. A lone half in a plan name made every plan save fail (jsonb refuses it).
+ */
+export function safeText(s, max) {
+  const clean = String(s ?? '').replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
+  return [...clean].slice(0, max).join('');
+}
+
 /** The push key arrives as base64url text; the browser wants bytes. */
 export function base64UrlToBytes(s) {
   const b = String(s).replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(String(s).length / 4) * 4, '=');
@@ -149,11 +158,11 @@ export function planPayload({ schedule, routines, workouts, todayKey, planNext =
   for (const [d, items] of Object.entries(schedule?.days ?? {})) {
     days[d] = items.map((e) => {
       if (e.kind === 'rest') return { k: 'rest' };
-      if (e.kind === 'activity') return { k: 'activity', n: e.label || e.type };
-      if (e.kind === 'wod') return { k: 'activity', n: e.name || e.ref }; // shown to friends like an activity: the workout's name only
+      if (e.kind === 'activity') return { k: 'activity', n: safeText(e.label || e.type, 60) };
+      if (e.kind === 'wod') return { k: 'activity', n: safeText(e.name || e.ref, 60) }; // shown to friends like an activity: the workout's name only
       const r = routines.find((x) => x.id === e.ref);
       const x = e.ref === 'plan' ? list(planNext) : list(r?.entries);
-      return { k: 'workout', n: r?.name ?? '', ...(x.length ? { x } : {}) };
+      return { k: 'workout', n: safeText(r?.name, 60), ...(x.length ? { x } : {}) };
     });
   }
   const week = sundayWeek(todayKey);
