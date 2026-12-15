@@ -488,3 +488,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A huge XP number cannot freeze the app (security, 14.12)
 - **OUR DESIGN.** The level is now computed with a formula instead of one step per level, and saved XP and drachmas are kept between 0 and 1,000,000,000. Achievement drachmas brought over from the other phone are paid once per achievement and never more than the biggest achievement reward. Before, a damaged copy with a giant XP number froze the app at every start, on every phone of the account. Levels and points of normal users do not change.
+
+## A saved copy cannot break the Shop (security, 15.12)
+- **OUR DESIGN.** Inventory from the cloud is cleaned on load: counters are whole numbers 0 to 9,999, active flags are true/false, `owned` is a list of up to 300 short unique texts and `equipped` holds a text or nothing per slot. Before, a copy with `owned: 5` made the Shop fail at every open.
