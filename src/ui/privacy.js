@@ -5,7 +5,7 @@ import { t } from '../core/i18n.mjs';
 
 /** The privacy page (#/privacy). Texts live in the dictionaries as privacy.sN.t (title) and privacy.sN.b (body);
  *  a body line that starts with "- " becomes a list item. It describes what the server really stores (supabase/migrations). */
-const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6'];
+const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7'];
 /** Where privacy requests go (shown under "Your rights"; approved by Elia, v1.47.1). */
 export const PRIVACY_CONTACT = 'eliyaperetz416@gmail.com';
 /** The version of this policy that a person agrees to when signing in (saved with the account). */
