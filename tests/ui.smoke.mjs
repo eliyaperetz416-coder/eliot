@@ -1182,7 +1182,8 @@ for (const lang of ['he', 'en']) {
     await reloadPage(page);
     await page.waitForSelector(`#rw-${entryId}`);
     assert.equal(await page.inputValue(`#rw-${entryId}`), '62.5');
-    await page.screenshot({ path: `${shots}${lang}-routine-weight.png`, fullPage: true });
+    // a picture only (no assertion): right after a reload headless Chromium sometimes hangs on it for 30 s on a slow runner (flaked 4 times in CI)
+    await page.screenshot({ path: `${shots}${lang}-routine-weight.png`, fullPage: true, timeout: 6000 }).catch(() => {});
     await page.locator('main .btn-primary').first().click();
     await page.waitForSelector('.set-row');
     assert.equal(await page.locator('.set-row .set-input').first().inputValue(), '62.5');
