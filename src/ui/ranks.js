@@ -6,11 +6,10 @@ import { TIER_COLORS, RANK_GROUPS, muscleRatings, tierFor } from '../core/ranks.
 import { ratingsOf } from '../core/post.mjs';
 import { MAP_COLORS, GROUP_OF_MUSCLE, expandIds } from '../core/muscles.mjs';
 import { freshnessByMuscle, freshColor } from '../core/recovery.mjs';
-import { weeklySetsByMuscle, rangeKeys, setsColor, setsLevel, formatSets, SETS_LOW, SETS_HIGH, SETS_COLORS } from '../core/weekly-sets.mjs';
 import { exerciseRankTable, muscleBestExercises, polygonRating, polygonBestExercises } from '../core/views.mjs';
 import { list, listRow, segmented, openSheet } from './components.js';
 import { data } from './data.js';
-import { store, shownOverall, todayKey } from './store.js';
+import { store, shownOverall } from './store.js';
 import { pyramid, pyramidNote } from './pyramid.js';
 import { weeklyCount, weeklyVolume, prsSince } from '../core/charts.mjs';
 import { barChart, chartCard } from './charts.js';
@@ -23,7 +22,7 @@ import { formatDateTime, formatKg, formatNum } from './format.js';
 
 const nameOf = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
 const tierText = (tr) => (tr.division ? `${t(`tier.${tr.tier}`)} ${tr.division}` : t(`tier.${tr.tier}`));
-const view = { tab: 'rank', mode: 'rank', sort: 'rating', all: false, range: 'last7' };
+const view = { tab: 'rank', mode: 'rank', sort: 'rating', all: false };
 
 function setText(ex, b) {
   if (ex.type === 'time' || ex.type === 'cardio') return `${Math.floor(b.reps / 60)}:${String(Math.round(b.reps % 60)).padStart(2, '0')} ${t('need.minutes')}`;
@@ -128,15 +127,6 @@ export function ranksScreen() {
             h('span', { class: 'row-end num', text: formatNum(b.rating, 0) }))))
             : h('p', { class: 'row-sub', text: t('ranks.noneInGroup') }));
       };
-    } else if (view.mode === 'sets') {
-      const ids = [...d.muscles.anterior, ...d.muscles.posterior].map((m) => m.id);
-      const wodById = Object.fromEntries((d.wods?.wods ?? []).map((w) => [w.id, w]));
-      const sets = weeklySetsByMuscle(store.workouts, d.byId, rangeKeys(todayKey(), view.range, getLanguage() === 'he' ? 0 : 1), ids, wodById);
-      paint = (id) => ({ fill: setsColor(sets[id] ?? 0), label: `${muscleName(id)} · ${t('sets.count', { n: formatSets(sets[id] ?? 0) })}` });
-      onSelect = (id) => {
-        const n = sets[id] ?? 0;
-        panel.replaceChildren(h('p', { class: 'row-sub center', text: n > 0 ? `${t('sets.count', { n: formatSets(n) })} · ${t(`sets.level.${setsLevel(n)}`)}` : t('sets.none') }));
-      };
     } else {
       const ids = [...d.muscles.anterior, ...d.muscles.posterior].map((m) => m.id);
       const wodById = Object.fromEntries((d.wods?.wods ?? []).map((w) => [w.id, w])); // WOD results store no sets (Elia 27.11)
@@ -150,16 +140,11 @@ export function ranksScreen() {
         panel.replaceChildren(h('p', { class: 'row-sub center', text: f?.trainedAt == null ? t('recovery.never') : t('recovery.last', { date: formatDateTime(f.trainedAt) }) }));
       };
     }
-    const swatch = (c, text) => h('span', { class: 'sets-key' }, h('i', { style: `background:${c}`, 'aria-hidden': 'true' }), text);
-    const setsLegend = h('div', { class: 'sets-legend' },
-      segmented({ label: t('sets.range'), value: view.range, onChange: (v) => { view.range = v; draw(); }, options: [{ value: 'last7', label: t('sets.range.last7') }, { value: 'week', label: t('sets.range.week') }] }),
-      h('div', { class: 'sets-keys' }, swatch(SETS_COLORS.low, t('sets.key.low', { n: SETS_LOW })), swatch(SETS_COLORS.mid, t('sets.key.mid', { a: SETS_LOW, b: SETS_HIGH - 1 })), swatch(SETS_COLORS.high, t('sets.key.high', { n: SETS_HIGH }))),
-      h('p', { class: 'row-sub center', text: t('sets.disclaimer') }));
-    const legend = view.mode === 'sets' ? setsLegend : view.mode === 'recovery'
+    const legend = view.mode === 'recovery'
       ? h('div', { class: 'recov-legend' }, h('span', { class: 'recov-bar' }), h('div', { class: 'recov-ends' }, h('span', { text: t('recovery.tired') }), h('span', { text: t('recovery.fresh') })), h('p', { class: 'row-sub center', text: t('recovery.disclaimer') }))
       : null;
     return [h('div', { class: 'prog-body' },
-      segmented({ label: t('ranks.map'), value: view.mode, onChange: (m) => { view.mode = m; draw(); }, options: [{ value: 'rank', label: t('ranks.mode.rank') }, { value: 'recovery', label: t('ranks.mode.recovery') }, { value: 'sets', label: t('ranks.mode.sets') }] }),
+      segmented({ label: t('ranks.map'), value: view.mode, onChange: (m) => { view.mode = m; draw(); }, options: [{ value: 'rank', label: t('ranks.mode.rank') }, { value: 'recovery', label: t('ranks.mode.recovery') }] }),
       h('div', { style: 'padding-block-start:12px' }, muscleMap({ muscles: d.muscles, mode: view.mode, paint, onSelect })),
       legend, panel,
       h('div', { class: 'section-label', text: t('ranks.muscles') }),
