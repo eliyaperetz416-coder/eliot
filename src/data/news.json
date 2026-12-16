@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.61.0",
+  "he": [
+   "פיצ'רים חדשים: סטים שבועיים על מפת השרירים, מצב הפסקה, הערה לכל תרגיל, רמז להעלות משקל בסוף אימון שמור, וייבוא אימונים מ-Strong או Hevy."
+  ],
+  "en": [
+   "New: weekly sets on the muscle map, pause mode, a note on each exercise, a hint to add weight in saved workouts, and import from Strong or Hevy."
+  ]
+ },
+ {
   "v": "1.60.8",
   "he": [
    "2 תיקוני אבטחה שצוות הבדיקות מצא."
