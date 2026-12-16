@@ -216,6 +216,18 @@ export async function commitHistory(workouts, removedIds = []) {
 }
 
 
+/** Adds workouts read from a Strong/Hevy file (improvements doc item 7). Ranks, PR marks and stats are worked out again in time order; no XP, drachmas or streak. */
+export async function importWorkouts(imported) {
+  if (!imported?.length) return 0;
+  await commitHistory([...store.workouts, ...imported]);
+  return imported.length;
+}
+/** Workout ids that already exist or that the member deleted: an import never brings these back. */
+export async function knownWorkoutIds() {
+  const del = await dbGet('kv', 'deleted').catch(() => null);
+  return new Set([...store.workouts.map((w) => w.id), ...(Array.isArray(del?.workouts) ? del.workouts : [])]);
+}
+
 /* ---- saved workouts, folders, plans ---- */
 export async function saveRoutine(r) {
   const i = store.routines.findIndex((x) => x.id === r.id);
