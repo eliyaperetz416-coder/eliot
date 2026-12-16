@@ -1603,6 +1603,16 @@ for (const lang of ['he', 'en']) {
       await page.screenshot({ path: `${shots}${lang}-crew-board.png` });
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('.sheet'));
+      // a friend who has not opened the app for 7+ days is shown grey with the number of days; nothing else changes (v1.61)
+      const dan = [...fake.groups.values()][0].members.find((m) => m.nickname === 'Dan'); dan.statsAtMs = Date.now() - 9 * 86400000;
+      await page.reload(); await page.waitForSelector('#crew-say'); await openBoard(page); await page.waitForSelector('.sheet .crew-board');
+      assert.equal(await page.locator('.crew-row.crew-idle').count(), 1, 'only the friend who is away is grey');
+      assert.equal(await page.locator('.crew-row.crew-idle[data-nick="Dan"]').count(), 1);
+      assert.equal(await page.locator('.crew-row.me.crew-idle').count(), 0, 'never me');
+      assert.match(await page.textContent('.crew-idle-note'), /9/, 'the number of days');
+      assert.equal(await page.locator('.crew-row').count(), 2, 'nobody is removed');
+      await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+      dan.statsAtMs = null;
       await closeAll(page); await page.locator('.crew-gear').click();
       await page.waitForSelector('.sheet .crew-push h2');
       await page.keyboard.press('Escape');
