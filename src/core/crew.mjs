@@ -109,6 +109,15 @@ export function weeklyLeader(members, todayKey) {
   return { id: top.id, nickname: top.nickname, volume: Math.round(top.stats.weekVolume), daysLeft: dayNumber(end) - dayNumber(todayKey) + 1, racers: racers.length };
 }
 
+/** How many whole days a member has gone without sharing new numbers (their app sends them whenever it opens). 0 under IDLE_DAYS, or when unknown. */
+export const IDLE_DAYS = 7;
+export function idleDays(member, todayKey) {
+  const at = String(member?.stats_updated_at ?? '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(at) || !/^\d{4}-\d{2}-\d{2}$/.test(String(todayKey))) return 0;
+  const n = dayNumber(todayKey) - dayNumber(at);
+  return Number.isFinite(n) && n >= IDLE_DAYS ? n : 0;
+}
+
 /** Server error text -> i18n key suffix. */
 export function errorKey(err) {
   const m = String(err?.message ?? err ?? '');

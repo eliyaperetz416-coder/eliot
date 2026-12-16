@@ -132,3 +132,15 @@ test('weekly challenge: most volume since Monday, only people who shared this we
   assert.equal(weeklyLeader(null, today), null);
   assert.equal(weeklyLeader(board, '2026-12-20').daysLeft, 1, 'Sunday is the last day');
 });
+
+import { idleDays, IDLE_DAYS } from '../src/core/crew.mjs';
+test('idleDays: 7 or more days since the friend last shared numbers; unknown or recent is 0 (display only)', () => {
+  const m = (d) => ({ stats_updated_at: d });
+  assert.equal(IDLE_DAYS, 7);
+  assert.equal(idleDays(m('2026-12-09T10:00:00Z'), '2026-12-16'), 7);
+  assert.equal(idleDays(m('2026-12-07T23:59:00Z'), '2026-12-16'), 9);
+  assert.equal(idleDays(m('2026-12-10T10:00:00Z'), '2026-12-16'), 0, '6 days is not idle yet');
+  assert.equal(idleDays(m('2026-12-16T00:01:00Z'), '2026-12-16'), 0);
+  for (const bad of [null, {}, m(null), m('soon'), m(12345)]) assert.equal(idleDays(bad, '2026-12-16'), 0);
+  assert.equal(idleDays(m('2026-12-01'), 'bad'), 0);
+});

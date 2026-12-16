@@ -6,7 +6,7 @@ import { button, exThumb, list, listRow, openSheet, segmented, showToast } from 
 import { crew, createCrew, joinCrew, leaveCrew, fetchView, fetchMessages, sendMessage, markSeen, syncStats, syncPlan, onCrew, pushStatus, enablePush, disablePush, kickMember, makeLeader, renameGroup, newInviteCode, syncGroupInfo, fetchPlanDetail } from './crew-state.js';
 import { data } from './data.js';
 import { newRoutine, routineEntry } from '../core/routines.mjs';
-import { sortBoard, weeklyLeader, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, safeText, MAX_MESSAGE } from '../core/crew.mjs';
+import { sortBoard, weeklyLeader, idleDays, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, safeText, MAX_MESSAGE } from '../core/crew.mjs';
 import { ACTIVITIES } from '../core/schedule.mjs';
 import { getSettings, updateSettings } from './storage.js';
 import { saveRoutine, todayKey } from './store.js';
@@ -101,11 +101,13 @@ export function crewScreen() {
       h('div', { class: 'list crew-board', style: 'margin-block-start:12px' }, members.map((m, i) => {
         const s = m.stats ?? {};
         const mine = m.id === crew.local.memberId;
-        return h('button', { class: `row crew-row${mine ? ' me' : ''}`, type: 'button', 'data-nick': m.nickname, onclick: () => friendSheet(m, mine) },
+        const idle = mine ? 0 : idleDays(m, todayKey()); // OUR DESIGN: shown grey, nothing else changes (rank and order stay)
+        return h('button', { class: `row crew-row${mine ? ' me' : ''}${idle ? ' crew-idle' : ''}`, type: 'button', 'data-nick': m.nickname, onclick: () => friendSheet(m, mine) },
           h('span', { class: 'crew-pos display num', text: String(i + 1) }),
           h('span', { class: 'row-main' },
             h('span', { class: 'row-title' }, mine ? `${m.nickname} · ${t('crew.you')}` : m.nickname, m.leader ? leaderChip() : null),
-            h('span', { class: 'row-sub' }, s.tier ? h('span', { style: `color:${tierInk(tierHex(s.tier), document.documentElement.dataset.theme)}`, text: tierLabel(s) }) : t('crew.unranked'), ` · ${t('game.level', { n: s.level ?? 1 })} · `, h('bdi', { class: 'num', text: `${formatNum(s.weekVolume ?? 0, 0)} ${t('unit.kg')}` }))),
+            h('span', { class: 'row-sub' }, s.tier ? h('span', { style: `color:${tierInk(tierHex(s.tier), document.documentElement.dataset.theme)}`, text: tierLabel(s) }) : t('crew.unranked'), ` · ${t('game.level', { n: s.level ?? 1 })} · `, h('bdi', { class: 'num', text: `${formatNum(s.weekVolume ?? 0, 0)} ${t('unit.kg')}` })),
+            idle ? h('span', { class: 'row-sub crew-idle-note', text: t('crew.idle', { n: idle }) }) : null),
           h('span', { class: 'crew-val display num' }, h('bdi', { text: metric[sort](s) })));
       })),
       h('p', { class: 'row-sub', style: 'padding-block-start:8px', text: t('crew.board.note') }),
