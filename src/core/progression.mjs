@@ -47,31 +47,3 @@ export function bestE1RM(sessions) {
   for (const s of sessions) for (const x of s) if (x.weight > 0 && x.reps > 0) best = Math.max(best, epley(x.weight, x.reps));
   return best;
 }
-
-/**
- * Today's hint for a SAVED workout (v1.61, OUR DESIGN). Only ever asks for MORE, never for less:
- *  - { kind: 'weight', weight }  every planned set hit the top of the rep range -> the next load step
- *  - { kind: 'reps', reps }      otherwise: one more rep than your lowest set last time, at the same weight
- *  - null                        nothing to say (no history, time/cardio, or one more rep would pass the top of the range)
- * Unlike a plan day, a saved workout may hold a rep range the person never chose (the default is 8-12, they may do 5x5),
- * so a "go lighter" suggestion is never made here. history: working sets of earlier sessions, NEWEST FIRST.
- * planned: the weight written into the saved workout (null when it follows the last session). Pure.
- */
-export function suggestForSaved({ ex, entry, history = [], planned = null }) {
-  if (!ex || ex.type === 'time' || ex.type === 'cardio') return null;
-  const sessions = history.map((s) => s.filter((x) => Number(x.reps) > 0));
-  const last = sessions[0];
-  if (!last?.length) return null;
-  const target = { sets: entry.sets, repsMin: entry.repsMin, repsMax: entry.repsMax };
-  const top = Math.max(...last.map((x) => Number(x.weight) || 0));
-  if (planned != null && planned > top) return null; // the plan is already ahead of the last session
-  const sg = suggestLoad({ ex, target, history });
-  if (sg.action === 'increase' && top > 0) {
-    if (planned != null && planned >= sg.weight) return null;
-    return { kind: 'weight', weight: sg.weight };
-  }
-  const reps = Math.min(...last.filter((x) => (Number(x.weight) || 0) === top).map((x) => Number(x.reps))) + 1;
-  if (top > 0 && reps > target.repsMax) return null; // a missing set, not a heavier day: say nothing
-  if (!(reps >= 2 && reps <= 60)) return null;
-  return { kind: 'reps', reps: Math.floor(reps) };
-}
