@@ -535,3 +535,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Crew chat has no invisible or direction characters (security, 16.12)
 - **OUR DESIGN.** Chat messages lose zero-width, control and right-to-left override characters before the empty check (migration 037), like nicknames and crew names before. A message of only invisible characters is now refused as empty. Line breaks stay.
+
+## Today's hint in saved workouts (improvements thread, 16.12)
+- **OUR DESIGN.** When you start a saved workout, each exercise shows one small chip: "Today: 62.5 kg" (every planned set reached the top of the rep range last time, so add the next load step) or "Today: try 11 reps" (one more rep than your lowest set at your heaviest weight last time). It never suggests a lighter weight: a saved workout may hold the default 8-12 rep range that you never chose (for example you do 5x5), and a "go lighter" there would be wrong. No hint when there is no history, for timed and cardio exercises, when the saved weight is already ahead of last time, or when one more rep would pass the top of the range. The sets themselves still start from last time's numbers, as before, and nothing here changes points, ranks or saved data.

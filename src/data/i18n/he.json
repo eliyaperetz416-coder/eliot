@@ -637,6 +637,8 @@
   "target.hold": "אותו משקל, מכוונים גבוה יותר",
   "target.decrease": "הפעם משקל קל יותר",
   "target.deload": "הורדה",
+  "target.hint.weight": "היום: {kg} ק\"ג",
+  "target.hint.reps": "היום: מנסים {n} חזרות",
   "custom.new": "תרגיל חדש",
   "custom.edit": "עריכת תרגיל",
   "custom.mine": "שלי",

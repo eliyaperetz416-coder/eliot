@@ -185,6 +185,17 @@ export function liveScreen() {
     }, 30);
   }
 
+  /** Saved workouts: "Today: 62.5 kg" or "Today: try 11 reps" (v1.61). Defensive: the entry may come from a restored draft. */
+  function hintChip(entry, ex) {
+    const hn = entry.target?.hint;
+    if (!hn || typeof hn !== 'object') return null;
+    if (hn.kind === 'weight' && Number.isFinite(Number(hn.weight)) && Number(hn.weight) > 0 && layoutOf(ex).weight)
+      return h('span', { class: 'chip target-increase hint-today', text: t('target.hint.weight', { kg: formatKg(shownKg(Number(hn.weight), handFactor(ex, getSettings().dumbbellTotal))) }) });
+    if (hn.kind === 'reps' && Number.isInteger(hn.reps) && hn.reps >= 2 && hn.reps <= 60)
+      return h('span', { class: 'chip target-hold hint-today', text: t('target.hint.reps', { n: hn.reps }) });
+    return null;
+  }
+
   function entryCard(entry, i) {
     const ex = byId[entry.exerciseId];
     const L = layoutOf(ex);
@@ -200,6 +211,7 @@ export function liveScreen() {
       wchip,
       entry.target ? h('span', { class: 'chip', text: t('target.reps', { min: entry.target.repsMin, max: entry.target.repsMax }) }) : null,
       entry.target?.action ? h('span', { class: `chip target-${entry.target.action}`, text: t(`target.${entry.target.action}`) }) : null,
+      hintChip(entry, ex),
       h('button', { class: 'chip chip-select rest-chip', type: 'button', 'aria-label': t('entry.rest'), onclick: () => entryMenu(entry, i) }, `${t('entry.rest')} ${formatClock(entry.restSec)}`));
     return h('section', { class: `card ent-card entry open${inSS ? ' ss' : ''}${ssFirst ? ' ss-first' : ''}${ssLast ? ' ss-last' : ''}${allDone ? ' all-done done' : ''}` },
       ssFirst ? h('div', { class: 'ss-label', text: t('superset.label') }) : null,

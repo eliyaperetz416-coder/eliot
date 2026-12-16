@@ -171,3 +171,12 @@ test('warm-up sets planned ahead: automatic share of the working weight, editabl
   R.setWarmupCount(r, e.id, 9);
   assert.equal(e.warmups.length, R.MAX_WARMUPS);
 });
+
+test('v1.61: a saved workout can carry today\'s hint on each exercise; the sets still start from last time', () => {
+  const ws = session([['bench', 60, 12], ['bench', 60, 12], ['bench', 60, 12]], [], 1_750_000_000_000);
+  const r = R.newRoutine({ name: 'Push' }); R.addToRoutine(r, [bench, curl]);
+  const draft = R.draftFromEntries(r.entries, { previous: (id) => previousPerformance(ws, id), hint: (e) => (e.exerciseId === bench.id ? { kind: 'weight', weight: 62.5 } : null) });
+  assert.deepEqual(draft.entries[0].target.hint, { kind: 'weight', weight: 62.5 });
+  assert.equal(draft.entries[1].target.hint, undefined);
+  assert.deepEqual(draft.entries[0].sets.map((s) => [s.weight, s.reps]), [[60, 12], [60, 12], [60, 12]], 'prefill stays last time');
+});
