@@ -532,3 +532,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## An impossible bodyweight cannot freeze the Progress chart (security, 16.12)
 - **OUR DESIGN.** A copy from the cloud is refused when a bodyweight entry has a weight that is not a number between 0 and 1,000 kg (or a time that is not a number), and the chart's axis never loops on a huge or odd range. Before, a weight of 1e17 made the Progress screen spin for ever.
+
+## Crew chat has no invisible or direction characters (security, 16.12)
+- **OUR DESIGN.** Chat messages lose zero-width, control and right-to-left override characters before the empty check (migration 037), like nicknames and crew names before. A message of only invisible characters is now refused as empty. Line breaks stay.
