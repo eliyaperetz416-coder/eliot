@@ -1,11 +1,13 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
-import { button, list, listRow, openSheet, segmented, showToast, backLink } from './components.js';
+import { button, list, listRow, openSheet, segmented, showToast, backLink, miniStepper } from './components.js';
+import { activePause, canStartPause, startPause, endPause, pausesUsed, PAUSE_MAX_DAYS, PAUSE_MAX_PER_YEAR } from '../core/pause.mjs';
+import { formatDate } from './format.js';
 import { getSettings, updateSettings } from './storage.js';
 import { GAME_PARTS } from '../core/settings.mjs';
 import { exportBackup, resetAll } from './backup.js';
-import { recompute } from './store.js';
+import { recompute, todayKey } from './store.js';
 import { APP_VERSION } from '../version.js';
 import { retireLink } from './link-state.js';
 import { getSession, signOut, authFetch, startGoogleSignIn } from './auth.js';
@@ -201,6 +203,8 @@ export function settingsScreen({ onLanguage }) {
       h('div', { class: 'section-label', text: t('set.stretch') }),
       h('div', { class: 'field' }, h('label', { text: t('set.stretch.after') }), yesNo(t('set.stretch.after'), 'stretchAfter'), h('p', { class: 'row-sub', text: t('set.stretch.hint') })),
 
+      pauseSection(draw),
+
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([
         listRow({ title: t('set.perm.notify'), icon: 'bolt', onClick: async () => {
@@ -227,4 +231,32 @@ export function settingsScreen({ onLanguage }) {
   getSession().then((x) => { session = x; draw(); resumeDelete(); });
   const off = onSync(() => { if (root.isConnected) draw(); else off(); });
   return root;
+}
+
+
+/** Pause mode (OUR DESIGN, improvements doc 4.3): up to 14 days, twice a calendar year; the rank bonus does not fade inside it. */
+function pauseSection(draw) {
+  const today = todayKey();
+  const pauses = getSettings().pauses ?? [];
+  const on = activePause(pauses, today);
+  const can = canStartPause(pauses, today);
+  const save = async (next) => { await updateSettings({ pauses: next }); recompute(); draw(); };
+  const dateText = (key) => formatDate(new Date(`${key}T12:00:00`).getTime(), { day: 'numeric', month: 'short' });
+  const startSheet = () => {
+    let days = PAUSE_MAX_DAYS;
+    const sh = openSheet({ title: t('set.pause.start'), content: h('div', { class: 'stack' },
+      h('p', { text: t('set.pause.sheet') }),
+      miniStepper({ label: t('set.pause.days'), value: days, min: 1, max: PAUSE_MAX_DAYS, onChange: (v) => { days = v; } }),
+      button({ label: t('set.pause.go'), block: true, onClick: async () => { sh.close(); await save(startPause(getSettings().pauses, todayKey(), days)); showToast({ message: t('set.pause.started') }); } }),
+      button({ label: t('common.cancel'), variant: 'ghost', block: true, onClick: () => sh.close() })) });
+  };
+  return h('div', { class: 'pause-section' },
+    h('div', { class: 'section-label', text: t('set.pause') }),
+    h('div', { class: 'field' },
+      h('p', { class: 'row-sub', text: t('set.pause.hint', { n: PAUSE_MAX_DAYS, k: PAUSE_MAX_PER_YEAR }) }),
+      on ? h('p', { class: 'pause-on', text: t('set.pause.on', { date: dateText(on.to) }) }) : null,
+      on ? button({ label: t('set.pause.end'), variant: 'secondary', block: true, onClick: () => save(endPause(getSettings().pauses, todayKey())) })
+        : can.ok ? button({ label: t('set.pause.start'), variant: 'secondary', block: true, onClick: startSheet })
+        : h('p', { class: 'row-sub', text: t('set.pause.used') }),
+      h('p', { class: 'row-sub', text: t('set.pause.count', { n: pausesUsed(pauses, today), k: PAUSE_MAX_PER_YEAR }) })));
 }

@@ -6,7 +6,8 @@ import * as W from '../core/workout.mjs';
 import { completeSet, reopenSet, refreshWorkout, feedbackOf, entryFinished } from '../core/live.mjs';
 import { button, emptyState, exThumb, openSheet } from './components.js';
 import { data } from './data.js';
-import { store, touchDraft, bodyweightKg, baseOf } from './store.js';
+import { store, touchDraft, bodyweightKg, baseOf, noteOf } from './store.js';
+import { noteBox } from './exercise-note.js';
 import { openExercisePicker } from './picker.js';
 import { startRestTimer, unlockAudio } from './rest-timer.js';
 import { haptic } from './feel.js';
@@ -98,6 +99,7 @@ export function liveScreen() {
         linked ? act(t('entry.unsuperset'), 'close', () => { W.unlinkSuperset(w, entry.id); save(); rerender(); })
           : (i < w.entries.length - 1 ? act(t('entry.superset'), 'bolt', () => { W.linkSuperset(w, entry.id); save(); rerender(); }) : null),
         act(t('entry.remove'), 'trash', () => { W.removeEntry(w, entry.id); refreshDone(); }, 'danger-row')),
+      h('div', { class: 'section-label', text: t('exnote.title') }), h('p', { class: 'row-sub', text: t('exnote.hint') }), noteBox(ex, rerender),
       h('div', { class: 'section-label', text: t('entry.notes') }), notes);
   }
 
@@ -220,6 +222,7 @@ export function liveScreen() {
         h('a', { class: 'ent-name', href: `#/exercise/${ex.id}` }, nameOf(ex)),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('entry.menu'), onclick: () => entryMenu(entry, i) }, icon('more'))),
       info,
+      noteOf(ex.id) ? h('p', { class: 'ent-pnote', text: noteOf(ex.id) }) : null,
       entry.notes ? h('p', { class: 'ent-notes', text: entry.notes }) : null,
       h('div', { class: `set-head${L.weight ? '' : ' no-weight'}` },
         h('span', { text: t('col.set') }), L.weight ? h('span', { text: t(L.weightLabel) }) : h('span'), h('span', { text: t(L.repsLabel) }), h('span')),

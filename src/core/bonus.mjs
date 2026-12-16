@@ -5,6 +5,7 @@ import { consistencyBonus, BONUS } from './consistency.mjs';
 import { muscleRatings } from './ranks.mjs';
 import { isValidWorkout } from './game.mjs';
 import { dateKey } from './workout.mjs';
+import { shiftInputs } from './pause.mjs';
 
 export const PARTS = Object.freeze({
   // v1.54 (Elia 01.12: "a mix of everything"): strength stays the base, permanent activity points (up to 100) replace the
@@ -38,6 +39,10 @@ export const MAIN_GROUPS = Object.freeze(['chest', 'back', 'shoulders', 'biceps'
 let questClaims = {};
 /** The claimed quests ({ claimKey: claimedAtMs }) come from the game state; the app sets them here so the pure rank code can count them. */
 export const setQuestClaims = (map) => { questClaims = map && typeof map === 'object' ? map : {}; };
+
+let pauseList = [];
+/** Pause mode (Settings): the app sets the paused days here; inside them the rank bonus does not fade (see pause.mjs). */
+export const setPauses = (list) => { pauseList = Array.isArray(list) ? list : []; };
 
 let defaultGoal = 3;
 /** The weekly goal (training days) comes from Settings; the app sets it here so the pure rank code can use it. */
@@ -126,13 +131,16 @@ export function goalBonus(workouts, now, goal = defaultGoal) {
  * Everything that adds to the overall rating besides strength. `ratings` is { exerciseId: bestRating }.
  * Returns { total, max, parts: { consistency, volume, balance, activity, goal, quests, wods } } (each part has its own `points`).
  */
-export function rankBonus({ workouts, byId, ratings, now = Date.now(), weeklyGoal, claims } = {}) {
+export function rankBonus(args = {}) {
+  const { byId, ratings, weeklyGoal } = args;
+  // Paused days are cut out of the timeline (pause.mjs): with no pause the very same objects come back.
+  const { workouts, now, claims } = shiftInputs({ workouts: args.workouts, claims: args.claims ?? questClaims, now: args.now ?? Date.now() }, pauseList);
   const consistency = consistencyBonus(workouts, now);
   const volume = volumeBonus(workouts, now);
   const balance = balanceBonus(workouts, byId, ratings, now);
   const activity = activityBonus(workouts, now);
   const goal = goalBonus(workouts, now, weeklyGoal ?? defaultGoal);
-  const quests = questBonus(claims ?? questClaims, now);
+  const quests = questBonus(claims, now);
   const wods = wodBonus(workouts, now);
   const parts = { consistency: { ...consistency, points: consistency.total }, volume, balance, activity, goal, quests, wods };
   const total = Object.values(parts).reduce((n, p) => n + p.points, 0);

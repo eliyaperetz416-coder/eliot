@@ -5,7 +5,8 @@ import { searchExercises } from '../core/search.mjs';
 import { emptyState, exThumb, openSheet, segmented } from './components.js';
 import { loadData, data } from './data.js';
 import { muscleMap } from './muscle-map.js';
-import { store } from './store.js';
+import { store, noteOf } from './store.js';
+import { openNoteSheet } from './exercise-note.js';
 import { e1rmSeries } from '../core/charts.mjs';
 import { tierFor } from '../core/ranks.mjs';
 import { openNeedSheet } from './need.js';
@@ -142,6 +143,7 @@ export function exerciseDetailScreen(id) {
       h('span', { class: 'chip', text: t(`group.${ex.muscleGroup}`) }),
       h('span', { class: 'chip', text: t(`equipment.${ex.equipment}`) }),
       ex.custom ? h('span', { class: 'chip chip-primary', text: t('custom.mine') }) : null),
+    h('button', { class: `card tip exnote-card${noteOf(ex.id) ? ' has' : ''}`, type: 'button', onclick: () => openNoteSheet(ex, () => window.dispatchEvent(new HashChangeEvent('hashchange'))) }, icon('edit'), h('p', { text: noteOf(ex.id) || t('exnote.add') })),
     h('div', { class: 'section-label', text: t('exercise.best') }),
     bestCard(ex),
     weightHint(ex) ? h('button', { class: 'card tip weight-tip', type: 'button', onclick: () => openWeightSheet(ex, () => window.dispatchEvent(new HashChangeEvent('hashchange'))) }, icon('info'), h('p', { text: weightHint(ex) })) : null,
