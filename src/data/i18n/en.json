@@ -625,6 +625,8 @@
   "target.hold": "Same weight, aim higher",
   "target.decrease": "Go lighter this time",
   "target.deload": "Deload",
+  "target.hint.weight": "Today: {kg} kg",
+  "target.hint.reps": "Today: try {n} reps",
   "custom.new": "New exercise",
   "custom.edit": "Edit exercise",
   "custom.mine": "Mine",

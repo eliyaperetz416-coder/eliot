@@ -1192,6 +1192,28 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary');
   });
 
+  await check(`${lang}: saved workout shows today's hint (add weight), sets still start from last time`, async () => {
+    await page.goto(`${base}#/workout`);
+    const rid = 'r-hint-test';
+    await page.evaluate(async ({ rid }) => {
+      const { dbPut } = await import('./src/ui/db.js');
+      const now = Date.now();
+      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Hint test', folderId: null, notes: '', createdMs: now, updatedMs: now, entries: [{ id: 'e-hint-test', exerciseId: 'barbell-bench-press-medium-grip', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }] });
+      await dbPut('workouts', { id: 'w-hint-test', schemaVersion: 1, name: 'old', startedMs: now - 86400000, endedMs: now - 86000000, entries: [{ id: 'x1', exerciseId: 'barbell-bench-press-medium-grip', supersetGroup: null, notes: '', restSec: 90, sets: [0, 1, 2].map((i) => ({ idx: i, type: 'normal', weight: 60, reps: 8, done: true })) }] });
+    }, { rid });
+    await page.reload();
+    await page.goto(`${base}#/routine/${rid}`);
+    await page.waitForSelector('main .btn-primary');
+    await page.locator('main .btn-primary').first().click();
+    await page.waitForSelector('.set-row');
+    const hint = await page.textContent('.hint-today');
+    assert.match(hint, /62\.5/, `hint says the next load: ${hint}`);
+    assert.equal(await page.locator('.set-row .set-input').first().inputValue(), '60', 'the first set is still last time\'s weight');
+    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); await dbDelete('routines', 'r-hint-test'); await dbDelete('workouts', 'w-hint-test'); localStorage.removeItem('dg.draft'); });
+    await page.goto(`${base}#/workout`); await page.reload();
+    await page.waitForSelector('main .btn-primary');
+  });
+
   await check(`${lang}: you type the total weight; plates per side are worked out (bar 20 by default, leg press sled set by you)`, async () => {
     const T = (he, en) => L(lang, he, en);
     await page.goto(`${base}#/exercise/barbell-bench-press-medium-grip`);

@@ -6,7 +6,7 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import * as R from '../core/routines.mjs';
 import { previousPerformance } from '../core/workout.mjs';
 import { nextPlanDay, planDayId, templateRoutines, ROUTINE_TEMPLATES } from '../core/generator.mjs';
-import { suggestLoad, bestE1RM, stepFor } from '../core/progression.mjs';
+import { suggestLoad, suggestForSaved, bestE1RM, stepFor } from '../core/progression.mjs';
 import { button, emptyState, exThumb, list, listRow, miniStepper, numberField, openSheet, showToast } from './components.js';
 import { data } from './data.js';
 import { store, saveRoutine, deleteRoutine, saveFolder, removeFolder, setDraft, clearMakeup } from './store.js';
@@ -50,7 +50,16 @@ function begin(draft) { unlockAudio(); setDraft(draft); keepAwake(true); go('#/w
 
 export function startFromRoutine(r) {
   const prev = (id) => previousPerformance(store.workouts, id);
-  begin(R.draftFromEntries(r.entries, { name: r.name, routineId: r.id, previous: prev }));
+  const byId = data().byId;
+  const sessions = new Map();
+  // v1.61: today's hint beside the target (add weight / one more rep), never lower; the sets still start from last time
+  const hint = (e) => {
+    const ex = byId[e.exerciseId];
+    if (!ex) return null;
+    if (!sessions.has(ex.id)) sessions.set(ex.id, historyOf(ex.id));
+    return suggestForSaved({ ex, entry: e, history: sessions.get(ex.id), planned: R.cleanWeight(e.weight) });
+  };
+  begin(R.draftFromEntries(r.entries, { name: r.name, routineId: r.id, previous: prev, hint }));
 }
 
 /** Working sets of earlier sessions of an exercise, newest first. */
