@@ -3,6 +3,7 @@ import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
 import { routineOk, planOk, customOk, folderOk } from '../core/backup.mjs';
+import { autoClaimPast } from '../core/quests.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
 import { overallRating } from '../core/ranks.mjs';
 import { rankBonus, setWeeklyGoal, setQuestClaims } from '../core/bonus.mjs';
@@ -85,6 +86,19 @@ export async function initStore() {
   try { healed = healStreak(store.game, store.workouts, todayKey()); } catch (e) { console.warn('healStreak skipped', e); }
   if (healed !== store.game) { store.game = healed; await dbPut('game', healed, 'me').catch(() => {}); }
   recompute();
+  await collectFinishedQuests();
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') collectFinishedQuests(); });
+}
+
+/** Finished quests whose day (or week) is over are collected for you (v1.61, OUR DESIGN). Never allowed to stop the app. */
+export async function collectFinishedQuests() {
+  try {
+    if (!data()?.quests) return 0;
+    const r = autoClaimPast(store.game, data().quests, todayKey(), Date.now(), store.workouts, data().byId);
+    if (!r) return 0;
+    await saveGame(r.game);
+    return r.claimed.length;
+  } catch (e) { console.warn('collectFinishedQuests skipped', e); return 0; }
 }
 
 export const bodyweightKg = () => latestBodyweight(store.bwLog);

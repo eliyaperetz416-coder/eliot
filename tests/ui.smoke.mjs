@@ -1227,6 +1227,30 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary');
   });
 
+  await check(`${lang}: a finished quest of a recent day is collected for you when the app opens (v1.61)`, async () => {
+    await page.goto(`${base}#/workout`); await page.waitForSelector('.today-crest');
+    const key = await page.evaluate(async () => {
+      const { dbPut, dbDelete } = await import('./src/ui/db.js');
+      const { data } = await import('./src/ui/data.js');
+      const { dailyQuests } = await import('./src/core/quests.mjs');
+      const { dateKey } = await import('./src/core/workout.mjs');
+      let ms = 0, day = '', q = null;
+      for (let i = 1; i <= 6 && !q; i++) { ms = Date.now() - i * 86400000; day = dateKey(ms); q = dailyQuests(data().quests, day).find((x) => x.metric === 'workouts'); } // a recent day that had "finish a workout"
+      if (!q) return null;
+      const ex = data().exercises.find((e) => e.muscleGroup === 'chest' && e.type === 'weight');
+      await dbPut('workouts', { id: 'w-autoq', schemaVersion: 1, name: 'y', dateKey: day, startedMs: ms - 3600000, endedMs: ms, entries: [{ id: 'e1', exerciseId: ex.id, supersetGroup: null, notes: '', restSec: 90, sets: Array.from({ length: 12 }, (_, i) => ({ idx: i, type: 'normal', weight: 60, reps: 8, done: true })) }], stats: { workingSets: 12, volume: 5760, prs: 0, durationSec: 3600 } });
+      return q.claimKey;
+    });
+    assert.ok(key, 'a recent day with the "finish a workout" quest');
+    await reloadPage(page);
+    await page.waitForSelector('.today-crest');
+    await page.waitForFunction(async (k) => { const { store } = await import('./src/ui/store.js'); return !!store.game?.quests?.claimed?.[k]; }, key, { timeout: 8000 });
+    const at = await page.evaluate(async (k) => (await import('./src/ui/store.js')).store.game.quests.claimed[k], key);
+    assert.ok(at < Date.now() && at > Date.now() - 7 * 86400000, 'stamped at the end of that day');
+    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('workouts', 'w-autoq'); });
+    await reloadPage(page); await page.waitForSelector('.today-crest');
+  });
+
   await check(`${lang}: you type the total weight; plates per side are worked out (bar 20 by default, leg press sled set by you)`, async () => {
     const T = (he, en) => L(lang, he, en);
     await page.goto(`${base}#/exercise/barbell-bench-press-medium-grip`);

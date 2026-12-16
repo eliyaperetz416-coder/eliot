@@ -4,6 +4,7 @@ import { weekStart } from './charts.mjs';
 import { dateKey } from './workout.mjs';
 import { isValid, workingSetsOf, prSetsOf } from './game.mjs';
 import { RANK_GROUPS } from './ranks.mjs';
+import { addDays } from './streak.mjs';
 
 export const DAILY_COUNT = 3;
 
@@ -69,4 +70,35 @@ export function claimQuest(game, board, claimKey, nowMs) {
   // v1.36: a quest gives rank points (LP, see bonus.mjs), no drachmas. The claim time is what counts.
   // keep the record small: forget claims older than 60 days of keys
   return { game: g, reward: q.reward };
+}
+
+/** OUR DESIGN (improvements thread, 16.12): how many days back a finished quest is still collected for you. */
+export const AUTO_CLAIM_DAYS = 7;
+const localMs = (key, plusDays = 0) => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d + plusDays).getTime(); };
+
+/**
+ * A quest you finished but never tapped "collect" on is collected for you when its period is over (the day for a daily quest,
+ * the week for the weekly one), so it no longer disappears at midnight. Looks back AUTO_CLAIM_DAYS days. The claim is stamped with
+ * the END of the quest's period (never later than now), so it earns no more rank points than a tap on that day would have.
+ * -> { game, claimed: [claimKey...] } or null when there is nothing to collect. Pure.
+ */
+export function autoClaimPast(game, pool, todayKey, nowMs, workouts, byId) {
+  if (!pool?.daily?.length || !pool?.weekly?.length || !game?.quests?.claimed) return null;
+  const mine = [];
+  const seen = new Set();
+  for (let i = 1; i <= AUTO_CLAIM_DAYS; i++) {
+    const day = addDays(todayKey, -i);
+    mine.push(...dailyQuests(pool, day).map((q) => ({ q, endMs: localMs(q.key, 1) - 1 })));
+    const wq = weeklyQuest(pool, day, nowMs);
+    if (!seen.has(wq.claimKey)) { seen.add(wq.claimKey); mine.push({ q: wq, endMs: localMs(wq.key, 7) - 1 }); }
+  }
+  const g = structuredClone(game);
+  const claimed = [];
+  for (const { q, endMs } of mine) {
+    if (endMs >= nowMs - 1 || g.quests.claimed[q.claimKey]) continue; // not over yet (this week's quest) or already collected
+    if (questProgress(q, workouts, byId) < q.target) continue;
+    g.quests.claimed[q.claimKey] = Math.min(endMs, nowMs);
+    claimed.push(q.claimKey);
+  }
+  return claimed.length ? { game: g, claimed } : null;
 }
