@@ -1212,7 +1212,7 @@ for (const lang of ['he', 'en']) {
       const { dbPut } = await import('./src/ui/db.js');
       const now = Date.now();
       await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Hint test', folderId: null, notes: '', createdMs: now, updatedMs: now, entries: [{ id: 'e-hint-test', exerciseId: 'barbell-bench-press-medium-grip', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }] });
-      await dbPut('workouts', { id: 'w-hint-test', schemaVersion: 1, name: 'old', startedMs: now - 86400000, endedMs: now - 86000000, entries: [{ id: 'x1', exerciseId: 'barbell-bench-press-medium-grip', supersetGroup: null, notes: '', restSec: 90, sets: [0, 1, 2].map((i) => ({ idx: i, type: 'normal', weight: 60, reps: 8, done: true })) }] });
+      await dbPut('workouts', { id: 'w-hint-test', schemaVersion: 1, name: 'old', startedMs: now - 5000, endedMs: now - 3000, entries: [{ id: 'x1', exerciseId: 'barbell-bench-press-medium-grip', supersetGroup: null, notes: '', restSec: 90, sets: [0, 1, 2].map((i) => ({ idx: i, type: 'normal', weight: 60, reps: 8, done: true })) }] });
     }, { rid });
     await page.reload();
     await page.goto(`${base}#/routine/${rid}`);
@@ -1289,6 +1289,44 @@ for (const lang of ['he', 'en']) {
     await page.evaluate(async () => { const { saveNote } = await import('./src/ui/store.js'); await saveNote('barbell-curl', ''); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary, .choose-other');
+  });
+
+  await check(`${lang}: import a Strong file: preview, kg/lb choice, add, run twice adds nothing, delete it again (v1.61)`, async () => {
+    const csv = [
+      'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE',
+      '2021-03-05 18:30:12,"Push, A",1h 5m,Bench Press (Barbell),1,220,5,0,0,,,',
+      '2021-03-05 18:30:12,"Push, A",1h 5m,Kettlebell Swing,1,24,15,0,0,,,',
+      '2021-03-07 07:00:00,Legs,45m,Squat (Barbell),1,300,5,0,0,,,',
+    ].join('\n');
+    const before = await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length);
+    await page.goto(`${base}#/settings`); await page.waitForSelector('.pause-section');
+    await page.locator('button.row', { hasText: L(lang, 'ייבוא היסטוריה', 'Import history') }).first().click();
+    await page.waitForSelector('#import-file');
+    // a file that is not a workout history is refused and nothing changes
+    await page.setInputFiles('#import-file', { name: 'x.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') });
+    await page.waitForSelector('.import-note');
+    await page.setInputFiles('#import-file', { name: 'strong.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.waitForSelector('.import-out .seg'); // Strong does not say kg or lb
+    await page.locator('.import-out .seg button').filter({ hasText: L(lang, 'פאונד', 'lb') }).first().click();
+    await page.waitForSelector('.import-sum');
+    assert.match(await page.textContent('.import-sum'), /2/, 'two workouts');
+    assert.ok(await page.locator('.import-skip').count() >= 1, 'the kettlebell is listed as skipped');
+    await page.locator('.sheet .btn-primary').last().click();
+    await page.waitForFunction((n) => !document.querySelector('.sheet') , before);
+    const after = await page.evaluate(async () => { const { store } = await import('./src/ui/store.js'); const w = store.workouts.filter((x) => x.imported); return { n: store.workouts.length, imp: w.length, kg: w[0]?.entries[0]?.sets[0]?.weight, bench: w.find((x) => x.entries.some((e) => e.exerciseId === 'barbell-bench-press-medium-grip'))?.entries[0].sets[0].weight, rating: w[0]?.entries[0]?.sets[0]?.rating }; });
+    assert.equal(after.n, before + 2); assert.equal(after.imp, 2);
+    assert.ok(Math.abs(after.bench - 99.79) < 0.05, `220 lb is about 99.79 kg, got ${after.bench}`);
+    assert.ok(after.rating > 0, 'the rank code worked out a rating');
+    // the same file again: nothing new
+    await page.locator('button.row', { hasText: L(lang, 'ייבוא היסטוריה', 'Import history') }).first().click();
+    await page.waitForSelector('#import-file');
+    await page.setInputFiles('#import-file', { name: 'strong.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.locator('.import-out .seg button').filter({ hasText: L(lang, 'פאונד', 'lb') }).first().click();
+    await page.waitForSelector('.import-note');
+    await page.keyboard.press('Escape');
+    // clean up: remove the imported workouts again (and the memory of them) so the next checks see a normal phone
+    await page.evaluate(async () => { const { store, commitHistory } = await import('./src/ui/store.js'); const ids = store.workouts.filter((x) => x.imported).map((x) => x.id); await commitHistory(store.workouts.filter((x) => !x.imported), ids); const { dbPut } = await import('./src/ui/db.js'); await dbPut('kv', { workouts: [] }, 'deleted'); });
+    assert.equal(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length), before);
   });
 
   await check(`${lang}: you type the total weight; plates per side are worked out (bar 20 by default, leg press sled set by you)`, async () => {

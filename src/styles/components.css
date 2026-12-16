@@ -1336,3 +1336,10 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .ent-pnote { font-size: 13px; color: var(--text-dim); padding-block-end: var(--s-2); }
 .ent-pnote::before { content: "\1F4CC\FE0E "; }
 .exnote-card:not(.has) p { color: var(--text-mute); }
+
+/* import history (OUR DESIGN, improvements doc item 7) */
+.import-note { color: var(--text-mute); }
+.import-sum { font-weight: 600; }
+.import-skip { font-size: 13px; color: var(--text-mute); }
+.import-skip summary { cursor: pointer; padding-block: 6px; }
+.import-skip ul { margin: 4px 0 0; padding-inline-start: 18px; max-height: 160px; overflow: auto; }

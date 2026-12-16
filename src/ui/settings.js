@@ -7,6 +7,7 @@ import { formatDate } from './format.js';
 import { getSettings, updateSettings } from './storage.js';
 import { GAME_PARTS } from '../core/settings.mjs';
 import { exportBackup, resetAll } from './backup.js';
+import { openImportSheet } from './import-history.js';
 import { recompute, todayKey } from './store.js';
 import { APP_VERSION } from '../version.js';
 import { retireLink } from './link-state.js';
@@ -215,6 +216,7 @@ export function settingsScreen({ onLanguage }) {
         listRow({ title: t('set.download'), icon: 'download', onClick: async () => {
           try { const r = await exportBackup(); if (r !== 'cancelled') showToast({ message: t('set.download.done') }); } catch { showToast({ message: t('set.download.failed') }); }
         } }),
+        listRow({ title: t('set.import'), icon: 'download', onClick: openImportSheet }),
         listRow({ title: t('privacy.link'), icon: 'shield', onClick: () => { location.hash = '#/privacy'; } }),
       ]),
 
