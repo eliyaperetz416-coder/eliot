@@ -1,4 +1,5 @@
 // Backup file format, validation and merge rules. Pure: no DOM, no storage (see src/ui/backup.js).
+import { cleanNotes } from './notes.mjs';
 import { MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, workoutRewards } from './game.mjs';
 import { MILESTONES } from './streak.mjs';
 const ACHIEVEMENT_REWARD_MAX = 500; // the biggest single achievement reward in src/data/achievements.json
@@ -21,7 +22,7 @@ export function checksum(str) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
-export const EMPTY_DATA = Object.freeze({ profile: null, bodyweight: [], workouts: [], routines: [], folders: [], plans: [], custom: [], blobs: {}, game: null, settings: {}, renames: {}, requests: [], bases: {}, model: null, schedule: null, crew: null, deleted: { workouts: [] } });
+export const EMPTY_DATA = Object.freeze({ profile: null, bodyweight: [], workouts: [], routines: [], folders: [], plans: [], custom: [], blobs: {}, game: null, settings: {}, renames: {}, requests: [], bases: {}, notes: {}, model: null, schedule: null, crew: null, deleted: { workouts: [] } });
 const ARRAYS = ['bodyweight', 'workouts', 'routines', 'folders', 'plans', 'custom', 'requests'];
 
 export function buildBackup({ data, appVersion, now }) {
@@ -53,7 +54,7 @@ export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
   for (const k of ARRAYS) if (d[k] != null && !Array.isArray(d[k])) return false;
-  if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.model)) return false;
+  if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.notes) || !obj(d.model)) return false;
   if (d.profile != null && typeof d.profile !== 'object') return false;
   for (const w of d.workouts ?? []) if (!w || typeof w.id !== 'string' || !Number.isFinite(w.startedMs)) return false;
   // Security round 2026-12-07 (OUR DESIGN): a workout's entries and sets must be lists of objects, or the app could not open again
@@ -89,7 +90,7 @@ export function validateBackup(text) {
   if (b.checksum !== checksum(JSON.stringify(b.data))) return { ok: false, error: 'checksum' };
   const d = b.data;
   if (!validData(d)) return { ok: false, error: 'shape' };
-  return { ok: true, backup: { ...b, data: { ...EMPTY_DATA, ...d, blobs: d.blobs ?? {}, settings: d.settings ?? {}, renames: d.renames ?? {}, requests: d.requests ?? [], bases: d.bases ?? {} } } };
+  return { ok: true, backup: { ...b, data: { ...EMPTY_DATA, ...d, blobs: d.blobs ?? {}, settings: d.settings ?? {}, renames: d.renames ?? {}, requests: d.requests ?? [], bases: d.bases ?? {}, notes: cleanNotes(d.notes) } } };
 }
 
 export function summarize(data) {
@@ -124,6 +125,7 @@ export function mergeData(cur, inc) {
     blobs: { ...i.blobs, ...c.blobs },
     renames: { ...i.renames, ...c.renames },
     bases: { ...i.bases, ...c.bases },
+    notes: cleanNotes({ ...i.notes, ...c.notes }), // the note on this phone wins
     requests: union(c.requests, i.requests, (x) => x.id),
     model: c.model ?? i.model ?? null, // the one on this phone wins
     crew: c.crew ?? i.crew ?? null, // the crew spot on this phone wins

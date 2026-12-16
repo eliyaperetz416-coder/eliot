@@ -1251,6 +1251,46 @@ for (const lang of ['he', 'en']) {
     await reloadPage(page); await page.waitForSelector('.today-crest');
   });
 
+  await check(`${lang}: pause mode: start for 14 days, see it, end it, the bonus part of the rank is kept meanwhile (v1.61)`, async () => {
+    await page.goto(`${base}#/settings`); await page.waitForSelector('.pause-section');
+    assert.equal(await page.locator('.pause-on').count(), 0);
+    await page.locator('.pause-section button').first().click();
+    await page.waitForSelector('.sheet .mini-stepper');
+    await page.locator('.sheet .btn-primary').click(); // the default is the longest pause (14 days)
+    await page.waitForSelector('.pause-on');
+    const saved = await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().pauses);
+    assert.equal(saved.length, 1);
+    const span = (Date.parse(`${saved[0].to}T00:00:00Z`) - Date.parse(`${saved[0].from}T00:00:00Z`)) / 86400000 + 1;
+    assert.equal(span, 14);
+    await page.reload(); await page.waitForSelector('.pause-on'); // kept after a reload
+    await page.screenshot({ path: `${shots}${lang}-pause.png`, fullPage: true, timeout: 6000 }).catch(() => {});
+    await page.locator('.pause-section button').first().click(); // end the pause
+    await page.waitForFunction(() => !document.querySelector('.pause-on'));
+    assert.equal(await page.locator('.pause-section button').count(), 1, 'a second pause can be started (1 of 2 used)');
+    // clean up: forget the pauses so the next checks see a normal phone
+    await page.evaluate(async () => { const { updateSettings } = await import('./src/ui/storage.js'); await updateSettings({ pauses: [] }); const { recompute } = await import('./src/ui/store.js'); recompute(); });
+  });
+
+  await check(`${lang}: a note on an exercise shows in every workout and travels in the backup (v1.61)`, async () => {
+    await page.goto(`${base}#/exercise/barbell-curl`); await page.waitForSelector('.exnote-card');
+    await page.click('.exnote-card');
+    await page.waitForSelector('.sheet textarea');
+    await page.fill('.sheet textarea', 'seat at 4');
+    await page.locator('.sheet .btn-primary').click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.waitForFunction(() => document.querySelector('.exnote-card.has p')?.textContent === 'seat at 4');
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'barbell curl');
+    await page.waitForSelector('.ent-pnote');
+    assert.equal((await page.textContent('.ent-pnote')).trim(), 'seat at 4');
+    const exported = await page.evaluate(async () => (await (await import('./src/ui/backup.js')).collectData()).notes);
+    assert.deepEqual(exported, { 'barbell-curl': 'seat at 4' }, 'the note is in the backup / account copy');
+    await page.evaluate(async () => { const { saveNote } = await import('./src/ui/store.js'); await saveNote('barbell-curl', ''); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
+    await page.goto(`${base}#/workout`); await page.reload();
+    await page.waitForSelector('main .btn-primary, .choose-other');
+  });
+
   await check(`${lang}: you type the total weight; plates per side are worked out (bar 20 by default, leg press sled set by you)`, async () => {
     const T = (he, en) => L(lang, he, en);
     await page.goto(`${base}#/exercise/barbell-bench-press-medium-grip`);

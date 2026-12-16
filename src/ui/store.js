@@ -4,9 +4,10 @@ import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
 import { routineOk, planOk, customOk, folderOk } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
+import { cleanNotes, withNote } from '../core/notes.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
 import { overallRating } from '../core/ranks.mjs';
-import { rankBonus, setWeeklyGoal, setQuestClaims } from '../core/bonus.mjs';
+import { rankBonus, setWeeklyGoal, setQuestClaims, setPauses } from '../core/bonus.mjs';
 import { getSettings } from './storage.js';
 import { cleanSchedule } from '../core/schedule.mjs';
 import { latestBodyweight, bodyweightEntry } from '../core/profile.mjs';
@@ -15,7 +16,7 @@ import { markPlanDone } from '../core/generator.mjs';
 import { newGame, migrateGame, evaluateAchievements, applyPost, healStreak } from '../core/gamestate.mjs';
 import { dateKey } from '../core/workout.mjs';
 
-export const store = { profile: null, bwLog: [], workouts: [], draft: null, bests: {}, overall: { pending: true, remaining: 3, rating: 0 }, routines: [], folders: [], plans: [], custom: [], game: newGame(), requests: [], bases: {}, makeup: null, schedule: { days: {}, done: {} } };
+export const store = { profile: null, bwLog: [], workouts: [], draft: null, bests: {}, overall: { pending: true, remaining: 3, rating: 0 }, routines: [], folders: [], plans: [], custom: [], game: newGame(), requests: [], bases: {}, notes: {}, makeup: null, schedule: { days: {}, done: {} } };
 /** The rating shown to the member (the crew leader's adjustment is gone, migration 016): the real one. */
 export const shownOverall = () => store.overall;
 export const todayKey = () => dateKey(Date.now());
@@ -33,6 +34,7 @@ export function recompute() {
   store.bests = bestsFrom(store.workouts);
   setWeeklyGoal(getSettings().weeklyGoal);
   setQuestClaims(store.game?.quests?.claimed);
+  setPauses(getSettings().pauses);
   store.overall = overallRating(ratingsOf(store.bests), data().byId, rankBonus({ workouts: store.workouts, byId: data().byId, ratings: ratingsOf(store.bests) }).total);
 }
 
@@ -73,6 +75,7 @@ export async function initStore() {
   setRenames(await dbGet('kv', 'renames').catch(() => null));
   store.requests = (await dbGet('kv', 'requests').catch(() => null)) ?? [];
   store.bases = (await dbGet('kv', 'bases').catch(() => null)) ?? {};
+  store.notes = cleanNotes(await dbGet('kv', 'notes').catch(() => null));
   store.makeup = (await dbGet('kv', 'makeup').catch(() => null)) ?? null;
   store.schedule = cleanSchedule(await dbGet('kv', 'schedule').catch(() => null));
   await purgeOldModel();
@@ -296,6 +299,15 @@ export async function saveBase(exerciseId, kg) {
   emit();
 }
 export const baseOf = (exerciseId) => store.bases[exerciseId] ?? 0;
+
+/** The note that belongs to an exercise (shown every time you do it). '' removes it. */
+export async function saveNote(exerciseId, text) {
+  const next = withNote(store.notes, exerciseId, text);
+  store.notes = next;
+  await dbPut('kv', next, 'notes');
+  emit();
+}
+export const noteOf = (exerciseId) => store.notes[exerciseId] ?? '';
 
 /* ---------- make-up workout (OUR DESIGN): exercises you did not get to, offered once as a one-time workout ---------- */
 export const MAKEUP_DAYS = 4;

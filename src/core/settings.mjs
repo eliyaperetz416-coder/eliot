@@ -1,4 +1,5 @@
 // Settings schema + migrations. Pure; storage lives in src/ui/storage.js.
+import { cleanPauses } from './pause.mjs';
 export const SETTINGS_VERSION = 3;
 export const DEFAULT_SETTINGS = Object.freeze({
   schemaVersion: SETTINGS_VERSION,
@@ -24,6 +25,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showStreak: true,        // the streak flame on Today and Profile
   showLevel: true,         // the level ring, the level on Profile, the Achievements tile, XP in the workout summary
   stretchAfter: false,     // OUR DESIGN (Elia 15.12, "whoever chooses it"): a short stretching routine after a workout (off until switched on)
+  pauses: [],              // OUR DESIGN (Elia's improvements doc 4.3): pause mode, [{ from, to }] days (up to 14, twice a calendar year); the rank bonus does not fade inside them
   lastExportAt: null,
   reminderSnoozedUntil: null, // export reminder hidden until this time
 });
@@ -52,5 +54,6 @@ export function migrateSettings(raw) {
   if (s.lang != null && !['he', 'en'].includes(s.lang)) { s = { ...s }; delete s.lang; }
   // Only true / false are kept for the four "show" switches (a bad backup cannot put anything else there).
   for (const k of [...GAME_PARTS, 'stretchAfter']) if (typeof s[k] !== 'boolean') { s = { ...s }; delete s[k]; }
+  s = { ...s, pauses: cleanPauses(s.pauses) }; // a bad or changed backup cannot add days
   return { ...DEFAULT_SETTINGS, ...s };
 }

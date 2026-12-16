@@ -1331,3 +1331,8 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .crew-idle { opacity: .55; }
 .crew-idle .row-sub span[style] { color: var(--text-mute) !important; }
 .crew-idle .tier-dot { filter: grayscale(1); }
+
+/* The note that belongs to an exercise (every workout) */
+.ent-pnote { font-size: 13px; color: var(--text-dim); padding-block-end: var(--s-2); }
+.ent-pnote::before { content: "\1F4CC\FE0E "; }
+.exnote-card:not(.has) p { color: var(--text-mute); }

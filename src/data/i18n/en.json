@@ -1367,5 +1367,20 @@
   "sets.key.mid": "{a} to {b}",
   "sets.key.high": "{n} or more",
   "sets.disclaimer": "An estimate, not a goal. A set counts 1 for the main muscle and half for a muscle that only helps.",
-  "crew.idle": "{n} days without an update"
+  "crew.idle": "{n} days without an update",
+  "set.pause": "Pause mode",
+  "set.pause.hint": "Sick, travelling or busy? Pause for up to {n} days, {k} times a year. While paused, your rank bonus does not fade. Your strength rank never changes.",
+  "set.pause.on": "Paused until {date}",
+  "set.pause.start": "Start a pause",
+  "set.pause.end": "End the pause",
+  "set.pause.sheet": "From today, the days you choose do not count as days away. Your rank bonus stays as it is. You can end it early.",
+  "set.pause.days": "Days",
+  "set.pause.go": "Start the pause",
+  "set.pause.started": "Pause started. Get well, and enjoy the break.",
+  "set.pause.used": "You used both pauses this year.",
+  "set.pause.count": "Pauses this year: {n} of {k}",
+  "exnote.title": "Note for this exercise",
+  "exnote.hint": "Shown every time you do this exercise, in every workout. For example: seat at 4, narrow grip.",
+  "exnote.ph": "For example: seat at 4",
+  "exnote.add": "Add a note for this exercise (seat height, grip...)"
 }

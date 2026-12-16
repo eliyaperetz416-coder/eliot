@@ -22,7 +22,12 @@ export function cleanPauses(raw) {
     .map((p) => ({ from: p.from, to: p.to }))
     .sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
   const out = [];
-  for (const p of list) if (!out.length || p.from > out[out.length - 1].to) out.push(p);
+  const perYear = {};
+  for (const p of list) {
+    const y = p.from.slice(0, 4);
+    if ((out.length && p.from <= out[out.length - 1].to) || (perYear[y] ?? 0) >= PAUSE_MAX_PER_YEAR) continue; // overlapping, or a third one in a year (a changed backup cannot add more)
+    perYear[y] = (perYear[y] ?? 0) + 1; out.push(p);
+  }
   return out.slice(-8);
 }
 
