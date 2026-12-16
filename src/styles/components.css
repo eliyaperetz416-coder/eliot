@@ -1321,12 +1321,6 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .crew-week-line { font-weight: 700; }
 .crew-week .row-sub { margin: 0; }
 
-/* Sets per muscle (muscle map, "Sets" mode) */
-.sets-legend { padding-block-start: var(--s-3); display: grid; gap: var(--s-2); }
-.sets-keys { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; font-size: 13px; color: var(--text-dim); }
-.sets-key { display: inline-flex; align-items: center; gap: 6px; }
-.sets-key i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; }
-
 /* A crew member who has not opened the app for 7+ days: grey, display only (rank and order do not change) */
 .crew-idle { opacity: .55; }
 .crew-idle .row-sub span[style] { color: var(--text-mute) !important; }

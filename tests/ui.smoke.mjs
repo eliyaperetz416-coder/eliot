@@ -636,19 +636,6 @@ for (const lang of ['he', 'en']) {
     assert.match(await page.textContent('.mmap-info'), /%/);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${shots}${lang}-recovery.png`, fullPage: true });
-    // sets mode: the sets of the last 7 days per muscle (postThree trained the chest today)
-    await page.locator('.prog-body .seg button').nth(2).click();
-    await page.waitForSelector('.sets-keys');
-    assert.equal(await page.locator('.sets-key').count(), 3);
-    await page.click('.mm[data-muscle="chest"] polygon');
-    assert.match(await page.textContent('.mmap-info'), /[1-9]/, 'the chest has sets today');
-    await page.locator('.sets-legend .seg button').nth(1).click(); // this week
-    await page.waitForSelector('.sets-keys');
-    await page.click('.mm[data-muscle="chest"] polygon');
-    assert.match(await page.textContent('.mmap-info'), /\d/);
-    await page.screenshot({ path: `${shots}${lang}-sets-map.png`, fullPage: true });
-    const o3 = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-    assert.ok(o3.sw <= o3.cw, 'no horizontal overflow in sets mode');
     // numbers
     await page.locator('.prog-tabs button').nth(2).click();
     await page.waitForSelector('main .stats-grid');
