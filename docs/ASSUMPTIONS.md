@@ -529,3 +529,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Crew weekly challenge, first version without the server (ideas thread, 15.12)
 - **OUR DESIGN.** Elia chose "a weekly challenge in the crew" (15.12). This first version needs no server change: the crew leaderboard sheet gets a "Weekly challenge" card showing who lifted the most volume since Monday (the week the crew already uses), with the days left until Sunday. Only people who shared their numbers THIS week count (an old number from last week cannot win), suspended members do not, and it shows only with at least two people in the race. The measure is volume, because the crew numbers do not include training days. No prize and no winner history yet: both need the server to keep each week's result (a new table and a weekly job), which is a separate, bigger step that waits for Elia.
+
+## Crew chat has no invisible or direction characters (security, 16.12)
+- **OUR DESIGN.** Chat messages lose zero-width, control and right-to-left override characters before the empty check (migration 037), like nicknames and crew names before. A message of only invisible characters is now refused as empty. Line breaks stay.
