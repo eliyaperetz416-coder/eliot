@@ -66,8 +66,10 @@ export function niceTicks(min, max, count = 4, integer = false) {
   const pow = Math.pow(10, Math.floor(Math.log10(rough)));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= rough) ?? 10 * pow;
   const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+  // Security nightly 2026-12-16 (OUR DESIGN): never loop for ever on a huge or odd range (a step smaller than the float spacing never moves v)
+  if (!Number.isFinite(step) || !(step > 0) || !Number.isFinite(lo) || !Number.isFinite(hi)) return [min, max];
   const ticks = [];
-  for (let v = lo; v <= hi + step / 1e6; v += step) ticks.push(Math.round(v * 1e6) / 1e6);
+  for (let v = lo; v <= hi + step / 1e6 && ticks.length < 60; v += step) { if (v + step === v) return [min, max]; ticks.push(Math.round(v * 1e6) / 1e6); }
   return ticks;
 }
 

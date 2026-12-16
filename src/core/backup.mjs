@@ -64,7 +64,8 @@ export function validData(d) {
   for (const f of d.folders ?? []) if (!folderOk(f)) return false;
   for (const r of d.routines ?? []) if (!routineOk(r)) return false;
   for (const p of d.plans ?? []) if (!planOk(p)) return false;
-  for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string') return false;
+  // Security nightly 2026-12-16 (OUR DESIGN): a weight of 1e17 made the Progress chart loop for ever. A bodyweight entry needs a real kg and time.
+  for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string' || !(e.kg == null || (Number.isFinite(e.kg) && e.kg > 0 && e.kg < 1000)) || !(e.ms == null || Number.isFinite(e.ms))) return false;
   // two phones (OUR DESIGN, 2026-12-11): the ids of deleted workouts travel with the data so a merge never brings them back
   if (d.deleted != null && (typeof d.deleted !== 'object' || Array.isArray(d.deleted) || (d.deleted.workouts != null && !(Array.isArray(d.deleted.workouts) && d.deleted.workouts.every((x) => typeof x === 'string'))))) return false;
   // Security nightly 2026-12-10 (OUR DESIGN): a day key must be "YYYY-MM-DD" text, or the streak math throws and the app cannot open again
