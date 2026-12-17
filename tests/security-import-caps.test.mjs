@@ -22,3 +22,27 @@ test('the number of different exercise names is capped', () => {
   const r = readHistory(HEAD + rows);
   assert.equal(new Set(r.groups.flatMap((g) => g.sets.map((s) => s.exercise))).size, MAX_EXERCISE_NAMES);
 });
+
+import { parseDuration, parseCsv } from '../src/core/import-history.mjs';
+import { validData } from '../src/core/backup.mjs';
+test('security 17.12: an imported workout always passes the sync/backup shape check (entries <=100, sets per entry <=200)', () => {
+  const ex = ['Bench Press (Barbell)', 'Squat (Barbell)'];
+  for (const alt of [false, true]) {
+    const rows = Array.from({ length: 400 }, (_, i) => `2024-03-05 18:30:12,Big,1h,${alt ? ex[i % 2] : ex[0]},${i},100,5,0,0,,,`).join('\n');
+    const r = readHistory(HEAD + rows);
+    const b = buildWorkouts(r.groups, matchAll(ex, exercises), byId);
+    for (const w of b.workouts) {
+      assert.ok(w.entries.length <= 100);
+      assert.ok(w.entries.every((e) => e.sets.length <= 200));
+    }
+  }
+});
+test('security 17.12: a Duration cell full of spaces does not freeze parsing', () => {
+  const t = Date.now();
+  assert.equal(parseDuration('1h' + ' '.repeat(200000) + 'x'), 0);
+  assert.equal(parseDuration('1h 30m 5s'), 5405);
+  assert.equal(parseDuration('45m'), 2700);
+  const rows = parseCsv('a,b\n' + 'x'.repeat(100000) + ',2\n');
+  assert.ok(rows[1][0].length <= 2000);
+  assert.ok(Date.now() - t < 1000);
+});
