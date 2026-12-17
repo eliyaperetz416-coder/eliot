@@ -572,3 +572,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A saved copy has a limit on how many items it holds (security, 17.12)
 - **OUR DESIGN.** A copy from the cloud or a backup file is refused when it holds more than 10,000 workouts, 1,000 routines, 500 folders or plans, 1,000 custom exercises, 10,000 weight entries, 500 requests, more than 100 exercises in a workout or 200 sets in an exercise, or more than 600 deleted-workout ids. A real account has about 1,000 workouts. Before, only the byte size was limited and about 100,000 tiny workouts froze the History screen.
+
+## The size a packed account copy claims must be believable (security, 17.12)
+- **OUR DESIGN.** Migration 039: the size a packed copy claims counts only up to 60 times what is really stored and never above 800,000 bytes. Before, one signed-in user could claim 100 MB in a tiny copy and make the morning report show a false full-storage alert (or forge the data-shrank alarm).
