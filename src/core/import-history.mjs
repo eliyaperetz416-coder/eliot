@@ -6,7 +6,8 @@ import { dateKey, saneSetValue, SCHEMA_VERSION } from './workout.mjs';
 
 export const MAX_BYTES = 8_000_000;
 export const MAX_ROWS = 200_000;
-export const MAX_SETS_PER_WORKOUT = 300; // security 17.12: one workout with 100,000 sets froze the app (recalc is slower than linear)
+const MAX_CELL = 2000; // security 17.12: one cell never needs more
+export const MAX_SETS_PER_WORKOUT = 100; // security 17.12: one workout with 100,000 sets froze the app (recalc is slower than linear)
 export const MAX_EXERCISE_NAMES = 600;
 export const MAX_WORKOUTS = 1500; // the newest ones are kept: the account copy has a size limit
 export const LB_TO_KG = 0.45359237;
@@ -24,7 +25,7 @@ export function parseCsv(text) {
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (q) {
-      if (c === '"') { if (s[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c;
+      if (c === '"') { if (s[i + 1] === '"') { if (cell.length < MAX_CELL) cell += '"'; i++; } else q = false; } else if (cell.length < MAX_CELL) cell += c;
     } else if (c === '"' && cell === '') q = true;
     else if (c === sep) { row.push(cell); cell = ''; }
     else if (c === '\n' || c === '\r') {
@@ -33,7 +34,7 @@ export function parseCsv(text) {
       if (row.some((x) => x !== '')) rows.push(row);
       row = [];
       if (rows.length > MAX_ROWS) return rows;
-    } else cell += c;
+    } else if (cell.length < MAX_CELL) cell += c;
   }
   row.push(cell);
   if (row.some((x) => x !== '')) rows.push(row);
@@ -55,9 +56,9 @@ export function parseWhen(v, now = Date.now()) {
 
 /** "1h 5m", "45m", "1h", "3600" -> seconds, or 0. */
 export function parseDuration(v) {
-  const s = String(v ?? '').trim().toLowerCase();
+  const s = String(v ?? '').replace(/\s+/g, '').slice(0, 40).toLowerCase(); // security 17.12: whitespace-heavy cells made the old regex backtrack for minutes
   let m;
-  if ((m = s.match(/^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?$/)) && s) return (+(m[1] ?? 0)) * 3600 + (+(m[2] ?? 0)) * 60 + (+(m[3] ?? 0));
+  if ((m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/)) && s) return (+(m[1] ?? 0)) * 3600 + (+(m[2] ?? 0)) * 60 + (+(m[3] ?? 0));
   return /^\d+$/.test(s) ? Number(s) : 0;
 }
 
