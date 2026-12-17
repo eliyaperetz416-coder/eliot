@@ -23,7 +23,7 @@ export function seasonsScreen() {
   const top = cur.next ? MEDALS.find((m) => m.id === cur.next.id) : null;
   const goal = top ? top.days : MEDALS[MEDALS.length - 1].days;
   return h('main', { class: 'screen seasons' },
-    h('a', { class: 'back-link', href: '#/profile' }, icon('chevron', 'chev back-chev'), t('tab.profile')),
+    h('a', { class: 'back-link', href: '#/ranks' }, icon('chevron', 'chev back-chev'), t('tab.ranks')),
     h('header', { class: 'screen-head' }, h('h1', { text: t('seasons.title') })),
     h('section', { class: 'card season-now', 'data-season': cur.id },
       h('div', { class: 'section-label', text: t('seasons.current') }),

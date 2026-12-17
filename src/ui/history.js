@@ -15,7 +15,7 @@ const nameOf = (ex) => (ex ? (getLanguage() === 'he' ? ex.nameHe : ex.nameEn) : 
 export function historyScreen() {
   const list = [...store.workouts].reverse();
   const byId = data().byId;
-  const back = h('a', { class: 'back-link', href: '#/profile' }, icon('chevron', 'chev back-chev'), t('tab.profile'));
+  const back = h('a', { class: 'back-link', href: '#/workouts' }, icon('chevron', 'chev back-chev'), t('tab.workouts'));
   if (!list.length) return h('main', { class: 'screen' }, back, h('h1', { class: 'ex-title', text: t('hist.title') }), emptyState({ icon: 'history', title: t('hist.empty.title'), body: t('hist.empty.body') }));
   return h('main', { class: 'screen' }, back, h('h1', { class: 'ex-title', text: t('hist.title') }),
     h('div', { class: 'list', style: 'margin-block-start:12px' }, list.map((w) => h('a', { class: 'row hist-row', href: `#/history/${w.id}` },

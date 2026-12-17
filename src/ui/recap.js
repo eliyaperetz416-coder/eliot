@@ -99,7 +99,7 @@ export function recapScreen() {
     const r = weekRecap(store.workouts, todayKey(), { firstDay: firstDay(), back });
     const label = t(back === 0 ? 'recap.this' : 'recap.last');
     root.replaceChildren(
-      h('a', { class: 'back-link', href: '#/profile' }, icon('chevron', 'chev back-chev'), t('tab.profile')),
+      h('a', { class: 'back-link', href: '#/ranks' }, icon('chevron', 'chev back-chev'), t('tab.ranks')),
       h('header', { class: 'screen-head' }, h('h1', { text: t('recap.title') })),
       segmented({ label: t('recap.title'), value: String(back), options: [{ value: '0', label: t('recap.this') }, { value: '1', label: t('recap.last') }], onChange: (v) => { back = Number(v); draw(); } }),
       h('p', { class: 'recap-range row-sub', text: rangeText(r.keys) }),

@@ -22,7 +22,7 @@ export function noteBox(ex, onSaved) {
 export function openNoteSheet(ex, onDone) {
   const box = noteBox(ex);
   const sh = openSheet({ title: `${t('exnote.title')} · ${nameOf(ex)}`, content: h('div', { class: 'stack' },
-    h('p', { class: 'row-sub', text: t('exnote.hint') }), box,
+    box,
     button({ label: t('common.done'), block: true, onClick: async () => { await saveNote(ex.id, box.value); sh.close(); onDone?.(); } })) });
   return sh;
 }

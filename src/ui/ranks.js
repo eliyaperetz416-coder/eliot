@@ -52,9 +52,8 @@ function summary() {
 export function bonusCard() {
   const b = rankBonus({ workouts: store.workouts, byId: data().byId, ratings: ratingsOf(store.bests) });
   const p = b.parts;
-  const row = (key, args, pts, max) => h('div', { class: 'bonus-row' }, h('span', { class: 'row-sub', text: t(key, args) }), h('b', { class: 'num', dir: 'ltr', text: `+${pts}/${max}` }));
-  return h('section', { class: 'card bonus-card' },
-    h('div', { class: 'bonus-head' }, h('span', { class: 'row-title', text: t('bonus.title') }), h('b', { class: 'num bonus-total', dir: 'ltr', text: `+${b.total} / ${b.max}` })),
+  const row = (key, args, pts, max) => ({ gap: max - pts, el: h('div', { class: 'bonus-row' }, h('span', { class: 'row-sub', text: t(key, args) }), h('b', { class: 'num', dir: 'ltr', text: `+${pts}/${max}` })) });
+  const rows = [
     row('bonus.days', { n: p.consistency.days }, p.consistency.dayPoints, BONUS.DAY_POINTS_CAP),
     row('bonus.streak', { n: p.consistency.streakWeeks }, p.consistency.streakPoints, BONUS.STREAK_POINTS_CAP),
     row('bonus.volume', { pct: p.volume.pct > 0 ? `+${p.volume.pct}` : String(p.volume.pct) }, p.volume.points, PARTS.VOLUME_MAX),
@@ -63,8 +62,17 @@ export function bonusCard() {
     row('bonus.quests', { n: p.quests.claimed }, p.quests.points, PARTS.QUEST_MAX),
     row('bonus.wods', { n: p.wods.done, prs: p.wods.prs }, p.wods.points, PARTS.WOD_MAX),
     row('bonus.goal', { weeks: p.goal.weeks, goal: p.goal.goal }, p.goal.points, PARTS.GOAL_MAX),
-    row('bonus.activity', { days: p.activity.days, prs: p.activity.prs }, p.activity.points, PARTS.ACTIVITY_MAX),
-    h('p', { class: 'row-sub bonus-note', text: t('bonus.note') }));
+  ];
+  const activity = row('bonus.activity', { days: p.activity.days, prs: p.activity.prs }, p.activity.points, PARTS.ACTIVITY_MAX);
+  // OUR DESIGN (Elia 17.12): the total and the three parts with the most room to grow; every part is behind "All details". Display only.
+  const top = [...rows].sort((x, y) => y.gap - x.gap).filter((r) => r.gap > 0).slice(0, 3);
+  return h('section', { class: 'card bonus-card' },
+    h('div', { class: 'bonus-head' }, h('span', { class: 'row-title', text: t('bonus.title') }), h('b', { class: 'num bonus-total', dir: 'ltr', text: `+${b.total} / ${b.max}` })),
+    top.length ? h('p', { class: 'row-sub', text: t('bonus.top') }) : null,
+    ...top.map((r) => r.el),
+    h('details', { class: 'bonus-more' }, h('summary', { text: t('bonus.all') }),
+      ...rows.map((r) => r.el.cloneNode(true)), activity.el,
+      h('p', { class: 'row-sub bonus-note', text: t('bonus.note') })));
 }
 
 const SORTS = ['rating', 'name', 'oneRM', 'recent'];
@@ -161,7 +169,9 @@ export function ranksScreen() {
   function dataTab() {
     return [...summary(),
       h('div', { style: 'padding-block-start:12px' }, list([
-        listRow({ title: t('progress.title'), sub: t('progress.sub'), icon: 'history', onClick: () => { location.hash = '#/progress'; } }),
+        store.workouts.length ? listRow({ title: t('recap.title'), sub: t('recap.row.sub'), icon: 'progress', onClick: () => { location.hash = '#/recap'; } }) : null,
+        store.workouts.length ? listRow({ title: t('seasons.title'), sub: t('seasons.row.sub'), icon: 'trophy', onClick: () => { location.hash = '#/seasons'; } }) : null,
+        listRow({ title: t('progress.link'), sub: t('progress.sub'), icon: 'history', onClick: () => { location.hash = '#/progress'; } }),
       ]))];
   }
 

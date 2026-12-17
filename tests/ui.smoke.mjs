@@ -57,6 +57,10 @@ const withLimit = (name, p) => {
 };
 const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
+// Settings (simplify round, 17.12): rest alerts, morning reminder, pause, simple mode, stretches and more options are rows that open a sheet
+// The store has three tabs (0 boosts, 1 look, 2 titles and sounds); the tab is remembered while the app is open, so a check picks it each time
+const shopTabGo = async (page, i) => { await page.locator('main .seg button').nth(i).click(); await page.waitForTimeout(80); };
+const openSetRow = async (page, text) => { await page.locator('button.row', { hasText: text }).first().click(); await page.waitForSelector('.sheet'); };
 // A reload can be cut short (net::ERR_ABORTED) when the app reloads itself at the same moment (seen once on GitHub Actions); then wait for the page it reloaded to.
 const reloadPage = (page) => page.reload().catch((e) => { if (!/ERR_ABORTED|frame was detached/.test(e.message)) throw e; return page.waitForLoadState('load'); });
 
@@ -760,7 +764,8 @@ for (const lang of ['he', 'en']) {
     writeFileSync(`${shots}${lang}-share-workout.png`, Buffer.from(got.url.split(',')[1], 'base64'));
     await page.goto(`${base}#/settings`);
     await page.waitForSelector('.seg');
-    assert.ok((await page.textContent('main')).includes(lang === 'he' ? 'כמה עמוס' : 'How busy'), 'the gym busyness setting is there');
+    await openSetRow(page, lang === 'he' ? 'עוד אפשרויות' : 'More options');
+    assert.ok((await page.textContent('.sheet')).includes(lang === 'he' ? 'כמה עמוס' : 'How busy'), 'the gym busyness setting is in More options');
   });
   await check(`${lang}: generated plan: form, plan view, start a day with targets, find-weight prefill`, async () => {
     if (ONLY) await postThree(page);
@@ -923,11 +928,16 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-profile-game.png`, fullPage: true });
     await page.goto(`${base}#/achievements`);
     await page.waitForSelector('.ach-row');
-    assert.ok(await page.locator('.ach-row').count() >= 25);
+    assert.ok(await page.locator('.ach-row').count() <= 6, 'only the nearest ones first');
+    assert.equal(await page.locator('.ach-row.unlocked').count(), 0, 'the nearest are the locked ones');
+    await page.getByRole('button', { name: new RegExp(lang === 'he' ? 'כל \\d+ ההישגים' : 'All \\d+ achievements') }).click();
+    assert.ok(await page.locator('.ach-row').count() >= 25, 'All shows the full list');
     assert.ok(await page.locator('.ach-row.unlocked').count() >= 1);
     await page.screenshot({ path: `${shots}${lang}-achievements.png`, fullPage: true });
     // shop: buy a background, equip it, buy an XP Shake and activate it
     await page.goto(`${base}#/shop`);
+    await page.waitForSelector('main .seg');
+    await shopTabGo(page, 1);
     await page.waitForSelector('.cosmetic');
     assert.equal(await page.locator('.cosmetic').count(), 22);
     const bal0 = Number((await page.textContent('.wallet-n')).replace(/[^0-9]/g, ''));
@@ -938,6 +948,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForFunction((b) => Number(document.querySelector('.wallet-n').textContent.replace(/[^0-9]/g, '')) === b - 100, bal0);
     await page.locator('.cosmetic').first().locator('.btn').first().click(); // equip
     await page.waitForSelector('.cosmetic.equipped');
+    await shopTabGo(page, 0);
     await page.locator('.shop-row', { hasText: /XP/ }).locator('.btn').last().click(); // buy XP Shake
     await page.waitForFunction(() => [...document.querySelectorAll('.shop-row')].some((r) => /XP/.test(r.textContent) && r.querySelectorAll('.btn').length === 2));
     await page.locator('.shop-row', { hasText: /XP/ }).locator('.btn').first().click(); // activate
@@ -1043,7 +1054,8 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/wods`);
     await page.waitForSelector('.wod-card');
     assert.equal(await page.locator('.wod-card').count(), 29);
-    await page.locator('.wod-card', { hasText: 'Fran' }).getByRole('button', { name: T('מידע', 'Info') }).click();
+    assert.equal(await page.locator('.wod-card').first().locator('button').count(), 1, 'one Start button per workout row');
+    await page.locator('.wod-card', { hasText: 'Fran' }).locator('h2').first().click(); // tapping the row opens the info
     await page.waitForSelector('.sheet .wod-info');
     const info = await page.textContent('.sheet .wod-info');
     assert.ok(info.includes('21-15-9') && /43 \/ 29/.test(info), 'scheme and loads for men / women');
@@ -1078,9 +1090,9 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.wod-clock-card');
     await page.goto(`${base}#/ladder`);
     await page.waitForSelector('.bonus-card');
-    assert.match(await page.locator('.bonus-row', { hasText: T('WOD', 'Benchmark') }).textContent(), /\+18\/36/); // v1.54.4: 12 per WOD + 6 for a personal best, up to 36
+    assert.match(await page.locator('.bonus-more .bonus-row', { hasText: T('WOD', 'Benchmark') }).textContent(), /\+18\/36/); // v1.54.4: 12 per WOD + 6 for a personal best, up to 36
     assert.match(await page.locator('.bonus-total').textContent(), /\/ 400/, 'v1.54.4: at most 400 on top of strength');
-    assert.match(await page.locator('.bonus-row', { hasText: T('ימי אימון:', 'Training days:') }).textContent(), /\/100/, 'the permanent activity row');
+    assert.match(await page.locator('.bonus-more .bonus-row', { hasText: T('ימי אימון:', 'Training days:') }).textContent(), /\/100/, 'the permanent activity row');
     // clean up so later checks see the same history as before
     await page.goto(`${base}#/history`); await page.locator('.hist-row').first().click();
     await page.getByRole('button', { name: T('מחיקת התוצאה', 'Delete the score') }).click();
@@ -1217,21 +1229,22 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: pause mode: start for 14 days, see it, end it, the bonus part of the rank is kept meanwhile (v1.61)`, async () => {
-    await page.goto(`${base}#/settings`); await page.waitForSelector('.pause-section');
+    const T = (he, en) => L(lang, he, en);
+    const pauseRow = async () => { await page.goto(`${base}#/settings`); await page.waitForSelector('button.row'); await openSetRow(page, T('מצב הפסקה', 'Pause mode')); };
+    await pauseRow();
     assert.equal(await page.locator('.pause-on').count(), 0);
-    await page.locator('.pause-section button').first().click();
     await page.waitForSelector('.sheet .mini-stepper');
-    await page.locator('.sheet .btn-primary').click(); // the default is the longest pause (14 days)
+    await page.locator('.sheet').getByRole('button', { name: T('להתחיל את ההפסקה', 'Start the pause') }).click(); // the default is the longest pause (14 days)
     await page.waitForSelector('.pause-on');
     const saved = await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().pauses);
     assert.equal(saved.length, 1);
     const span = (Date.parse(`${saved[0].to}T00:00:00Z`) - Date.parse(`${saved[0].from}T00:00:00Z`)) / 86400000 + 1;
     assert.equal(span, 14);
-    await page.reload(); await page.waitForSelector('.pause-on'); // kept after a reload
+    await page.reload(); await page.waitForSelector('button.row'); await openSetRow(page, T('מצב הפסקה', 'Pause mode')); await page.waitForSelector('.pause-on'); // kept after a reload
     await page.screenshot({ path: `${shots}${lang}-pause.png`, fullPage: true, timeout: 6000 }).catch(() => {});
-    await page.locator('.pause-section button').first().click(); // end the pause
+    await page.locator('.sheet').getByRole('button', { name: T('לסיים את ההפסקה', 'End the pause') }).click(); // end the pause
     await page.waitForFunction(() => !document.querySelector('.pause-on'));
-    assert.equal(await page.locator('.pause-section button').count(), 1, 'a second pause can be started (1 of 2 used)');
+    assert.equal(await page.locator('.sheet').getByRole('button', { name: T('להתחיל את ההפסקה', 'Start the pause') }).count(), 1, 'a second pause can be started (1 of 2 used)');
     // clean up: forget the pauses so the next checks see a normal phone
     await page.evaluate(async () => { const { updateSettings } = await import('./src/ui/storage.js'); await updateSettings({ pauses: [] }); const { recompute } = await import('./src/ui/store.js'); recompute(); });
   });
@@ -1264,7 +1277,7 @@ for (const lang of ['he', 'en']) {
       '2021-03-07 07:00:00,Legs,45m,Squat (Barbell),1,300,5,0,0,,,',
     ].join('\n');
     const before = await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length);
-    await page.goto(`${base}#/settings`); await page.waitForSelector('.pause-section');
+    await page.goto(`${base}#/settings`); await page.waitForSelector('button.row');
     await page.locator('button.row', { hasText: L(lang, 'ייבוא היסטוריה', 'Import history') }).first().click();
     await page.waitForSelector('#import-file');
     // a file that is not a workout history is refused and nothing changes
@@ -1425,14 +1438,15 @@ for (const lang of ['he', 'en']) {
     if (ONLY) await postThree(page);
     const part = async (label, yes) => { const f = page.locator('.field', { has: page.locator('label', { hasText: label }) }); await f.getByRole('button', { name: yes ? T('כן', 'Yes') : T('לא', 'No'), exact: true }).click(); };
     await page.goto(`${base}#/settings`);
-    await page.getByText(T('מצב פשוט', 'Keep it simple')).first().waitFor();
+    await openSetRow(page, T('מצב פשוט', 'Keep it simple'));
     await part(T('הצגת משימות יומיות', 'Show daily quests'), false);
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-top');
     assert.equal(await page.locator('.today-quests').count(), 0, 'quests button hidden');
     assert.ok(await page.locator('.today-level').count() === 1 && await page.locator('a.today-stat[href="#/shop"]').count() === 1, 'other parts still shown');
     await page.goto(`${base}#/settings`);
-    await page.getByRole('button', { name: T('פשוט', 'Simple'), exact: true }).click();
+    await openSetRow(page, T('מצב פשוט', 'Keep it simple'));
+    await page.locator('.sheet').getByRole('button', { name: T('פשוט', 'Simple'), exact: true }).click();
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-top');
     assert.equal(await page.locator('.today-level, a.today-stat, .today-quests').count(), 0, 'level, streak, drachmas, quests hidden');
@@ -1443,16 +1457,41 @@ for (const lang of ['he', 'en']) {
     await page.waitForTimeout(1200);
     await page.screenshot({ path: `${shots}${lang}-simple-profile.png`, fullPage: true });
     await page.goto(`${base}#/settings`);
-    await page.getByRole('button', { name: T('הכול מוצג', 'Show all'), exact: true }).click();
+    await openSetRow(page, T('מצב פשוט', 'Keep it simple'));
+    await page.locator('.sheet').getByRole('button', { name: T('הכול מוצג', 'Show all'), exact: true }).click();
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-top');
     assert.ok(await page.locator('.today-quests').count() === 1 && await page.locator('.today-level').count() === 1, 'all back');
   });
 
+  await check(`${lang}: simplify round (17.12): exercise steps behind "more", profile without history/recap/seasons rows, "How points work", result fold`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    if (ONLY) await postThree(page);
+    await page.goto(`${base}#/exercise/barbell-curl`); await page.waitForSelector('.steps');
+    const total = await page.locator('.steps li').count();
+    if (total > 3) {
+      assert.equal(await page.locator('.steps li:not([hidden])').count(), 2, 'the first two steps');
+      await page.getByRole('button', { name: T('הצג את כל השלבים', 'Show all steps') }).click();
+      assert.equal(await page.locator('.steps li:not([hidden])').count(), total, 'all steps after the button');
+      assert.equal(await page.getByRole('button', { name: T('הצג את כל השלבים', 'Show all steps') }).count(), 0, 'the button goes away');
+    }
+    await page.goto(`${base}#/profile`); await page.waitForSelector('.profile-head');
+    const prof = await page.textContent('main');
+    for (const w of [T('סיכום שבועי', 'Weekly recap'), T('עונות', 'Seasons')]) assert.ok(!prof.includes(w), `the profile no longer lists ${w}`);
+    await page.goto(`${base}#/numbers`); await page.waitForSelector('main h1');
+    assert.equal(await page.textContent('main h1'), T('איך הנקודות עובדות', 'How points work'));
+    await page.goto(`${base}#/workouts`); await page.waitForSelector('main');
+    assert.ok(await page.locator('main a[href="#/history"]').count() >= 1, 'History opens from the Workouts tab');
+    await page.goto(`${base}#/ladder`); await page.waitForSelector('.bonus-card');
+    assert.equal(await page.locator('.bonus-card > .bonus-row').count() <= 3, true, 'at most three parts shown at first');
+    assert.equal(await page.locator('.bonus-more').count(), 1, 'the rest is behind "all details"');
+  });
+
   await check(`${lang}: seasons open from the profile, show this season's medal progress and the way to the next medal`, async () => {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);
-    await page.goto(`${base}#/profile`);
+    await page.goto(`${base}#/ranks`);
+    await page.locator('.prog-tabs button').nth(2).click();
     await page.getByText(T('עונות', 'Seasons'), { exact: true }).first().click();
     await page.waitForSelector('.season-now');
     assert.equal(await page.locator('.season-now .season-medal').count(), 1);
@@ -1471,11 +1510,12 @@ for (const lang of ['he', 'en']) {
       return el ? Number(el.dataset.stretch) : 0;
     });
     await page.goto(`${base}#/settings`);
-    await page.getByText(T('מתיחות אחרי אימון', 'Stretches after a workout')).first().waitFor();
+    await openSetRow(page, T('מתיחות אחרי אימון', 'Stretches after a workout'));
     assert.equal(await card(), 0, 'off by default: no card');
-    const f = page.locator('.field', { has: page.locator('label', { hasText: T('מתיחות אחרי אימון', 'Stretches after a workout') }) });
+    const f = page.locator('.sheet .field').first();
     await f.getByRole('button', { name: T('כן', 'Yes'), exact: true }).click();
     assert.equal(await card(), 4, 'two groups x two stretches');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
     await page.evaluate(async () => {
       const m = await import('/src/ui/stretch.js');
       const el = m.stretchCard({ entries: [{ exerciseId: 'barbell-bench-press-medium-grip', sets: [{ done: true, type: 'normal' }] }] });
@@ -1491,7 +1531,9 @@ for (const lang of ['he', 'en']) {
     await page.locator('.stretch-nav .btn-primary').click();
     await page.waitForSelector('.stretch-done');
     await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
-    await f.getByRole('button', { name: T('לא', 'No'), exact: true }).click();
+    await page.goto(`${base}#/settings`); await page.reload(); await page.waitForSelector('button.row');
+    await openSetRow(page, T('מתיחות אחרי אימון', 'Stretches after a workout'));
+    await page.locator('.sheet .field').first().getByRole('button', { name: T('לא', 'No'), exact: true }).click();
     assert.equal(await card(), 0, 'off again: no card');
   });
 
@@ -1541,7 +1583,7 @@ for (const lang of ['he', 'en']) {
   await check(`${lang}: weekly recap opens from the profile, shows the week, switches to last week, shares a picture`, async () => {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);
-    await page.goto(`${base}#/profile`);
+    await page.goto(`${base}#/ranks`);
     // two bigger workouts exactly a week ago (in memory only), so the changes against last week have numbers to show
     await page.evaluate(async () => {
       const { store, todayKey } = await import('/src/ui/store.js');
@@ -1549,6 +1591,7 @@ for (const lang of ['he', 'en']) {
       const key = d.toISOString().slice(0, 10);
       for (const n of [1, 2]) store.workouts.push({ id: `smoke-recap-${n}`, dateKey: key, startedMs: d.getTime() + n, endedMs: d.getTime() + n + 1, entries: [], stats: { workingSets: 30, volume: 20000, prs: 7, durationSec: 4000 } });
     });
+    await page.locator('.prog-tabs button').nth(2).click();
     await page.getByText(T('סיכום שבועי', 'Weekly recap')).first().click();
     await page.waitForSelector('.recap-week');
     assert.ok(await page.locator('.recap-delta').count() >= 1, 'the changes against last week are shown');
@@ -1886,6 +1929,7 @@ for (const lang of ['he', 'en']) {
     // accent by rank (design thread): the choice is saved, the accent follows the tier when ranked, and Fixed brings the gold back
     const accentNow = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb').trim());
     const fixedAccent = await accentNow();
+    await openSetRow(page, T('עוד אפשרויות', 'More options'));
     await page.getByRole('button', { name: T('לפי הדרגה', 'By rank'), exact: true }).click();
     assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().rankAccent), true);
     const ranked = await page.evaluate(async () => { const { store } = await import('./src/ui/store.js'); return !store.overall.pending; });
@@ -1895,10 +1939,13 @@ for (const lang of ['he', 'en']) {
     await page.getByRole('button', { name: T('פעיל', 'On'), exact: true }).click();
     assert.equal(await page.evaluate(() => document.documentElement.dataset.motion), 'reduce');
     await page.getByRole('button', { name: T('לפי המכשיר', 'Follow device') }).click();
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
     // rest alert: sound off, then back on
-    await page.locator('.seg[aria-label="' + T('צליל', 'Sound') + '"] button', { hasText: T('לא', 'No') }).click();
+    await openSetRow(page, T('בסוף מנוחה', 'When the rest is over'));
+    await page.locator('.sheet .seg[aria-label="' + T('צליל', 'Sound') + '"] button', { hasText: T('לא', 'No') }).click();
     assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().restSound), false);
-    await page.locator('.seg[aria-label="' + T('צליל', 'Sound') + '"] button', { hasText: T('כן', 'Yes') }).click();
+    await page.locator('.sheet .seg[aria-label="' + T('צליל', 'Sound') + '"] button', { hasText: T('כן', 'Yes') }).click();
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
     // download my data: a file with everything
     const before = await page.evaluate(async () => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('workouts')).length; });
     assert.ok(before > 0, 'workouts exist from earlier checks');
@@ -2092,8 +2139,11 @@ for (const lang of ['he', 'en']) {
     const T = (he, en) => L(lang, he, en);
     const before = await page.evaluate(async () => { const { store, saveGame } = await import('./src/ui/store.js'); const g = structuredClone(store.game); await saveGame({ ...store.game, drachmas: 5000 }); return g; });
     await page.goto(`${base}#/shop`);
-    await page.waitForSelector('.shop-row');
-    const labels = await page.locator('.section-label').allTextContents();
+    await page.waitForSelector('main .seg');
+    await shopTabGo(page, 1);
+    const labels = [...await page.locator('.section-label').allTextContents()];
+    await shopTabGo(page, 2);
+    labels.push(...await page.locator('.section-label').allTextContents());
     assert.ok(labels.includes(T('חגיגת עליית דרגה', 'Rank-up celebration')) && labels.includes(T('סגנון להבת הרצף', 'Streak flame')), 'both new kinds listed');
     const rowOf = (name) => page.locator('.shop-row').filter({ has: page.locator('.row-title', { hasText: new RegExp(`^${name}$`) }) }); // exact title ('Blue Flame' is also in Ice Flame's text)
     assert.match(await rowOf(T('הנבל של אפולו', "Apollo's Lyre")).textContent(), /300/);
@@ -2105,6 +2155,7 @@ for (const lang of ['he', 'en']) {
     await page.locator('.rankup .btn').click();
     await page.waitForFunction(() => !document.querySelector('.rankup'));
     // buy and equip the blue flame: Today's flame turns blue
+    await shopTabGo(page, 1);
     await rowOf(T('להבה כחולה', 'Blue Flame')).locator('.btn').last().click();
     await page.waitForFunction((n) => [...document.querySelectorAll('.shop-row')].some((r) => r.textContent.includes(n) && r.querySelectorAll('.btn').length === 2), T('להבה כחולה', 'Blue Flame'));
     await rowOf(T('להבה כחולה', 'Blue Flame')).locator('.btn').first().click();
@@ -2139,7 +2190,8 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary');
     // your own morning text: the workout's name goes in, the preview shows it, it is saved, and it can go back to the app's text
     await page.goto(`${base}#/settings`);
-    await page.locator('main .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
+    await openSetRow(page, T('תזכורת בוקר', 'Morning reminder'));
+    await page.locator('.sheet .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
     await page.waitForSelector('#mt-train-t');
     await page.fill('#mt-train-t', T('יאללה ', 'Go '));
     await page.locator('#mt-train-t').focus();
@@ -2148,12 +2200,12 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.morning-preview b').first().textContent(), T('יאללה רגליים', 'Go Legs'));
     await page.screenshot({ path: `${shots}${lang}-morning-edit.png`, fullPage: true });
     await page.locator('.sheet').getByRole('button', { name: T('שמירה', 'Save') }).click();
-    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1); // back in the morning-reminder sheet
     const saved = await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom);
     assert.equal(saved?.train?.title, T('יאללה {אימון}', 'Go {workout}'));
-    await page.locator('main .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
+    await page.locator('.sheet .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
     await page.locator('.sheet').getByRole('button', { name: T('חזרה לטקסט של האפליקציה', "Back to the app's text") }).click();
-    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
     assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom), null);
     // an update that is waiting shows a card behind the bell
     await page.goto(`${base}#/workout`); await page.waitForSelector('.today-top');
@@ -2184,6 +2236,8 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('html[data-ready="1"]');
     await page.evaluate(async () => { const { store, saveGame } = await import('./src/ui/store.js'); await saveGame({ ...store.game, drachmas: 3000 }); });
     await page.goto(`${base}#/shop`);
+    await page.waitForSelector('main .seg');
+    await shopTabGo(page, 1);
     await page.waitForSelector('.shop-row');
     const rowOf = (name) => page.locator('.shop-row', { hasText: name });
     // theme: buy Crimson, equip, the accent changes
@@ -2194,7 +2248,7 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-shop-themes.png`, fullPage: true });
     await page.goto(`${base}#/workout`); await page.waitForSelector('.today-start');
     assert.ok(!/221, 186, 102|176, 138, 60/.test(await page.evaluate(() => getComputedStyle(document.querySelector('.today-start')).backgroundImage)), 'the start button follows the bought colour, no gold edges');
-    await page.goto(`${base}#/shop`); await page.waitForSelector('.shop-row');
+    await page.goto(`${base}#/shop`); await page.waitForSelector('main .seg'); await shopTabGo(page, 2);
     // title: buy and equip, then it shows on the profile
     await rowOf(T('צייד חזרות', 'Rep Hunter')).locator('.btn').click();
     await page.waitForTimeout(250);
@@ -2207,6 +2261,7 @@ for (const lang of ['he', 'en']) {
     await rowOf(T('פעמון', 'Bell')).locator('.btn').first().click();
     await page.waitForTimeout(250);
     // drachma boost: buy and activate
+    await shopTabGo(page, 0);
     await rowOf(T('דחיפת דרכמות', 'Drachma Boost')).locator('.btn').last().click();
     await page.waitForFunction((n) => [...document.querySelectorAll('.shop-row')].some((r) => r.textContent.includes(n) && r.querySelectorAll('.btn').length === 2), T('דחיפת דרכמות', 'Drachma Boost'));
     await rowOf(T('דחיפת דרכמות', 'Drachma Boost')).locator('.btn').first().click();
@@ -2216,7 +2271,7 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/profile`);
     await page.waitForSelector('.profile-title');
     assert.ok((await page.textContent('.profile-title')).includes(T('צייד חזרות', 'Rep Hunter')));
-    await page.goto(`${base}#/shop`); await page.waitForSelector('.shop-row');
+    await page.goto(`${base}#/shop`); await page.waitForSelector('main .seg'); await shopTabGo(page, 2);
     // returns: two a month, the third is refused (counted on this phone when you are not in a crew)
     const giveBack = async (name) => { await rowOf(name).getByRole('button', { name: T('החזרה', 'Return') }).click(); await page.waitForSelector('.sheet'); };
     for (const name of [T('צייד חזרות', 'Rep Hunter'), T('פעמון', 'Bell')]) {
@@ -2225,6 +2280,7 @@ for (const lang of ['he', 'en']) {
       await page.waitForFunction(() => !document.querySelector('.sheet'));
       await page.waitForTimeout(200);
     }
+    await shopTabGo(page, 1);
     await giveBack(T('ארגמן', 'Crimson'));
     assert.equal(await page.locator('.sheet .btn-primary').count(), 0, 'no third return this month');
     await page.keyboard.press('Escape');
@@ -2715,7 +2771,7 @@ await check('accounts: the morning reminder gets the seven messages from the wee
   assert.match(last.morning_msgs[new Date().getDay()].title, /יום רגליים/, "today's message names the planned workout");
   assert.equal(last.morning_minute, 480, '08:00 by default');
   assert.ok(last.tz && last.morning_on === true);
-  await p.goto(`${base}#/settings`); await p.waitForSelector('#morning-time');
+  await p.goto(`${base}#/settings`); await p.locator('button.row', { hasText: 'תזכורת בוקר' }).first().click(); await p.waitForSelector('#morning-time');
   await p.fill('#morning-time', '07:30'); await p.locator('#morning-time').dispatchEvent('change');
   await p.waitForTimeout(3000);
   assert.equal(msgs().at(-1).morning_minute, 450, 'the new time');

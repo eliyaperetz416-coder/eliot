@@ -162,49 +162,56 @@ export function settingsScreen({ onLanguage }) {
       h('div', { class: 'section-label', text: t('set.training') }),
       h('div', { class: 'field' }, h('label', { text: t('set.goal') }),
         segmented({ label: t('set.goal'), value: String(s.weeklyGoal ?? 3), onChange: async (v) => { await updateSettings({ weeklyGoal: Number(v) }); recompute(); draw(); }, options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ value: String(n), label: String(n) })) })),
-      h('div', { class: 'field' }, h('label', { text: t('set.busy') }),
-        segmented({ label: t('set.busy'), value: ['quiet', 'busy'].includes(s.gymBusy) ? s.gymBusy : 'normal', onChange: async (v) => { await updateSettings({ gymBusy: v }); draw(); }, options: ['quiet', 'normal', 'busy'].map((v) => ({ value: v, label: t(`set.busy.${v}`) })) }),
-        h('p', { class: 'row-sub', text: t('set.busy.hint') })),
       h('div', { class: 'field' }, h('label', { text: t('set.autoweight') }),
         segmented({ label: t('set.autoweight'), value: s.autoRoutineWeight === false ? 'off' : 'on', onChange: async (v) => { await updateSettings({ autoRoutineWeight: v === 'on' }); draw(); }, options: [{ value: 'on', label: t('set.autoweight.on') }, { value: 'off', label: t('set.autoweight.off') }] })),
-      h('div', { class: 'section-label', text: t('set.rest') }),
-      h('div', { class: 'field' }, h('label', { text: t('set.rest.sound') }), yesNo(t('set.rest.sound'), 'restSound')),
-      h('div', { class: 'field' }, h('label', { text: t('set.rest.vibrate') }), yesNo(t('set.rest.vibrate'), 'restVibrate')),
-      h('div', { class: 'field' }, h('label', { text: t('set.rest.push') }), yesNo(t('set.rest.push'), 'restPush', (on) => setRestPush(on))),
-
-      h('div', { class: 'section-label', text: t('set.morning') }),
-      h('div', { class: 'field' }, h('label', { text: t('set.morning') }), yesNo(t('set.morning'), 'morningReminder', () => draw())),
-      s.morningReminder === false ? null : h('div', { class: 'field' }, h('label', { for: 'morning-time', text: t('set.morning.time') }),
-        h('div', { class: 'field-box' }, (() => {
-          const el = h('input', { class: 'text-input', type: 'time', id: 'morning-time', value: s.morningTime ?? '08:00', step: 300, dir: 'ltr' });
-          el.addEventListener('change', async () => { if (/^\d{2}:\d{2}$/.test(el.value)) await updateSettings({ morningTime: el.value }); });
-          return el;
-        })())),
-      s.morningReminder === false ? null : list([listRow({ title: t('set.morning.edit'), icon: 'edit', onClick: () => morningTextSheet(draw) })]),
+      list([
+        listRow({ title: t('set.rest'), icon: 'bolt', end: restSummary(s), onClick: () => settingsSheet(t('set.rest'), (refresh) => [
+          h('div', { class: 'field' }, h('label', { text: t('set.rest.sound') }), yesNo(t('set.rest.sound'), 'restSound', refresh)),
+          h('div', { class: 'field' }, h('label', { text: t('set.rest.vibrate') }), yesNo(t('set.rest.vibrate'), 'restVibrate', refresh)),
+          h('div', { class: 'field' }, h('label', { text: t('set.rest.push') }), yesNo(t('set.rest.push'), 'restPush', (on) => { setRestPush(on); refresh(); })),
+        ], draw) }),
+        listRow({ title: t('set.morning'), icon: 'bolt', end: s.morningReminder === false ? t('set.no') : (s.morningTime ?? '08:00'), onClick: () => settingsSheet(t('set.morning'), (refresh) => [
+          h('div', { class: 'field' }, h('label', { text: t('set.morning') }), yesNo(t('set.morning'), 'morningReminder', refresh)),
+          getSettings().morningReminder === false ? null : h('div', { class: 'field' }, h('label', { for: 'morning-time', text: t('set.morning.time') }),
+            h('div', { class: 'field-box' }, (() => {
+              const el = h('input', { class: 'text-input', type: 'time', id: 'morning-time', value: getSettings().morningTime ?? '08:00', step: 300, dir: 'ltr' });
+              el.addEventListener('change', async () => { if (/^\d{2}:\d{2}$/.test(el.value)) { await updateSettings({ morningTime: el.value }); draw(); } });
+              return el;
+            })())),
+          getSettings().morningReminder === false ? null : list([listRow({ title: t('set.morning.edit'), icon: 'edit', onClick: () => morningTextSheet(refresh) })]),
+        ], draw) }),
+        listRow({ title: t('set.pause'), icon: 'refresh', end: activePause(s.pauses ?? [], todayKey()) ? t('set.pause.on', { date: pauseDate(activePause(s.pauses ?? [], todayKey()).to) }) : t('set.pause.count.short', { n: pausesUsed(s.pauses ?? [], todayKey()), k: PAUSE_MAX_PER_YEAR }), onClick: () => settingsSheet(t('set.pause'), pauseBody, draw) }),
+      ]),
 
       h('div', { class: 'section-label', text: t('set.look') }),
       h('div', { class: 'field' }, h('label', { text: t('set.language') }),
         segmented({ label: t('set.language'), value: getLanguage(), onChange: (l) => onLanguage(l), options: [{ value: 'he', label: t('lang.he'), lang: 'he' }, { value: 'en', label: t('lang.en'), lang: 'en' }] })),
       h('div', { class: 'field' }, h('label', { text: t('set.theme') }),
         segmented({ label: t('set.theme'), value: ['marble', 'midnight'].includes(s.theme) ? s.theme : 'dark', onChange: async (v) => { await updateSettings({ theme: v }); draw(); }, options: [{ value: 'dark', label: t('set.theme.dark') }, { value: 'midnight', label: t('set.theme.midnight') }, { value: 'marble', label: t('set.theme.marble') }] })),
-      h('div', { class: 'field' }, h('label', { text: t('set.accent') }),
-        segmented({ label: t('set.accent'), value: s.rankAccent === true ? 'rank' : 'fixed', onChange: async (v) => { await updateSettings({ rankAccent: v === 'rank' }); draw(); }, options: [{ value: 'fixed', label: t('set.accent.fixed') }, { value: 'rank', label: t('set.accent.rank') }] })),
-      h('div', { class: 'field' }, h('label', { text: t('set.motion') }),
-        segmented({ label: t('set.motion'), value: s.reducedMotion ? 'on' : 'off', onChange: async (v) => { await updateSettings({ reducedMotion: v === 'on' }); draw(); }, options: [{ value: 'off', label: t('set.motion.off') }, { value: 'on', label: t('set.motion.on') }] })),
-
-      h('div', { class: 'section-label', text: t('set.simple') }),
-      h('div', { class: 'field' }, h('label', { text: t('set.simple.mode') }),
-        segmented({ label: t('set.simple.mode'), value: GAME_PARTS.every((k) => s[k] === false) ? 'simple' : GAME_PARTS.every((k) => s[k] !== false) ? 'all' : 'custom',
-          onChange: async (v) => { if (v === 'custom') return; await updateSettings(Object.fromEntries(GAME_PARTS.map((k) => [k, v === 'all']))); draw(); },
-          options: [{ value: 'all', label: t('set.simple.all') }, { value: 'simple', label: t('set.simple.on') }] }),
-        h('p', { class: 'row-sub', text: t('set.simple.hint') })),
-      ...GAME_PARTS.map((k) => h('div', { class: 'field' }, h('label', { text: t(`set.simple.${k}`) }),
-        yesNo(t(`set.simple.${k}`), k, () => draw()))),
-
-      h('div', { class: 'section-label', text: t('set.stretch') }),
-      h('div', { class: 'field' }, h('label', { text: t('set.stretch.after') }), yesNo(t('set.stretch.after'), 'stretchAfter'), h('p', { class: 'row-sub', text: t('set.stretch.hint') })),
-
-      pauseSection(draw),
+      list([
+        listRow({ title: t('set.simple'), icon: 'shield', end: GAME_PARTS.every((k) => s[k] === false) ? t('set.simple.on') : GAME_PARTS.every((k) => s[k] !== false) ? t('set.simple.all') : t('set.simple.custom'), onClick: () => settingsSheet(t('set.simple'), (refresh) => [
+          h('p', { class: 'row-sub', text: t('set.simple.hint') }),
+          h('div', { class: 'field' }, h('label', { text: t('set.simple.mode') }),
+            segmented({ label: t('set.simple.mode'), value: GAME_PARTS.every((k) => getSettings()[k] === false) ? 'simple' : GAME_PARTS.every((k) => getSettings()[k] !== false) ? 'all' : 'custom',
+              onChange: async (v) => { if (v === 'custom') return; await updateSettings(Object.fromEntries(GAME_PARTS.map((k) => [k, v === 'all']))); refresh(); },
+              options: [{ value: 'all', label: t('set.simple.all') }, { value: 'simple', label: t('set.simple.on') }] })),
+          ...GAME_PARTS.map((k) => h('div', { class: 'field' }, h('label', { text: t(`set.simple.${k}`) }), yesNo(t(`set.simple.${k}`), k, refresh))),
+        ], draw) }),
+        listRow({ title: t('set.stretch.after'), icon: 'refresh', end: s.stretchAfter === true ? t('set.yes') : t('set.no'), onClick: () => settingsSheet(t('set.stretch.after'), (refresh) => [
+          h('p', { class: 'row-sub', text: t('set.stretch.hint') }),
+          h('div', { class: 'field' }, yesNo(t('set.stretch.after'), 'stretchAfter', refresh)),
+        ], draw) }),
+        listRow({ title: t('set.options'), icon: 'settings', onClick: () => settingsSheet(t('set.options'), (refresh) => [
+          h('div', { class: 'field' }, h('label', { text: t('set.busy') }),
+            segmented({ label: t('set.busy'), value: ['quiet', 'busy'].includes(getSettings().gymBusy) ? getSettings().gymBusy : 'normal', onChange: async (v) => { await updateSettings({ gymBusy: v }); refresh(); }, options: ['quiet', 'normal', 'busy'].map((k) => ({ value: k, label: t(`set.busy.${k}`) })) }),
+            h('p', { class: 'row-sub', text: t('set.busy.hint') })),
+          h('div', { class: 'field' }, h('label', { text: t('set.accent') }),
+            segmented({ label: t('set.accent'), value: getSettings().rankAccent === true ? 'rank' : 'fixed', onChange: async (v) => { await updateSettings({ rankAccent: v === 'rank' }); refresh(); }, options: [{ value: 'fixed', label: t('set.accent.fixed') }, { value: 'rank', label: t('set.accent.rank') }] })),
+          h('div', { class: 'field' }, h('label', { text: t('set.motion') }),
+            segmented({ label: t('set.motion'), value: getSettings().reducedMotion ? 'on' : 'off', onChange: async (v) => { await updateSettings({ reducedMotion: v === 'on' }); refresh(); }, options: [{ value: 'off', label: t('set.motion.off') }, { value: 'on', label: t('set.motion.on') }] }),
+            h('p', { class: 'row-sub', text: t('set.motion.hint') })),
+        ], draw) }),
+      ]),
 
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([
@@ -236,29 +243,36 @@ export function settingsScreen({ onLanguage }) {
 }
 
 
-/** Pause mode (OUR DESIGN, improvements doc 4.3): up to 14 days, twice a calendar year; the rank bonus does not fade inside it. */
-function pauseSection(draw) {
+/** A settings row opens one small sheet (OUR DESIGN, Elia 17.12: a shorter Settings screen). build(refresh) -> the sheet's children; refresh redraws the sheet and the screen behind it. */
+function settingsSheet(title, build, redrawScreen) {
+  const body = h('div', { class: 'stack' });
+  const fill = () => body.replaceChildren(...build(refresh).filter(Boolean));
+  const refresh = () => { fill(); redrawScreen?.(); };
+  fill();
+  return openSheet({ title, content: body });
+}
+
+function restSummary(s) {
+  const on = [s.restSound !== false ? t('set.rest.s.sound') : null, s.restVibrate !== false ? t('set.rest.s.vibrate') : null, s.restPush !== false ? t('set.rest.s.push') : null].filter(Boolean);
+  return on.length ? on.join(' · ') : t('set.no');
+}
+const pauseDate = (key) => formatDate(new Date(`${key}T12:00:00`).getTime(), { day: 'numeric', month: 'short' });
+
+/** Pause mode (OUR DESIGN, improvements doc 4.3): up to 14 days, twice a calendar year; the rank bonus does not fade inside it. Now one sheet (17.12). */
+function pauseBody(refresh) {
   const today = todayKey();
   const pauses = getSettings().pauses ?? [];
   const on = activePause(pauses, today);
   const can = canStartPause(pauses, today);
-  const save = async (next) => { await updateSettings({ pauses: next }); recompute(); draw(); };
-  const dateText = (key) => formatDate(new Date(`${key}T12:00:00`).getTime(), { day: 'numeric', month: 'short' });
-  const startSheet = () => {
-    let days = PAUSE_MAX_DAYS;
-    const sh = openSheet({ title: t('set.pause.start'), content: h('div', { class: 'stack' },
-      h('p', { text: t('set.pause.sheet') }),
-      miniStepper({ label: t('set.pause.days'), value: days, min: 1, max: PAUSE_MAX_DAYS, onChange: (v) => { days = v; } }),
-      button({ label: t('set.pause.go'), block: true, onClick: async () => { sh.close(); await save(startPause(getSettings().pauses, todayKey(), days)); showToast({ message: t('set.pause.started') }); } }),
-      button({ label: t('common.cancel'), variant: 'ghost', block: true, onClick: () => sh.close() })) });
-  };
-  return h('div', { class: 'pause-section' },
-    h('div', { class: 'section-label', text: t('set.pause') }),
-    h('div', { class: 'field' },
-      h('p', { class: 'row-sub', text: t('set.pause.hint', { n: PAUSE_MAX_DAYS, k: PAUSE_MAX_PER_YEAR }) }),
-      on ? h('p', { class: 'pause-on', text: t('set.pause.on', { date: dateText(on.to) }) }) : null,
-      on ? button({ label: t('set.pause.end'), variant: 'secondary', block: true, onClick: () => save(endPause(getSettings().pauses, todayKey())) })
-        : can.ok ? button({ label: t('set.pause.start'), variant: 'secondary', block: true, onClick: startSheet })
-        : h('p', { class: 'row-sub', text: t('set.pause.used') }),
-      h('p', { class: 'row-sub', text: t('set.pause.count', { n: pausesUsed(pauses, today), k: PAUSE_MAX_PER_YEAR }) })));
+  const save = async (next) => { await updateSettings({ pauses: next }); recompute(); refresh(); };
+  let days = PAUSE_MAX_DAYS;
+  return [
+    h('p', { class: 'row-sub', text: t('set.pause.hint', { n: PAUSE_MAX_DAYS, k: PAUSE_MAX_PER_YEAR }) }),
+    on ? h('p', { class: 'pause-on', text: t('set.pause.on', { date: pauseDate(on.to) }) }) : null,
+    on ? button({ label: t('set.pause.end'), variant: 'secondary', block: true, onClick: () => save(endPause(getSettings().pauses, todayKey())) }) : null,
+    !on && can.ok ? miniStepper({ label: t('set.pause.days'), value: days, min: 1, max: PAUSE_MAX_DAYS, onChange: (v) => { days = v; } }) : null,
+    !on && can.ok ? button({ label: t('set.pause.go'), block: true, onClick: async () => { await save(startPause(getSettings().pauses, todayKey(), days)); showToast({ message: t('set.pause.started') }); } }) : null,
+    !on && !can.ok ? h('p', { class: 'row-sub', text: t('set.pause.used') }) : null,
+    h('p', { class: 'row-sub', text: t('set.pause.count', { n: pausesUsed(pauses, today), k: PAUSE_MAX_PER_YEAR }) }),
+  ];
 }
