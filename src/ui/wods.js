@@ -88,14 +88,15 @@ export function wodsScreen() {
   const card = (wod) => {
     const b = best[wod.id];
     const top = b?.rx ?? b?.scaled;
-    return h('section', { class: 'card wod-card' },
+    // OUR DESIGN (simplify round, Elia 17.12): one Start button per workout; tapping the row opens the info.
+    const startBtn = button({ label: t('wod.start'), icon: 'bolt', onClick: (e) => { e.stopPropagation(); go(`#/wod/${wod.id}`); } });
+    return h('section', { class: 'card wod-card wod-tap', role: 'button', tabindex: '0', 'aria-label': `${wod.name} – ${t('wod.info')}`,
+      onclick: () => infoSheet(wod), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); infoSheet(wod); } } },
       h('div', { class: 'wod-card-head' },
         h('div', { class: 'wod-card-title' }, h('h2', { class: 'display', text: wod.name }), h('span', { class: 'row-sub', text: formatLine(wod) })),
         top ? h('span', { class: 'chip chip-select wod-best', 'aria-label': t('wod.best.label', { s: formatScore(top.wod.score) }), text: `${top.wod.division === 'scaled' ? t('wod.scaled') : t('wod.rx')} ${formatScore(top.wod.score)}` }) : null),
       h('p', { class: 'row-sub wod-card-moves', text: wod.movements.map((m) => exName(m.ex)).filter((x, i, a) => a.indexOf(x) === i).join(' · ') }),
-      h('div', { class: 'btn-pair' },
-        button({ label: t('wod.info'), icon: 'info', variant: 'secondary', onClick: () => infoSheet(wod) }),
-        button({ label: t('wod.start'), icon: 'bolt', onClick: () => go(`#/wod/${wod.id}`) })));
+      startBtn);
   };
   const list = wodsList();
   root.append(

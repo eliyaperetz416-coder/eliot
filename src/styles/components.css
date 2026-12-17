@@ -1337,3 +1337,9 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .import-skip { font-size: 13px; color: var(--text-mute); }
 .import-skip summary { cursor: pointer; padding-block: 6px; }
 .import-skip ul { margin: 4px 0 0; padding-inline-start: 18px; max-height: 160px; overflow: auto; }
+
+/* Simplify round (OUR DESIGN, Elia 17.12) */
+.bonus-more { margin-block-start: var(--s-2); }
+.bonus-more summary { cursor: pointer; color: var(--accent); font-weight: 600; padding-block: 8px; }
+.bonus-more .bonus-row { padding-block: 4px; }
+.wod-tap { cursor: pointer; }

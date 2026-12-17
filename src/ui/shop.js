@@ -16,7 +16,7 @@ import { dbGet, dbPut } from './db.js';
 import { crew, recordReturn } from './crew-state.js';
 import { errorKey } from '../core/crew.mjs';
 import { view } from '../core/streak.mjs';
-import { button, showToast, backLink, openSheet } from './components.js';
+import { button, showToast, backLink, openSheet, segmented } from './components.js';
 import { data } from './data.js';
 import { store, saveGame, todayKey } from './store.js';
 import { emblem } from './emblem.js';
@@ -50,6 +50,7 @@ function paintLater(canvas, c) {
   canvas._paint = go; paintObs.observe(canvas);
 }
 
+let shopTab = 'boosts'; // kept while the app is open, so coming back from a rank-up preview lands on the same tab
 export function shopScreen() {
   const root = h('main', { class: 'screen' });
   const shop = data().shop;
@@ -116,16 +117,21 @@ export function shopScreen() {
       h('header', { class: 'screen-head' }, icon('bolt', 'mark'), h('h1', { text: t('shop.title') })),
       h('section', { class: 'card card-accent wallet screen-hero' }, icon('coin', 'coin-icon'), h('div', {}, h('div', { class: 'display wallet-n num', text: formatNum(g.drachmas, 0) }), h('div', { class: 'row-sub', text: t('game.drachmas') }))),
       broken ? h('p', { class: 'row-sub warn', text: t('shop.brokenHint', { n: broken.lostLength }) }) : null,
-      h('div', { class: 'section-label', text: t('shop.consumables') }), h('div', { class: 'list' }, consumables),
-      h('p', { class: 'row-sub', style: 'padding-block-start:8px', text: t('shop.restoreHint') }),
-      h('div', { class: 'section-label', text: t('shop.themes') }), rows('theme'),
-      h('div', { class: 'section-label', text: t('shop.titles') }), rows('title'),
-      h('div', { class: 'section-label', text: t('shop.sounds') }), rows('sound'),
-      h('div', { class: 'section-label', text: t('shop.celebrations') }), rows('celebration'),
-      h('div', { class: 'section-label', text: t('shop.flames') }), rows('flame'),
-      h('div', { class: 'section-label', text: t('shop.backgrounds') }), tiles('background'),
-      h('div', { class: 'section-label', text: t('shop.frames') }), tiles('frame'),
-      h('div', { class: 'section-label', text: t('shop.effects') }), tiles('effect'),
+      // OUR DESIGN (simplify round, Elia 17.12): three tabs instead of one long page of ten sections.
+      segmented({ label: t('shop.title'), value: shopTab, onChange: (v) => { shopTab = v; draw(); }, options: [{ value: 'boosts', label: t('shop.tab.boosts') }, { value: 'look', label: t('shop.tab.look') }, { value: 'extras', label: t('shop.tab.extras') }] }),
+      ...(shopTab === 'boosts' ? [
+        h('div', { class: 'section-label', text: t('shop.consumables') }), h('div', { class: 'list' }, consumables),
+        h('p', { class: 'row-sub', style: 'padding-block-start:8px', text: t('shop.restoreHint') })]
+        : shopTab === 'look' ? [
+          h('div', { class: 'section-label', text: t('shop.themes') }), rows('theme'),
+          h('div', { class: 'section-label', text: t('shop.flames') }), rows('flame'),
+          h('div', { class: 'section-label', text: t('shop.backgrounds') }), tiles('background'),
+          h('div', { class: 'section-label', text: t('shop.frames') }), tiles('frame'),
+          h('div', { class: 'section-label', text: t('shop.effects') }), tiles('effect')]
+          : [
+            h('div', { class: 'section-label', text: t('shop.titles') }), rows('title'),
+            h('div', { class: 'section-label', text: t('shop.sounds') }), rows('sound'),
+            h('div', { class: 'section-label', text: t('shop.celebrations') }), rows('celebration')]),
       h('p', { class: 'row-sub', style: 'padding-block-start:12px', text: t('shop.cosmeticsOnly') }));
   }
   draw();

@@ -148,11 +148,20 @@ export function exerciseDetailScreen(id) {
     bestCard(ex),
     weightHint(ex) ? h('button', { class: 'card tip weight-tip', type: 'button', onclick: () => openWeightSheet(ex, () => window.dispatchEvent(new HashChangeEvent('hashchange'))) }, icon('info'), h('p', { text: weightHint(ex) })) : null,
     h('div', { class: 'section-label', text: t('exercise.howto') }),
-    steps.length ? h('ol', { class: 'steps', lang: getLanguage() }, steps.map((s) => h('li', { text: s }))) : h('p', { class: 'row-sub', text: t('custom.nosteps') }),
+    steps.length ? stepsList(steps) : h('p', { class: 'row-sub', text: t('custom.nosteps') }),
     h('div', { class: 'section-label', text: t('exercise.muscles') }),
     muscleMap({ muscles: data().muscles, exercise: ex }),
     h('details', { class: 'card ex-curve' }, h('summary', { text: t('exercise.curve') }), curve),
     ex.custom ? h('div', { class: 'stack', style: 'padding-block-start:12px' }, h('a', { class: 'btn btn-secondary btn-block', href: `#/custom/${ex.id}` }, t('custom.edit'))) : null);
+}
+
+/** OUR DESIGN (simplify round, Elia 17.12, his own idea): the first two "how to" steps and a "More" button for the rest. */
+function stepsList(steps) {
+  const FEW = 2;
+  const ol = h('ol', { class: 'steps', lang: getLanguage() }, steps.map((s, i) => h('li', { text: s, hidden: i >= FEW })));
+  if (steps.length <= FEW + 1) { ol.querySelectorAll('li[hidden]').forEach((li) => { li.hidden = false; }); return ol; }
+  const more = button({ label: t('exercise.moreSteps'), variant: 'secondary', block: true, onClick: () => { ol.querySelectorAll('li[hidden]').forEach((li) => { li.hidden = false; }); more.remove(); } });
+  return h('div', { class: 'steps-wrap' }, ol, more);
 }
 
 /** Working sets of the most recent session with this exercise: "60×8 · 60×8 · 57.5×7". */

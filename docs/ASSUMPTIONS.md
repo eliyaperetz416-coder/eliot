@@ -550,3 +550,19 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Matching.** A short table of the lifts both apps name the same way, then a word match on the library name (with the equipment in brackets, like "(Barbell)", used to choose). An exercise we cannot match (kettlebell, band, plate...) is skipped and listed, never guessed. Strong files do not say kg or lb: you choose; pounds are converted (1 lb = 0.45359237 kg). Hevy files are kg. Warm-up sets stay warm-up (they do not count for ranks). Bodyweight lifts get your body weight of that date from your weight log (the nearest earlier entry).
 - **Limits.** Each imported workout gets a fixed id from its date and name, so importing the same file twice adds nothing, and a workout you deleted is not brought back. At most 1,500 workouts are kept in total (the newest first), because the account copy has a size limit.
 - **What it changes.** Ranks, records (PR marks) and the permanent activity points are worked out again from the whole history in time order, so a rank can go up. XP, drachmas, streak, quests and the crew feed are not touched. It is undone by deleting the imported workouts in History (they show the "imported" mark in the data). It changes rank points, so it waits for Elia's approval on the demo.
+
+## The simplification round (improvements thread, 17.12, Elia's yes/no answers)
+- **OUR DESIGN.** The app had grown wordy, so these screens show less. Nothing here changes points, ranks, quests or any saved data; it is display only.
+- **Settings.** Grouped as Account, Training, Look, Privacy, More. Rest alerts, the morning reminder (with its message), pause mode, "Keep it simple", stretches and the less-used options (gym busyness, accent colour, reduce motion) are one row each that opens a small sheet; the row shows the current choice on its right. The weekly goal, automatic weights, language and theme stay on the page.
+- **Two notes.** The note in the workout menu is called "Note for this workout only"; the note on the exercise page is called "Note for this exercise (every workout)". The explaining paragraphs are removed.
+- **Profile and Progress.** The profile keeps who you are (and the body and photos row); History opens from the Workouts tab (clock icon), the weekly recap and the seasons open from Progress > Numbers. The row that opened the charts in Progress > Numbers is called "Charts" (it was a second "Progress").
+- **Intro paragraphs** on Plans, the week plan, weak muscle groups, Benchmark workouts, Ladder and Crew are one to one and a half lines.
+- **Result screen.** The XP breakdown (sets, records, finishing) is folded behind "How it adds up"; the card shows what you got: XP, drachmas, level bar, streak, new achievements and quests.
+- **Exercise page.** The first two steps of "how to" are shown, with a "Show all steps" button for the rest (Elia's own idea; with three steps or fewer all are shown).
+- **Rank bonus box.** The total (for example +298/400) and a line, then the three parts with the most room to grow; all the rest is behind "All details". The numbers are the same.
+- **Store.** Three tabs: Boosts, Look (colours, flames, backgrounds, frames, effects), Titles and sounds.
+- **Benchmark list.** One Start button per workout; tapping the row opens its info (the separate Info button is gone).
+- **Achievements.** The six nearest to unlocking come first; "All" shows the full list.
+- **Names.** "About the numbers" is now "How points work".
+- **First entry.** An old phone that updates no longer sees the list of every update that happened; the tour screen is unchanged.
+- **Kept as it was (Elia said no):** the finish dialog with its four tiles, the picture that shows how much you lifted (same size), the "last time" line under each set, the rank line in history details, the weak groups page.

@@ -99,7 +99,7 @@ export function liveScreen() {
         linked ? act(t('entry.unsuperset'), 'close', () => { W.unlinkSuperset(w, entry.id); save(); rerender(); })
           : (i < w.entries.length - 1 ? act(t('entry.superset'), 'bolt', () => { W.linkSuperset(w, entry.id); save(); rerender(); }) : null),
         act(t('entry.remove'), 'trash', () => { W.removeEntry(w, entry.id); refreshDone(); }, 'danger-row')),
-      h('div', { class: 'section-label', text: t('exnote.title') }), h('p', { class: 'row-sub', text: t('exnote.hint') }), noteBox(ex, rerender),
+      h('div', { class: 'section-label', text: t('exnote.title') }), noteBox(ex, rerender),
       h('div', { class: 'section-label', text: t('entry.notes') }), notes);
   }
 

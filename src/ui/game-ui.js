@@ -97,7 +97,8 @@ export function rewardsCard(r, game) {
   if (r.levelAfter > r.levelBefore) kids.push(h('p', { class: 'levelup', text: t('rewards.levelup', { n: r.levelAfter }) }));
   if (r.breakdown) {
     const b = r.breakdown;
-    kids.push(h('div', { class: 'reward-lines' }, line(t('rewards.sets'), `+${b.setXp} XP`), b.prXp ? line(t('rewards.prs'), `+${b.prXp} XP`) : null, line(t('rewards.done'), `+${b.completionXp} XP`)));
+    // OUR DESIGN (simplify round, Elia 17.12): the XP breakdown sits behind "How it adds up"; the card shows only what you got.
+    kids.push(h('details', { class: 'bonus-more reward-more' }, h('summary', { text: t('rewards.how') }), h('div', { class: 'reward-lines' }, line(t('rewards.sets'), `+${b.setXp} XP`), b.prXp ? line(t('rewards.prs'), `+${b.prXp} XP`) : null, line(t('rewards.done'), `+${b.completionXp} XP`))));
   }
   kids.push(h('div', { class: 'streak-line' }, icon('flame', `flame-icon ${flameClass()}`), h('span', { text: t('rewards.streak', { n: r.streak }) })));
   for (const m of r.milestones) kids.push(h('p', { class: 'milestone', text: t('rewards.milestone', { days: m.days, n: m.drachmas }) }));
@@ -118,16 +119,21 @@ export function achievementsScreen() {
   const stats = computeStats({ workouts: store.workouts, game: store.game, customCount: store.custom.length, plansCount: store.plans.length });
   const list = data().achievements;
   const unlocked = Object.keys(store.game.achievements.unlocked).length;
-  return h('main', { class: 'screen' },
-    h('a', { class: 'back-link', href: '#/profile' }, icon('chevron', 'chev back-chev'), t('tab.profile')),
-    h('h1', { class: 'ex-title', text: t('ach.title') }),
-    h('div', { class: 'screen-hero', 'aria-label': t('ach.count', { n: unlocked, total: list.length }) }, h('span', { class: 'display num screen-hero-n', dir: 'ltr', text: `${unlocked}/${list.length}` })),
-    h('div', { class: 'list', style: 'margin-block-start:12px' }, list.map((a) => {
+  // OUR DESIGN (simplify round, Elia 17.12): the ones nearest to unlocking come first; the whole list is behind "All".
+  const closest = list.filter((a) => !store.game.achievements.unlocked[a.id]).sort((x, y) => progressOf(y, stats) - progressOf(x, stats)).slice(0, 6);
+  const achList = (items) => h('div', { class: 'list', style: 'margin-block-start:12px' }, items.map((a) => {
       const when = store.game.achievements.unlocked[a.id];
       return h('div', { class: `row ach-row${when ? ' unlocked' : ''}` },
         h('span', { class: 'row-icon' }, icon(when ? a.icon : 'shield')),
         h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: itemName(a) }), h('span', { class: 'row-sub', text: itemDesc(a) }),
           when ? h('span', { class: 'row-sub', text: formatDate(Date.parse(when)) }) : h('span', { class: 'lp small', 'aria-hidden': 'true' }, h('span', { class: 'lp-fill', style: `width:${progressOf(a, stats) * 100}%` }))),
         h('bdi', { class: 'row-end num', text: `+${a.reward}` }));
-    })));
+    }));
+  return h('main', { class: 'screen' },
+    h('a', { class: 'back-link', href: '#/profile' }, icon('chevron', 'chev back-chev'), t('tab.profile')),
+    h('h1', { class: 'ex-title', text: t('ach.title') }),
+    h('div', { class: 'screen-hero', 'aria-label': t('ach.count', { n: unlocked, total: list.length }) }, h('span', { class: 'display num screen-hero-n', dir: 'ltr', text: `${unlocked}/${list.length}` })),
+    closest.length ? h('div', { class: 'section-label', text: t('ach.closest') }) : null,
+    achList(closest.length ? closest : list),
+    closest.length && list.length > closest.length ? button({ label: t('ach.all', { n: list.length }), variant: 'secondary', block: true, onClick: (e) => { const box = e.currentTarget.previousElementSibling; box.replaceWith(achList(list)); e.currentTarget.remove(); } }) : null);
 }
