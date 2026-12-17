@@ -535,3 +535,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Crew chat has no invisible or direction characters (security, 16.12)
 - **OUR DESIGN.** Chat messages lose zero-width, control and right-to-left override characters before the empty check (migration 037), like nicknames and crew names before. A message of only invisible characters is now refused as empty. Line breaks stay.
+
+## The size a packed account copy claims must be believable (security, 17.12)
+- **OUR DESIGN.** Migration 039: the size a packed copy claims counts only up to 60 times what is really stored and never above 800,000 bytes. Before, one signed-in user could claim 100 MB in a tiny copy and make the morning report show a false full-storage alert (or forge the data-shrank alarm).
