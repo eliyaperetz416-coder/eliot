@@ -535,3 +535,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Crew chat has no invisible or direction characters (security, 16.12)
 - **OUR DESIGN.** Chat messages lose zero-width, control and right-to-left override characters before the empty check (migration 037), like nicknames and crew names before. A message of only invisible characters is now refused as empty. Line breaks stay.
+
+## More invisible characters are removed from chat and nicknames (security, 17.12)
+- **OUR DESIGN.** After 16.12 the attacker team found more characters that show as nothing (Unicode tag characters, braille blank, variation selectors and a few others). Migration 038 removes them from chat messages and nicknames, so a message of only such characters is refused as empty.
