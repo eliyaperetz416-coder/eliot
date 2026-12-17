@@ -2442,10 +2442,10 @@ const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleW
  * the only catch-up questions such a phone gets (Elia 27.11), until the app opens. */
 async function throughCatchUp(pg) {
   for (let i = 0; i < 4; i++) {
-    const el = await pg.waitForSelector('.tabbar, .ob-step[data-step="notify"], .ob-step[data-step="news"]', { timeout: 15000 });
+    const el = await pg.waitForSelector('.tabbar, .ob-step[data-step="notify"]', { timeout: 15000 });
     if (await el.evaluate((n) => n.classList.contains('tabbar'))) return;
     const step = await el.getAttribute('data-step');
-    await pg.click(step === 'notify' ? '.ob-step[data-step="notify"] .btn-ghost' : '.ob-step[data-step="news"] .btn-primary');
+    await pg.click('.ob-step[data-step="notify"] .btn-ghost');
     await pg.waitForFunction((st) => !document.querySelector(`.ob-step[data-step="${st}"]`), step);
   }
   await pg.waitForSelector('.tabbar', { timeout: 5000 });
@@ -2486,19 +2486,16 @@ await check('language: a new phone starts in English even when the phone is in H
   await c.close();
 });
 
-await check('accounts: an old phone moves its data (and crew spot) to the account, is asked only about notifications and shown what is new, then opens the app', async () => {
+await check('accounts: an old phone moves its data (and crew spot) to the account, is asked only about notifications, then opens the app', async () => {
   const c = await phone(); const acct = await installFakeSupabase(c);
   const p = await c.newPage(); p.on('pageerror', (e) => errors.push(`old phone: ${e.message}`));
   await seedOldPhone(p);
   await p.check('#consent'); await p.click('#google');
-  // then only what this phone was never asked: notifications, then what is new (no profile, goal or tour again)
+  // then only what this phone was never asked: notifications, (no profile, goal or tour again)
   await p.waitForSelector('.ob-step .ob-actions .btn-ghost', { timeout: 10000 });
   await p.click('.ob-step .ob-actions .btn-ghost'); // notifications: not now
-  await p.waitForSelector('.ob-step .news-list');
-  assert.equal(await p.locator('.ob-step .news-all .news-list').count(), (await (await fetch(`${base}src/data/news.json`)).json()).length);
-  await p.click('.ob-step .ob-actions .btn');
   await p.waitForSelector('.tabbar', { timeout: 10000 });
-  assert.equal(await p.locator('.today-bell .bell-dot').count(), 0, 'what is new was seen in the questions: no dot');
+  assert.equal(await p.locator('.ob-step .news-list').count(), 0, 'no what-is-new list on first entry (Elia 17.12)');
   assert.ok(acct.uploads.length >= 1);
   const up = acct.uploads[0];
   assert.deepEqual(up.data.workouts.map((w) => w.id).sort(), ['old-1', 'old-2']);
