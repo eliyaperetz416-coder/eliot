@@ -566,3 +566,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Names.** "About the numbers" is now "How points work".
 - **First entry.** An old phone that updates no longer sees the list of every update that happened; the tour screen is unchanged.
 - **Kept as it was (Elia said no):** the finish dialog with its four tiles, the picture that shows how much you lifted (same size), the "last time" line under each set, the rank line in history details, the weak groups page.
+
+## History import has size limits per workout (security, 17.12)
+- **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.

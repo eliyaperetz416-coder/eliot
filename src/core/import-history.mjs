@@ -6,6 +6,8 @@ import { dateKey, saneSetValue, SCHEMA_VERSION } from './workout.mjs';
 
 export const MAX_BYTES = 8_000_000;
 export const MAX_ROWS = 200_000;
+export const MAX_SETS_PER_WORKOUT = 300; // security 17.12: one workout with 100,000 sets froze the app (recalc is slower than linear)
+export const MAX_EXERCISE_NAMES = 600;
 export const MAX_WORKOUTS = 1500; // the newest ones are kept: the account copy has a size limit
 export const LB_TO_KG = 0.45359237;
 const MIN_YEAR = 2000;
@@ -88,7 +90,7 @@ export function readHistory(text, now = Date.now()) {
   const fmt = detectFormat(rows[0]);
   if (!fmt) return { error: 'format' };
   const c = fmt.cols;
-  const groups = new Map();
+  const groups = new Map(), names = new Set();
   let bad = 0;
   for (const r of rows.slice(1)) {
     const startMs = parseWhen(r[c.date], now);
@@ -107,6 +109,8 @@ export function readHistory(text, now = Date.now()) {
       g = { key, name: clean(c.name >= 0 ? r[c.name] : '', 60), startMs, endMs, sets: [] };
       groups.set(key, g);
     }
+    if (g.sets.length >= MAX_SETS_PER_WORKOUT) { bad++; continue; } // more sets than any real workout: the rest is left out
+    if (!names.has(exercise)) { if (names.size >= MAX_EXERCISE_NAMES) { bad++; continue; } names.add(exercise); }
     g.sets.push({ exercise, weight, reps, seconds, warmup: /warm/.test(type) });
   }
   return { source: fmt.source, unit: fmt.unit, groups: [...groups.values()], rows: rows.length - 1, badRows: bad };
