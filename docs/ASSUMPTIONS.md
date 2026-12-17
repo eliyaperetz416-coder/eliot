@@ -566,3 +566,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - **Names.** "About the numbers" is now "How points work".
 - **First entry.** An old phone that updates no longer sees the list of every update that happened; the tour screen is unchanged.
 - **Kept as it was (Elia said no):** the finish dialog with its four tiles, the picture that shows how much you lifted (same size), the "last time" line under each set, the rank line in history details, the weak groups page.
+
+## More invisible characters are removed from chat and nicknames (security, 17.12)
+- **OUR DESIGN.** After 16.12 the attacker team found more characters that show as nothing (Unicode tag characters, braille blank, variation selectors and a few others). Migration 038 removes them from chat messages and nicknames, so a message of only such characters is refused as empty.
