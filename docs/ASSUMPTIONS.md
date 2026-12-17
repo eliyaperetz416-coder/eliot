@@ -575,3 +575,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## The size a packed account copy claims must be believable (security, 17.12)
 - **OUR DESIGN.** Migration 039: the size a packed copy claims counts only up to 60 times what is really stored and never above 800,000 bytes. Before, one signed-in user could claim 100 MB in a tiny copy and make the morning report show a false full-storage alert (or forge the data-shrank alarm).
+
+## History import has size limits per workout (security, 17.12)
+- **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
