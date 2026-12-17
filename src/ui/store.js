@@ -319,7 +319,7 @@ export async function saveNote(exerciseId, text) {
   await dbPut('kv', next, 'notes');
   emit();
 }
-export const noteOf = (exerciseId) => store.notes[exerciseId] ?? '';
+export const noteOf = (exerciseId) => (Object.hasOwn(store.notes, exerciseId) && typeof store.notes[exerciseId] === 'string' ? store.notes[exerciseId] : ''); // security 17.12: an id like "constructor" is not a note
 
 /* ---------- make-up workout (OUR DESIGN): exercises you did not get to, offered once as a one-time workout ---------- */
 export const MAKEUP_DAYS = 4;
