@@ -50,16 +50,26 @@ export const customOk = (x) => isObj(x) && typeof x.id === 'string' && /^custom-
   && optStr(x.nameEn) && optStr(x.nameHe) && optStr(x.equipment) && optStr(x.type) && optStr(x.muscleGroup) && optStr(x.countsLike)
   && strList(x.primaryMuscles) && strList(x.secondaryMuscles) && strList(x.instructionsEn) && strList(x.instructionsHe);
 
+/** The most items of each kind a saved copy may hold (OUR DESIGN, security 17.12). */
+export const MAX_COUNTS = Object.freeze({ workouts: 10000, routines: 1000, folders: 500, plans: 500, custom: 1000, bodyweight: 10000, requests: 500 });
+const MAX_ENTRIES = 100, MAX_SETS = 200;
+
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
   for (const k of ARRAYS) if (d[k] != null && !Array.isArray(d[k])) return false;
+  // Security nightly 2026-12-17 (OUR DESIGN): only the byte size was capped, so ~100,000 tiny workouts fit and froze History for good.
+  // Counts far above any real account (about 1,000 workouts) are refused. Generous, so no real account is ever turned away.
+  for (const [k, n] of Object.entries(MAX_COUNTS)) if ((d[k]?.length ?? 0) > n) return false;
+  if ((d.deleted?.workouts?.length ?? 0) > 600) return false;
+  for (const k of ['blobs', 'renames', 'bases']) if (d[k] && Object.keys(d[k]).length > 2000) return false;
   if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.notes) || !obj(d.model)) return false;
   if (d.profile != null && typeof d.profile !== 'object') return false;
   for (const w of d.workouts ?? []) if (!w || typeof w.id !== 'string' || !Number.isFinite(w.startedMs)) return false;
   // Security round 2026-12-07 (OUR DESIGN): a workout's entries and sets must be lists of objects, or the app could not open again
   const objs = (v) => v == null || (Array.isArray(v) && v.every((x) => x && typeof x === 'object' && !Array.isArray(x)));
   for (const w of d.workouts ?? []) if (!objs(w.entries) || !(w.entries ?? []).every((e) => objs(e.sets))) return false;
+  for (const w of d.workouts ?? []) if ((w.entries?.length ?? 0) > MAX_ENTRIES || (w.entries ?? []).some((e) => (e.sets?.length ?? 0) > MAX_SETS)) return false;
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
   // Security nightly 2026-12-12 (OUR DESIGN): a saved workout or plan must have its lists, or Today and Plans crash at every start
   for (const f of d.folders ?? []) if (!folderOk(f)) return false;

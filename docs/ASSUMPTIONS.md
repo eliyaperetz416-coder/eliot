@@ -569,3 +569,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## More invisible characters are removed from chat and nicknames (security, 17.12)
 - **OUR DESIGN.** After 16.12 the attacker team found more characters that show as nothing (Unicode tag characters, braille blank, variation selectors and a few others). Migration 038 removes them from chat messages and nicknames, so a message of only such characters is refused as empty.
+
+## A saved copy has a limit on how many items it holds (security, 17.12)
+- **OUR DESIGN.** A copy from the cloud or a backup file is refused when it holds more than 10,000 workouts, 1,000 routines, 500 folders or plans, 1,000 custom exercises, 10,000 weight entries, 500 requests, more than 100 exercises in a workout or 200 sets in an exercise, or more than 600 deleted-workout ids. A real account has about 1,000 workouts. Before, only the byte size was limited and about 100,000 tiny workouts froze the History screen.
