@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## Joining and the only leader leaving cannot leave a crew without a leader (security, 18.12)
+- **OUR DESIGN.** Migration 045: joining a crew takes the same per-crew lock as leave, kick, promote, rename and new code, so they wait for each other. If a crew has no active leader when someone joins, the joiner becomes the leader. A one-time guarded update also promotes the oldest active member of any crew that has active members and no leader. Before, a join and the only leader's leave at the same moment left a crew nobody could manage.
