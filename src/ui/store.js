@@ -2,7 +2,7 @@
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { routineOk, planOk, customOk, folderOk, repairRoutine, repairPlan, repairFolder } from '../core/backup.mjs';
+import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, repairFolder, customOk, folderOk } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
@@ -65,10 +65,11 @@ export async function initStore() {
   ]);
   store.game = migrateGame(gameRaw);
   // Security nightly 2026-12-12 (OUR DESIGN): a broken saved workout or plan is dropped on load, so it cannot crash Today or Plans
-  // Security nightly 2026-12-18 (OUR DESIGN): bad names / notes / warm-ups are repaired first (kept as text), so the workout itself survives
-  routines = routines.map(repairRoutine); plans = plans.map(repairPlan);
-  const broken = [...routines.filter((r) => !routineOk(r)).map((r) => ['routines', r]), ...plans.filter((p) => !planOk(p)).map((p) => ['plans', p])];
-  routines = routines.filter(routineOk); plans = plans.filter(planOk);
+  // (2026-12-18) one with only out-of-range numbers is repaired (clamped) and saved back; only a broken id/shape is dropped
+  const broken = [], fixed = [];
+  const keep = (k, list, ok, repair) => list.flatMap((x) => { if (ok(x)) return [x]; const f = repair(x); if (f) { fixed.push([k, f]); return [f]; } broken.push([k, x]); return []; });
+  routines = keep('routines', routines, routineOk, repairRoutine); plans = keep('plans', plans, planOk, repairPlan);
+  for (const [k, x] of fixed) dbPut(k, x).catch(() => {});
   // (2026-12-14) a folder without a text name gets an empty name, so its saved workouts stay visible
   folders = folders.filter((f) => f && typeof f.id === 'string').map((f) => (folderOk(f) ? f : repairFolder(f)));
   for (const [k, x] of broken) if (x && x.id != null) dbDelete(k, x.id).catch(() => {});
@@ -81,6 +82,8 @@ export async function initStore() {
   store.makeup = (await dbGet('kv', 'makeup').catch(() => null)) ?? null;
   store.schedule = cleanSchedule(await dbGet('kv', 'schedule').catch(() => null));
   await purgeOldModel();
+  // Security nightly 2026-12-18 (OUR DESIGN): a profile name that is not text is healed, so the Profile screen always opens
+  if (profile && typeof profile === 'object' && !profileNameOk(profile.name)) profile = { ...profile, name: String(typeof profile.name === 'string' ? profile.name : '').trim().slice(0, 40) };
   store.profile = profile ?? null;
   store.bwLog = bw.sort((a, b) => a.ms - b.ms);
   store.workouts = workouts.map(migrateWorkout).filter(Boolean).sort((a, b) => a.startedMs - b.startedMs);

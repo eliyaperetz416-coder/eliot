@@ -581,3 +581,9 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Names, notes and warm-ups of saved workouts must be text of a sane size (security, 18.12)
 - **OUR DESIGN.** A saved workout's name must be text up to 100 characters, notes up to 2,000, warm-ups a list of at most 4 items; plan, plan-day and folder names also up to 100. Backup import and the account copy refuse anything else; data already on the phone is repaired on start (a number becomes its text, other junk becomes empty, the workout is kept). Before, a name like `123` made leaving the editor throw and froze every later screen until reload. A screen's clean-up that fails can no longer block navigation.
+
+## Security nightly 2026-12-18: profile name and planned entry numbers (OUR DESIGN)
+
+- A saved copy is accepted only if `profile.name` is text of at most 40 characters (the same limit as the input). A name that is not text is healed on load; the Profile screen no longer throws on one.
+- Saved workouts and plans: sets must be a whole number 1 to 20, reps 0 to 1000, rest 0 to 3600 seconds, planned weight empty or 0 to 2000 kg. Up to 100 entries per saved workout or plan day, 200 plan days, 200 done days. Starting a workout also clamps sets to 1 to 20.
+- Round 2: a planned entry built from any source (a friend's shared plan, a template, the editor) is clamped on creation (sets 1 to 10, reps 1 to 60, rest and weight in range), so a copy of a friend's plan with 0 sets stays valid. On load, a saved workout or plan with only out-of-range numbers is repaired (numbers clamped) and kept, not deleted; only a broken id or shape is dropped.
