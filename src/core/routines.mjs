@@ -110,6 +110,8 @@ export function groupByFolder(folders, routines) {
  * A live-workout draft from planned entries. Prefills weights/reps from the previous performance of each exercise
  * (editable). `suggest(entry)` may return { weight, target } to override (used by generated plans).
  */
+/** Security nightly 2026-12-18 (OUR DESIGN): sets from synced / imported data are clamped to 1..20 before any set is built. */
+const setsCount = (n) => Math.min(20, Math.max(1, Math.round(Number(n)) || 1));
 export function draftFromEntries(entries, { name = '', routineId = null, planDayId = null, now = Date.now(), previous = () => [], suggest = null } = {}) {
   const w = newWorkout({ now, name, routineId, planDayId });
   for (const e of entries) {
@@ -121,14 +123,14 @@ export function draftFromEntries(entries, { name = '', routineId = null, planDay
     // warm-ups first (their automatic weight follows the working weight of the first set)
     const base = sg ? sg.weight : planned ?? prev[0]?.weight ?? null;
     const warmSets = warm.map((w, i) => newSet(i, { type: 'warmup', weight: w.weight ?? warmupWeight(base, pcts[i]), reps: w.reps }));
-    const sets = [...warmSets, ...Array.from({ length: e.sets }, (_, i) => {
+    const sets = [...warmSets, ...Array.from({ length: setsCount(e.sets) }, (_, i) => {
       const p = prev[i] ?? prev[prev.length - 1];
       const weight = sg ? sg.weight : planned ?? p?.weight ?? null;
       const reps = sg ? null : p?.reps ?? null;
       return newSet(warmSets.length + i, { weight: weight ?? null, reps: reps ?? null });
     })];
     const entry = { id: uid(), exerciseId: e.exerciseId, supersetGroup: null, restSec: e.restSec, notes: e.notes ?? '', sets };
-    entry.target = { repsMin: e.repsMin, repsMax: e.repsMax, sets: e.sets, ...(sg ? { action: sg.action, find: sg.action === 'find' } : {}) };
+    entry.target = { repsMin: e.repsMin, repsMax: e.repsMax, sets: setsCount(e.sets), ...(sg ? { action: sg.action, find: sg.action === 'find' } : {}) };
     w.entries.push(entry);
   }
   return w;

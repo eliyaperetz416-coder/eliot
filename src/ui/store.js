@@ -2,7 +2,7 @@
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { routineOk, planOk, customOk, folderOk } from '../core/backup.mjs';
+import { profileNameOk, routineOk, planOk, customOk, folderOk } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
@@ -79,6 +79,8 @@ export async function initStore() {
   store.makeup = (await dbGet('kv', 'makeup').catch(() => null)) ?? null;
   store.schedule = cleanSchedule(await dbGet('kv', 'schedule').catch(() => null));
   await purgeOldModel();
+  // Security nightly 2026-12-18 (OUR DESIGN): a profile name that is not text is healed, so the Profile screen always opens
+  if (profile && typeof profile === 'object' && !profileNameOk(profile.name)) profile = { ...profile, name: String(typeof profile.name === 'string' ? profile.name : '').trim().slice(0, 40) };
   store.profile = profile ?? null;
   store.bwLog = bw.sort((a, b) => a.ms - b.ms);
   store.workouts = workouts.map(migrateWorkout).filter(Boolean).sort((a, b) => a.startedMs - b.startedMs);

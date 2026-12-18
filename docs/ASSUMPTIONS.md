@@ -578,3 +578,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## Security nightly 2026-12-18: profile name and planned entry numbers (OUR DESIGN)
+
+- A saved copy is accepted only if `profile.name` is text of at most 40 characters (the same limit as the input). A name that is not text is healed on load; the Profile screen no longer throws on one.
+- Saved workouts and plans: sets must be a whole number 1 to 20, reps 0 to 1000, rest 0 to 3600 seconds, planned weight empty or 0 to 2000 kg. Up to 100 entries per saved workout or plan day, 200 plan days, 200 done days. Starting a workout also clamps sets to 1 to 20.

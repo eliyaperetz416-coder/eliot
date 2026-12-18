@@ -61,9 +61,9 @@ export function profileScreen() {
       h('section', { class: 'profile-hero' }, // OUR DESIGN (round 6): the profile opens on the same lit gold card as Today
       h('header', { class: 'profile-head' },
         h('span', { class: 'profile-ring', style: `--p:${shows('Level') ? Math.round(lv.progress * 100) : 0}%`, ...(shows('Level') ? { role: 'img', 'aria-label': t('today.level.aria', { n: lv.level, into: formatNum(lv.into, 0), need: formatNum(lv.need, 0) }) } : {}) },
-          h('b', { class: 'display', 'aria-hidden': 'true', text: (p.name || '?').trim().charAt(0).toUpperCase() })),
+          h('b', { class: 'display', 'aria-hidden': 'true', text: (String(p.name ?? '').trim() || '?').charAt(0).toUpperCase() })),
         h('div', { class: 'profile-who' },
-          h('h1', { text: p.name }),
+          h('h1', { text: typeof p.name === 'string' ? p.name : '' }),
           title ? h('div', { class: 'profile-title', text: getLanguage() === 'he' ? title.nameHe : title.nameEn }) : null,
           h('div', { class: 'profile-stats row-sub' },
             shows('Level') ? h('span', { class: 'num', text: t('game.level', { n: lv.level }) }) : null,
