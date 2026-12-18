@@ -1,4 +1,4 @@
--- 041: user_data.app_version was a free client-written text column with no size cap; every change was copied into
+-- 041: user_data.app_version (and consent_version) was a free client-written text column with no size cap; every change was copied into
 -- audit_log and user_data_history, so one free account could bloat the shared database (20 MB per PATCH).
 -- OUR DESIGN: cap at 20 characters (real values look like 1.61.5). The CHECK is NOT VALID so old rows are not
 -- rescanned; it still applies to every new insert/update. The two trigger functions also cut with left(...,20) as a
@@ -6,6 +6,10 @@
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'user_data_app_version_len' and conrelid = 'public.user_data'::regclass) then
     alter table public.user_data add constraint user_data_app_version_len check (app_version is null or length(app_version) <= 20) not valid;
+  end if;
+  -- same for the neighbour column consent_version (the app writes PRIVACY_VERSION, e.g. '2026-12')
+  if not exists (select 1 from pg_constraint where conname = 'user_data_consent_version_len' and conrelid = 'public.user_data'::regclass) then
+    alter table public.user_data add constraint user_data_consent_version_len check (consent_version is null or length(consent_version) <= 20) not valid;
   end if;
 end $$;
 

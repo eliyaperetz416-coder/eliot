@@ -18,3 +18,8 @@ test('041 bounds app_version in the audit and history triggers', () => {
 test('the real app version fits the cap', () => {
   assert.ok(APP_VERSION.length <= 20);
 });
+test('041 also caps consent_version with a CHECK (not valid)', () => {
+  assert.match(sql, /user_data_consent_version_len[\s\S]*length\(consent_version\) <= 20\) not valid/);
+  const pv = /PRIVACY_VERSION = '([^']+)'/.exec(readFileSync(new URL('../src/ui/privacy.js', import.meta.url), 'utf8'))[1];
+  assert.ok(pv.length <= 20);
+});
