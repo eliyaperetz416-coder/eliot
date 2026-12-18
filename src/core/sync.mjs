@@ -41,8 +41,9 @@ export const isPacked = (d) => !!d && typeof d === 'object' && d.packed === PACK
 
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 // Security nightly 2026-12-15 (OUR DESIGN): a packed copy that claims a small size but unpacks to gigabytes froze a new phone at sign-in
-// (gzip inflates ~1000x). Unpacking stops as soon as the output passes what the copy claims (+10%), and never goes above 40 MB.
-export const MAX_UNPACKED_BYTES = 40_000_000;
+// (gzip inflates ~1000x). Unpacking stops as soon as the output passes what the copy claims (+10%), and never goes above 2 MB (2026-12-18:
+// a 50 KB copy claiming 36 MB unpacked to 13M tiny arrays and ran the phone out of memory; the app limit is 800 KB, the biggest known account is 41% of it).
+export const MAX_UNPACKED_BYTES = 2_000_000;
 async function pipeLimited(bytes, stream, limit) {
   const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
   const parts = []; let total = 0;
@@ -86,6 +87,7 @@ export async function unpackData(d) {
   }
   if (!canPack()) throw new Error('no_gzip');
   const claimed = Number.isFinite(d.bytes) && d.bytes > 0 ? d.bytes : 0;
+  if (claimed > MAX_UNPACKED_BYTES) throw new Error('too_big_unpacked'); // a claim above the limit is not a real account: unreadable, no work done
   const limit = Math.min(MAX_UNPACKED_BYTES, Math.max(1_000_000, Math.ceil(claimed * 1.1)));
   return JSON.parse(new TextDecoder().decode(await pipeLimited(fromBase64(d.z), new DecompressionStream('gzip'), limit)));
 }

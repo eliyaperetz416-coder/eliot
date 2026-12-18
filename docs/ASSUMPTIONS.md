@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## An account copy cannot unpack to more than 2 MB (security, 18.12)
+- **OUR DESIGN.** A 50 KB packed copy claiming 36 MB unpacked to 13 million tiny arrays and ran the phone out of memory at every sign-in. The app now refuses a packed copy that claims more than 2 MB, and stops unpacking at 2 MB (the app's own limit is 800 KB; the biggest known account is 41% of it). A refused copy counts as unreadable, so the app uses the local data and does not retry in a loop. Migration 043: the server refuses a new packed copy whose claimed size is above 1,000,000 bytes or above 60 times the stored text (real copies pack 5 to 20 times, so old apps are not affected). Rows already stored are left alone.
