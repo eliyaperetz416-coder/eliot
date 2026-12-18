@@ -36,12 +36,28 @@ const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const objList = (v) => Array.isArray(v) && v.every(isObj);
 /** A folder the screens can read: an id and a text name (security nightly 2026-12-14, OUR DESIGN). */
-export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string';
+export const NAME_MAX = 100, NOTES_MAX = 2000, WARMUPS_MAX = 4;
+// Security nightly 2026-12-18 (OUR DESIGN): a name or note must be TEXT of a sane length. A number or object as a saved workout's name made
+// leaving its editor throw (r.name.trim), and a 5 MB name was drawn in every list. Real names (Hebrew, emoji) are far below the caps.
+const textOk = (v, max) => v == null || (typeof v === 'string' && v.length <= max);
+const capText = (v, max) => (typeof v === 'string' ? v.slice(0, max) : v == null ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, max) : '');
+export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string' && f.name.length <= NAME_MAX;
+const warmupsOk = (w) => w == null || (Array.isArray(w) && w.length <= WARMUPS_MAX && w.every(isObj));
+const entryOk = (e) => textOk(e.notes, NOTES_MAX) && warmupsOk(e.warmups);
 /** A saved workout (routine) the screens can read: an id and a list of entries. */
-export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries);
+export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries) && textOk(r.name, NAME_MAX)
+  && textOk(r.notes, NOTES_MAX) && r.entries.every(entryOk);
 /** A plan the screens can read: an id, days that each have a list of entries, and a list of done day ids. */
-export const planOk = (p) => isObj(p) && typeof p.id === 'string' && objList(p.days) && p.days.every((d) => objList(d.entries))
+export const planOk = (p) => isObj(p) && typeof p.id === 'string' && textOk(p.name, NAME_MAX) && objList(p.days)
+  && p.days.every((d) => objList(d.entries) && textOk(d.name, NAME_MAX) && textOk(d.nameKey, NAME_MAX) && d.entries.every(entryOk))
   && Array.isArray(p.done) && p.done.every((x) => typeof x === 'string');
+
+/** Makes a stored saved workout / plan / folder safe to open: names and notes become capped text, warm-ups a short list (data is kept, only the bad parts change). */
+const fixEntry = (e) => ({ ...e, ...(e.notes != null ? { notes: capText(e.notes, NOTES_MAX) } : {}), ...(e.warmups != null ? { warmups: Array.isArray(e.warmups) ? e.warmups.filter(isObj).slice(0, WARMUPS_MAX) : [] } : {}) });
+export const repairRoutine = (r) => (isObj(r) && typeof r.id === 'string' && Array.isArray(r.entries) ? { ...r, name: capText(r.name, NAME_MAX), notes: capText(r.notes, NOTES_MAX), entries: r.entries.filter(isObj).map(fixEntry) } : r);
+export const repairPlan = (p) => (isObj(p) && typeof p.id === 'string' && Array.isArray(p.days)
+  ? { ...p, ...(p.name != null ? { name: capText(p.name, NAME_MAX) } : {}), days: p.days.filter(isObj).map((d) => ({ ...d, ...(d.name != null ? { name: capText(d.name, NAME_MAX) } : {}), ...(d.nameKey != null ? { nameKey: capText(d.nameKey, NAME_MAX) } : {}), entries: Array.isArray(d.entries) ? d.entries.filter(isObj).map(fixEntry) : d.entries })) } : p);
+export const repairFolder = (f) => (isObj(f) && typeof f.id === 'string' ? { ...f, name: capText(f.name, NAME_MAX) } : f);
 
 const strList = (v) => v == null || (Array.isArray(v) && v.every((x) => typeof x === 'string'));
 const optStr = (v) => v == null || typeof v === 'string';

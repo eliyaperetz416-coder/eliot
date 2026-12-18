@@ -234,7 +234,7 @@ export function routineEditScreen(id) {
   const root = h('main', { class: 'screen' });
   const save = () => saveRoutine(r);
   function draw() {
-    const name = h('input', { class: 'live-name routine-name', type: 'text', maxlength: 60, value: r.name, placeholder: t('routines.namePlaceholder'), 'aria-label': t('routines.namePlaceholder') });
+    const name = h('input', { class: 'live-name routine-name', type: 'text', maxlength: 60, value: String(r.name ?? ''), placeholder: t('routines.namePlaceholder'), 'aria-label': t('routines.namePlaceholder') });
     name.addEventListener('input', () => { r.name = name.value; r.updatedMs = Date.now(); save(); });
     const folderChips = store.folders.length ? h('div', { class: 'chips-wrap', style: 'padding-block:8px' },
       [{ id: null, name: t('routines.noFolder') }, ...store.folders].map((f) => h('button', { type: 'button', class: 'chip chip-select', 'aria-pressed': String((r.folderId ?? null) === f.id), onclick: () => { R.moveToFolder(r, f.id); save(); draw(); } }, f.name))) : null;
@@ -270,6 +270,6 @@ export function routineEditScreen(id) {
           button({ label: t('common.delete'), variant: 'danger', onClick: async () => { await confirmDelete(r); if (!store.routines.some((x) => x.id === r.id)) go('#/routines'); } }))));
   }
   draw();
-  root._dispose = () => { if (!r.name.trim() && !r.entries.length) deleteRoutine(r.id); };
+  root._dispose = () => { if (!String(r.name ?? '').trim() && !r.entries.length) deleteRoutine(r.id); };
   return root;
 }
