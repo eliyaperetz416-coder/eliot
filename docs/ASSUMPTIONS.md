@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## A nickname or chat message needs one visible character (security, 18.12)
+- **OUR DESIGN.** Migration 042: a few more invisible characters are removed (U+180F, U+070F, the Arabic number signs, shorthand and hieroglyph format controls). And a lasting rule: after cleaning, the text must hold at least one visible character (a letter, number, punctuation, symbol or emoji); otherwise it counts as empty, so a name or message made of characters nobody listed yet is refused. A single emoji is still a valid nickname. Before, such a nickname showed as blank or looked the same as another one, and blank messages could push real chat history out.
