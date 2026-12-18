@@ -53,6 +53,8 @@ export const customOk = (x) => isObj(x) && typeof x.id === 'string' && /^custom-
 /** The most items of each kind a saved copy may hold (OUR DESIGN, security 17.12). */
 export const MAX_COUNTS = Object.freeze({ workouts: 10000, routines: 1000, folders: 500, plans: 500, custom: 1000, bodyweight: 10000, requests: 500 });
 const MAX_ENTRIES = 100, MAX_SETS = 200;
+/** Security nightly 2026-12-18 (OUR DESIGN): most sets in a whole copy (real accounts ~25,000) (a per-exercise entry cap would break the existing 100x200 maximum shape, so only the total is capped). */
+export const MAX_TOTAL_SETS = 60000;
 
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
@@ -70,6 +72,12 @@ export function validData(d) {
   const objs = (v) => v == null || (Array.isArray(v) && v.every((x) => x && typeof x === 'object' && !Array.isArray(x)));
   for (const w of d.workouts ?? []) if (!objs(w.entries) || !(w.entries ?? []).every((e) => objs(e.sets))) return false;
   for (const w of d.workouts ?? []) if ((w.entries?.length ?? 0) > MAX_ENTRIES || (w.entries ?? []).some((e) => (e.sets?.length ?? 0) > MAX_SETS)) return false;
+  // Security nightly 2026-12-18 (OUR DESIGN): 2 workouts x 100 entries x 200 sets of one exercise (40,000 sets) froze the recalculation for good
+  let totalSets = 0;
+  for (const w of d.workouts ?? []) {
+    for (const e of w.entries ?? []) totalSets += e.sets?.length ?? 0;
+    if (totalSets > MAX_TOTAL_SETS) return false;
+  }
   for (const k of ['routines', 'folders', 'plans', 'custom', 'requests']) for (const x of d[k] ?? []) if (!x || typeof x.id !== 'string') return false;
   // Security nightly 2026-12-12 (OUR DESIGN): a saved workout or plan must have its lists, or Today and Plans crash at every start
   for (const f of d.folders ?? []) if (!folderOk(f)) return false;

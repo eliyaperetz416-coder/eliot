@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## A saved copy has a limit on its total sets, and records are worked out in linear time (security, 18.12)
+- **OUR DESIGN.** A copy is refused when all its workouts together hold more than 60,000 sets (a real account has about 25,000). The record check (first / weekly / all-time PR) no longer looks over the whole history of an exercise for every set; it keeps a running best and a one-week window, with the same answers. Before, 40,000 sets of one exercise froze the app for minutes and over about 120,000 it crashed.

@@ -1,7 +1,7 @@
 // Posting a workout, recalculating history, and rank changes. Pure.
 import { estimateOneRM, ratingForSet, isDuration, tierFor, TIERS, muscleRatings, overallRating } from './ranks.mjs';
 import { rankBonus } from './bonus.mjs';
-import { metricOf, evaluatePR } from './prs.mjs';
+import { metricOf, evaluatePR, newTracker, pushTracked } from './prs.mjs';
 import { compactForPost, isWorking, stats, SCHEMA_VERSION } from './workout.mjs';
 
 const bw = (s, fallback) => (s.bwAtSet > 0 ? s.bwAtSet : fallback);
@@ -27,10 +27,11 @@ export function computeWorkout(w, events, byId) {
       s.oneRM = Math.round(estimateOneRM(ex, Number(s.weight) || 0, Number(s.reps) || 0, b) * 10) / 10;
       s.rating = ratingForSet(ex, { weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }, b, w.sex ?? 'm');
     }
-    const hist = events.get(e.exerciseId) ?? [];
+    let hist = events.get(e.exerciseId);
+    if (!hist || Array.isArray(hist)) { hist = newTracker(hist ?? []); events.set(e.exerciseId, hist); }
     const pr = evaluatePR({ metric, at: s.doneAt, history: hist });
     s.prFirst = pr.first; s.prWeekly = pr.weekly; s.prAllTime = pr.allTime;
-    if (metric > 0) { hist.push({ metric, at: s.doneAt }); events.set(e.exerciseId, hist); }
+    if (metric > 0) pushTracked(hist, { metric, at: s.doneAt });
   }
   return w;
 }
