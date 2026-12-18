@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## The app version stored with an account has a size cap (security, 18.12)
+- **OUR DESIGN.** Migration 041: the app version saved with an account may be at most 20 characters (real ones look like 1.61.5), and the audit log and history copy at most 20. Before, one free account could save 20 MB of text there on every change and fill the shared database. The check applies to new writes only; every app version already out writes a short value.
