@@ -2,7 +2,7 @@
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { profileNameOk, routineOk, planOk, customOk, folderOk } from '../core/backup.mjs';
+import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, customOk, folderOk } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
@@ -65,8 +65,11 @@ export async function initStore() {
   ]);
   store.game = migrateGame(gameRaw);
   // Security nightly 2026-12-12 (OUR DESIGN): a broken saved workout or plan is dropped on load, so it cannot crash Today or Plans
-  const broken = [...routines.filter((r) => !routineOk(r)).map((r) => ['routines', r]), ...plans.filter((p) => !planOk(p)).map((p) => ['plans', p])];
-  routines = routines.filter(routineOk); plans = plans.filter(planOk);
+  // (2026-12-18) one with only out-of-range numbers is repaired (clamped) and saved back; only a broken id/shape is dropped
+  const broken = [], fixed = [];
+  const keep = (k, list, ok, repair) => list.flatMap((x) => { if (ok(x)) return [x]; const f = repair(x); if (f) { fixed.push([k, f]); return [f]; } broken.push([k, x]); return []; });
+  routines = keep('routines', routines, routineOk, repairRoutine); plans = keep('plans', plans, planOk, repairPlan);
+  for (const [k, x] of fixed) dbPut(k, x).catch(() => {});
   // (2026-12-14) a folder without a text name gets an empty name, so its saved workouts stay visible
   folders = folders.filter((f) => f && typeof f.id === 'string').map((f) => (folderOk(f) ? f : { ...f, name: String(f.name ?? '') }));
   for (const [k, x] of broken) if (x && x.id != null) dbDelete(k, x.id).catch(() => {});

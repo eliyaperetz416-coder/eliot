@@ -35,3 +35,33 @@ test('draftFromEntries clamps sets', () => {
   assert.equal(w.entries[0].sets.length, 20);
   assert.equal(draftFromEntries([entry({ sets: NaN })]).entries[0].sets.length, 1);
 });
+
+// Round 2: a friend's shared plan (sets 0, odd reps) must not make a saved workout that gets deleted on load
+import { routineEntry, updateEntry, newRoutine, addToRoutine } from '../src/core/routines.mjs';
+import { repairRoutine, repairPlan } from '../src/core/backup.mjs';
+const ex = { id: 'barbell-bench-press', type: 'weight', equipment: 'barbell' };
+
+test('routineEntry always yields a valid entry', () => {
+  for (const p of [{ sets: 0, repsMin: 0, repsMax: 999 }, { sets: 10, repsMin: 5, repsMax: 5 }, { sets: -3 }, { sets: NaN, repsMin: NaN, repsMax: NaN, restSec: NaN, weight: 1e9 }, { sets: 1e9, repsMin: 1e9, repsMax: 1e9 }, { sets: 'x', repsMin: null }]) {
+    const e = routineEntry(ex, p);
+    assert.equal(routineOk({ id: 'r', entries: [e] }), true, JSON.stringify(p));
+    assert.ok(e.sets >= 1 && e.repsMax >= e.repsMin);
+  }
+});
+test('updateEntry keeps entry valid', () => {
+  const r = newRoutine({ name: 'x' }); addToRoutine(r, [ex]);
+  for (const p of [{ sets: NaN, repsMin: NaN, restSec: NaN }, { sets: 99, repsMax: 999, weight: '1e9' }]) { updateEntry(r, r.entries[0].id, p); assert.equal(routineOk(r), true); }
+});
+test('repair clamps numbers instead of dropping, but drops broken shape', () => {
+  const bad = { id: 'r', entries: [entry({ sets: 0, repsMax: 1e6, restSec: -5, weight: 1e9 })] };
+  assert.equal(routineOk(bad), false);
+  const fixed = repairRoutine(bad);
+  assert.equal(routineOk(fixed), true);
+  assert.equal(fixed.entries[0].exerciseId, 'x');
+  assert.equal(repairRoutine({ entries: [] }), null);
+  assert.equal(repairRoutine({ id: 'r', entries: 'x' }), null);
+  assert.equal(routineOk(repairRoutine({ id: 'r', entries: Array.from({ length: 150 }, () => entry({ sets: 0 })) })), true);
+  const p = repairPlan({ id: 'p', days: [{ id: 'd', entries: [entry({ sets: 0 })] }], done: ['a', 5] });
+  assert.equal(planOk(p), true);
+  assert.equal(repairPlan({ id: 'p', days: 'x', done: [] }), null);
+});
