@@ -50,3 +50,27 @@ test('recalc of a big allowed account is fast', () => {
   const t = Date.now(); afterEdit(ws, byId);
   assert.ok(Date.now() - t < 5000, 'took ' + (Date.now() - t));
 });
+
+test('round 2: any order of doneAt is fast and numeric-string doneAt behaves as before', () => {
+  for (const mode of ['rand', 'desc', 'zigzag']) {
+    const ws = Array.from({ length: 300 }, (_, i) => ({ id: 'w' + i, startedMs: 1e12 + i * 1000, endedMs: 1e12 + i * 1000 + 500, dateKey: '2026-01-01',
+      entries: [{ exerciseId: e0.id, sets: Array.from({ length: 200 }, (_, j) => ({ done: true, reps: 5, weight: 50, type: 'normal',
+        doneAt: mode === 'desc' ? 1e12 + (300 - i) * 1000 + (200 - j) : mode === 'zigzag' ? 1e12 + ((i * 200 + j) % 2 ? 1e3 : 0) + (i % 2 ? -5e5 : 0) : 1e12 + Math.floor(Math.random() * 6 * 864e5) })) }] }));
+    assert.equal(validData({ workouts: ws }), true);
+    const t0 = Date.now(); afterEdit(ws, byId); assert.ok(Date.now() - t0 < 3000, mode + ' took ' + (Date.now() - t0));
+  }
+  const tr = newTracker([{ metric: 50, at: 1e12 }, { metric: 60, at: '1000000000100' }]);
+  assert.deepEqual(evaluatePR({ metric: 55, at: 1e12 + 200, history: tr }), { first: false, weekly: false, allTime: false });
+  assert.deepEqual(evaluatePR({ metric: 70, at: '1000000000300', history: tr }), { first: false, weekly: true, allTime: true });
+});
+
+test('history import stops adding workouts past the total-sets cap', async () => {
+  const { buildWorkouts } = await import('../src/core/import-history.mjs');
+  const groups = Array.from({ length: 10 }, (_, i) => ({ key: 'k' + i, name: 'x', startMs: 1.7e12 + i * 864e5, endMs: 1.7e12 + i * 864e5 + 3e6, sets: Array.from({ length: 100 }, () => ({ exercise: 'Bench', weight: 50, reps: 5, seconds: null, warmup: false })) }));
+  const matches = new Map([['Bench', { id: e0.id }]]);
+  const r = buildWorkouts(groups, matches, byId, { maxSets: 350 });
+  assert.equal(r.workouts.length, 3); assert.equal(r.sets, 300); assert.equal(r.cut, 7);
+  assert.equal(r.workouts.at(-1).startedMs, groups[9].startMs);
+  assert.equal(buildWorkouts(groups, matches, byId, { maxSets: 0 }).workouts.length, 0);
+  assert.equal(buildWorkouts(groups, matches, byId).workouts.length, 10);
+});

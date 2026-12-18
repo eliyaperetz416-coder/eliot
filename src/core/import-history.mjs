@@ -2,6 +2,7 @@
 // The file is untrusted text. It is only read as data: sizes are capped, numbers are checked, names are only used to find an exercise in
 // our library (never shown without cleaning, never run). A name that finds no exercise is skipped and listed, never guessed.
 import { normalize } from './search.mjs';
+import { MAX_TOTAL_SETS } from './backup.mjs';
 import { dateKey, saneSetValue, SCHEMA_VERSION } from './workout.mjs';
 
 export const MAX_BYTES = 8_000_000;
@@ -171,10 +172,10 @@ const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h 
 /**
  * Groups + matches -> new workouts in the shape the app saves (ranks, PRs and stats are worked out afterwards by the app, in time order).
  * unit: 'kg' | 'lb' (what the file's weights are). bodyweightAt(ms) -> kg. skipIds: ids that already exist or were deleted.
- * max: how many workouts may be added (the newest ones are kept).
+ * max: how many workouts may be added (the newest ones are kept). maxSets: how many sets may be added (security nightly 2026-12-18, OUR DESIGN: with the sets already in the account the copy stays under the 60,000-set cap of validData; the newest workouts are kept, the rest is counted in `cut`).
  * -> { workouts, sets, skippedSets, unmatched: [{ name, sets }], first, last, cut }
  */
-export function buildWorkouts(groups, matches, byId, { unit = 'kg', bodyweightAt = () => 0, skipIds = new Set(), sex, now = Date.now(), max = MAX_WORKOUTS } = {}) {
+export function buildWorkouts(groups, matches, byId, { unit = 'kg', bodyweightAt = () => 0, skipIds = new Set(), sex, now = Date.now(), max = MAX_WORKOUTS, maxSets = MAX_TOTAL_SETS } = {}) {
   const mult = unit === 'lb' ? LB_TO_KG : 1;
   const unmatched = new Map();
   let sets = 0, skippedSets = 0;
@@ -207,7 +208,15 @@ export function buildWorkouts(groups, matches, byId, { unit = 'kg', bodyweightAt
       dateKey: dateKey(g.startMs), name: g.name, routineId: null, planDayId: null, notes: '', entries, timer: null, updatedMs: now, imported: true, ...(sex ? { sex } : {}),
     });
   }
-  const cut = Math.max(0, out.length - Math.max(0, Math.min(max, MAX_WORKOUTS)));
+  let from = out.length - Math.max(0, Math.min(max, MAX_WORKOUTS));
+  from = Math.max(0, from);
+  let room = Math.max(0, maxSets);
+  for (let i = out.length - 1; i >= from; i--) { // newest first: stop adding once the sets would pass the cap
+    const c = out[i].entries.reduce((m, e) => m + e.sets.length, 0);
+    if (c > room) { from = i + 1; break; }
+    room -= c;
+  }
+  const cut = Math.max(0, Math.min(out.length, from));
   const kept = out.slice(cut);
   sets = kept.reduce((n, w) => n + w.entries.reduce((m, e) => m + e.sets.length, 0), 0);
   return { workouts: kept, sets, skippedSets, unmatched: [...unmatched].map(([name, n]) => ({ name, sets: n })).sort((a, b) => b.sets - a.sets), first: kept[0]?.startedMs ?? null, last: kept.at(-1)?.startedMs ?? null, cut };
