@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## Bad times and achievement dates no longer blank screens (security, 19.12)
+- **OUR DESIGN.** A time shown on a screen that is not a real moment (not a number, or beyond 8.64e15 ms) shows a dash instead of throwing. A saved copy is refused when a workout start/end/created time, a bodyweight time, a set's done time or a saved workout/plan/request created time is not a number from 0 to 8.64e15, or when all workouts together hold more than 50,000 exercises. An unlocked achievement keeps only a real "YYYY-MM-DD" day; anything else is dropped (it unlocks again by itself). Before, one bad value made History, Calendar, Profile or the "All achievements" button throw on every open.

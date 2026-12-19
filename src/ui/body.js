@@ -6,10 +6,10 @@ import { button, card, emptyState, numberField, openSheet, showToast } from './c
 import { todayKey } from './store.js';
 import { MEASURES, cleanMeasure, deltas, comparePair } from '../core/body.mjs';
 import { loadBody, loadPhoto, addBodyEntry, removeBodyEntry } from './body-store.js';
-import { formatNum } from './format.js';
+import { formatNum, fmtTime } from './format.js';
 
 const loc = () => (getLanguage() === 'he' ? 'he-IL' : 'en-GB');
-const dayText = (k) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.parse(`${k}T12:00:00Z`));
+const dayText = (k) => fmtTime({ day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }, Date.parse(`${k}T12:00:00Z`));
 const mName = (k) => t(`body.m.${k}`);
 
 export function bodyScreen() {

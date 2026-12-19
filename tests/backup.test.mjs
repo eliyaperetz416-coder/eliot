@@ -40,7 +40,7 @@ test('summary counts', () => {
 });
 
 test('merge adds missing items by id and keeps this phone\'s profile and game', () => {
-  const cur = data({ workouts: [w('a'), w('c')], profile: { name: 'Mine' }, game: { xp: 50, achievements: { unlocked: { y: 'd' } }, maxRankIndex: 3 } });
+  const cur = data({ workouts: [w('a'), w('c')], profile: { name: 'Mine' }, game: { xp: 50, achievements: { unlocked: { y: '2026-01-02' } }, maxRankIndex: 3 } });
   const m = mergeData(cur, data());
   assert.deepEqual(m.workouts.map((x) => x.id).sort(), ['a', 'b', 'c']);
   assert.equal(m.profile.name, 'Mine');

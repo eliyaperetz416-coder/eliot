@@ -36,7 +36,7 @@ test('a workout deleted on the other phone is removed here too', () => {
 });
 
 test('the daily limit of rewarded workouts holds across phones, and a shared achievement is paid once', () => {
-  const here = { workouts: [w('a1', 10, 5), w('a2', 10, 5)], game: game(20, 10, {}, { first: 1 }) };
+  const here = { workouts: [w('a1', 10, 5), w('a2', 10, 5)], game: game(20, 10, {}, { first: '2026-12-01' }) };
   const remote = { workouts: [w('b1', 10, 5), w('b2', 10, 5, '2026-12-11', { achievements: ['first'], achievementDrachmas: 40 })], game: game(20, 10) };
   const m = mergeData(here, remote);
   assert.equal(m.workouts.length, 4);
