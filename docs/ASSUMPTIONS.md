@@ -581,3 +581,7 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## Joining and the only leader leaving cannot leave a crew without a leader (security, 18.12)
 - **OUR DESIGN.** Migration 045: joining a crew takes the same per-crew lock as leave, kick, promote, rename and new code, so they wait for each other. If a crew has no active leader when someone joins, the joiner becomes the leader. A one-time guarded update also promotes the oldest active member of any crew that has active members and no leader. Before, a join and the only leader's leave at the same moment left a crew nobody could manage.
+
+## A crew's member rows have a limit, and old left members are cleaned (security, 19.12)
+- **OUR DESIGN.** Migration 046 (on top of 045): leaving a crew only marks the row inactive, so someone could join and leave again and again (inside the hourly limits) and fill the database with rows. Now a crew that holds 100 member rows in total (active + inactive) refuses new joins ("too many people joined and left"), after first deleting its own inactive members that were last seen and joined more than 30 days ago. The nightly cleanup also deletes inactive members older than 30 days in every crew. Active members are never deleted. Their stats history, gifts, returns and push settings go with them; an old chat message stays (with the saved nickname).
+- A real crew of 4-20 people does not reach 100 rows; if an attacker who knows a code fills it with inactive rows, it frees itself after 30 days (a leader can also make a new code).

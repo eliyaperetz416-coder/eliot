@@ -908,6 +908,7 @@
   "crew.err.already_member": "You are already in a crew.",
   "crew.err.not_member": "You are no longer in this crew.",
   "crew.err.too_fast": "Slow down a little.",
+  "crew.err.too_many_joins": "This crew has had too many people join and leave. Try again later.",
   "crew.err.bad_nick": "Write a nickname (up to 24 characters).",
   "crew.err.bad_name": "Write a crew name.",
   "crew.err.server_full": "The server is full right now.",

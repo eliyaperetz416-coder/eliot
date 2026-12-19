@@ -922,6 +922,7 @@
   "crew.err.already_member": "אתה כבר בקבוצה.",
   "crew.err.not_member": "אתה כבר לא בקבוצה הזאת.",
   "crew.err.too_fast": "לאט יותר.",
+  "crew.err.too_many_joins": "בקבוצה הזו הצטרפו ועזבו יותר מדי אנשים. נסו שוב מאוחר יותר.",
   "crew.err.bad_nick": "כתוב כינוי (עד 24 תווים).",
   "crew.err.bad_name": "כתוב שם לקבוצה.",
   "crew.err.server_full": "השרת מלא כרגע.",
