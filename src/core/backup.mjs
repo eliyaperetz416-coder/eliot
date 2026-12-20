@@ -36,7 +36,14 @@ const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype']);
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const objList = (v) => Array.isArray(v) && v.every(isObj);
 /** A folder the screens can read: an id and a text name (security nightly 2026-12-14, OUR DESIGN). */
-export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string';
+export const NAME_MAX = 100, NOTES_MAX = 2000, WARMUPS_MAX = 4;
+// Security nightly 2026-12-18 (OUR DESIGN): a name or note must be TEXT of a sane length. A number or object as a saved workout's name made
+// leaving its editor throw (r.name.trim), and a 5 MB name was drawn in every list. Real names (Hebrew, emoji) are far below the caps.
+const textOk = (v, max) => v == null || (typeof v === 'string' && v.length <= max);
+const capText = (v, max) => (typeof v === 'string' ? v.slice(0, max) : v == null ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, max) : '');
+export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string' && f.name.length <= NAME_MAX;
+const warmupsOk = (w) => w == null || (Array.isArray(w) && w.length <= WARMUPS_MAX && w.every(isObj));
+const entryTextOk = (e) => textOk(e.notes, NOTES_MAX) && warmupsOk(e.warmups);
 /**
  * Security nightly 2026-12-18 (OUR DESIGN): a planned entry's numbers were never checked, so sets = 1e9 froze the app when the workout
  * was started. Sets are a whole number 1..20, reps 0..1000, rest 0..3600 s, planned weight empty or 0..2000 kg; a missing field is fine (some older entries have no sets).
@@ -47,12 +54,14 @@ const numIn = (v, lo, hi) => v == null || (typeof v === 'number' && Number.isFin
 export const entryOk = (e) => (e.sets == null || (Number.isInteger(e.sets) && e.sets >= 1 && e.sets <= 20)) && numIn(e.repsMin, 0, 1000) && numIn(e.repsMax, 0, 1000)
   && numIn(e.restSec, 0, 3600) && numIn(e.weight, 0, 2000);
 /**
- * Repair instead of delete (2026-12-18 round 2, OUR DESIGN): a saved workout or plan whose shape is fine but whose numbers are out of range
- * (e.g. a friend's shared plan with 0 sets) gets the numbers clamped to the allowed range, so the person keeps it.
+ * Repair instead of delete (2026-12-18 round 2, OUR DESIGN): a saved workout or plan whose shape is fine but whose numbers or texts are out of range
+ * (e.g. a friend's shared plan with 0 sets, or a number as a name) gets them clamped / turned into capped text, so the person keeps it.
  */
 const fix = (v, lo, hi, dflt) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+/** Text part of the repair: notes become capped text, warm-ups a short list of objects. */
+const fixEntry = (e) => ({ ...e, ...(e.notes != null ? { notes: capText(e.notes, NOTES_MAX) } : {}), ...(e.warmups != null ? { warmups: Array.isArray(e.warmups) ? e.warmups.filter(isObj).slice(0, WARMUPS_MAX) : [] } : {}) });
 export const repairEntry = (e) => {
-  const o = { ...e };
+  const o = fixEntry(e);
   if (o.sets != null) o.sets = Math.round(fix(o.sets, 1, 20, 3));
   for (const k of ['repsMin', 'repsMax']) if (o[k] != null) o[k] = fix(o[k], 0, 1000, k === 'repsMin' ? 8 : 12);
   if (o.restSec != null) o.restSec = fix(o.restSec, 0, 3600, 90);
@@ -61,15 +70,20 @@ export const repairEntry = (e) => {
 };
 const repairList = (l) => l.slice(0, MAX_ROUTINE_ENTRIES).map(repairEntry);
 /** Returns a repaired copy, or null when the id/shape is broken (then it is dropped). */
-export const repairRoutine = (r) => (isObj(r) && typeof r.id === 'string' && objList(r.entries) ? { ...r, entries: repairList(r.entries) } : null);
+export const repairRoutine = (r) => (isObj(r) && typeof r.id === 'string' && objList(r.entries)
+  ? { ...r, name: capText(r.name, NAME_MAX), notes: capText(r.notes, NOTES_MAX), entries: repairList(r.entries) } : null);
 export const repairPlan = (p) => (isObj(p) && typeof p.id === 'string' && objList(p.days) && Array.isArray(p.done) && p.days.every((d) => objList(d.entries))
-  ? { ...p, days: p.days.slice(0, MAX_PLAN_DAYS).map((d) => ({ ...d, entries: repairList(d.entries) })), done: p.done.filter((x) => typeof x === 'string').slice(0, MAX_PLAN_DAYS) } : null);
-/** A saved workout (routine) the screens can read: an id and a list of entries. */
+  ? { ...p, ...(p.name != null ? { name: capText(p.name, NAME_MAX) } : {}),
+    days: p.days.slice(0, MAX_PLAN_DAYS).map((d) => ({ ...d, ...(d.name != null ? { name: capText(d.name, NAME_MAX) } : {}), ...(d.nameKey != null ? { nameKey: capText(d.nameKey, NAME_MAX) } : {}), entries: repairList(d.entries) })),
+    done: p.done.filter((x) => typeof x === 'string').slice(0, MAX_PLAN_DAYS) } : null);
+export const repairFolder = (f) => (isObj(f) && typeof f.id === 'string' ? { ...f, name: capText(f.name, NAME_MAX) } : f);
 export const profileNameOk = (n) => n == null || (typeof n === 'string' && n.length <= 40);
-export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries) && r.entries.length <= MAX_ROUTINE_ENTRIES && r.entries.every(entryOk);
+/** A saved workout (routine) the screens can read: an id, a list of entries, sane texts and numbers. */
+export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries) && textOk(r.name, NAME_MAX) && textOk(r.notes, NOTES_MAX)
+  && r.entries.length <= MAX_ROUTINE_ENTRIES && r.entries.every((e) => entryOk(e) && entryTextOk(e));
 /** A plan the screens can read: an id, days that each have a list of entries, and a list of done day ids. */
-export const planOk = (p) => isObj(p) && typeof p.id === 'string' && objList(p.days) && p.days.length <= MAX_PLAN_DAYS
-  && p.days.every((d) => objList(d.entries) && d.entries.length <= MAX_ROUTINE_ENTRIES && d.entries.every(entryOk))
+export const planOk = (p) => isObj(p) && typeof p.id === 'string' && textOk(p.name, NAME_MAX) && objList(p.days) && p.days.length <= MAX_PLAN_DAYS
+  && p.days.every((d) => textOk(d.name, NAME_MAX) && textOk(d.nameKey, NAME_MAX) && objList(d.entries) && d.entries.length <= MAX_ROUTINE_ENTRIES && d.entries.every((e) => entryOk(e) && entryTextOk(e)))
   && Array.isArray(p.done) && p.done.length <= MAX_PLAN_DAYS && p.done.every((x) => typeof x === 'string');
 
 const strList = (v) => v == null || (Array.isArray(v) && v.every((x) => typeof x === 'string'));

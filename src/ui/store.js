@@ -2,7 +2,7 @@
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, customOk, folderOk } from '../core/backup.mjs';
+import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, repairFolder, customOk, folderOk } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
@@ -71,7 +71,7 @@ export async function initStore() {
   routines = keep('routines', routines, routineOk, repairRoutine); plans = keep('plans', plans, planOk, repairPlan);
   for (const [k, x] of fixed) dbPut(k, x).catch(() => {});
   // (2026-12-14) a folder without a text name gets an empty name, so its saved workouts stay visible
-  folders = folders.filter((f) => f && typeof f.id === 'string').map((f) => (folderOk(f) ? f : { ...f, name: String(f.name ?? '') }));
+  folders = folders.filter((f) => f && typeof f.id === 'string').map((f) => (folderOk(f) ? f : repairFolder(f)));
   for (const [k, x] of broken) if (x && x.id != null) dbDelete(k, x.id).catch(() => {});
   store.routines = routines.sort((a, b) => a.createdMs - b.createdMs); store.folders = folders; store.plans = plans.sort((a, b) => a.createdMs - b.createdMs);
   await loadCustom();

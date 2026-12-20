@@ -129,7 +129,9 @@ function render() {
   renderNow();
 }
 function renderNow() {
-  dispose?.(); dispose = null;
+  // Security nightly 2026-12-18 (OUR DESIGN): a screen's clean-up that throws must never block the next screen
+  const prevDispose = dispose; dispose = null;
+  try { prevDispose?.(); } catch (e) { console.warn('dispose failed', e); }
   const hash = location.hash || '#/workout';
   if (shownHash !== null) scrollAt.set(shownHash, window.scrollY);
   const same = hash === shownHash;
