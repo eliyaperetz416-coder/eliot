@@ -37,11 +37,40 @@ const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const objList = (v) => Array.isArray(v) && v.every(isObj);
 /** A folder the screens can read: an id and a text name (security nightly 2026-12-14, OUR DESIGN). */
 export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string';
+/**
+ * Security nightly 2026-12-18 (OUR DESIGN): a planned entry's numbers were never checked, so sets = 1e9 froze the app when the workout
+ * was started. Sets are a whole number 1..20, reps 0..1000, rest 0..3600 s, planned weight empty or 0..2000 kg; a missing field is fine (some older entries have no sets).
+ * Lists are capped (entries per saved workout / plan day 100, plan days and done list 200), far above any real plan.
+ */
+const MAX_ROUTINE_ENTRIES = 100, MAX_PLAN_DAYS = 200;
+const numIn = (v, lo, hi) => v == null || (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi);
+export const entryOk = (e) => (e.sets == null || (Number.isInteger(e.sets) && e.sets >= 1 && e.sets <= 20)) && numIn(e.repsMin, 0, 1000) && numIn(e.repsMax, 0, 1000)
+  && numIn(e.restSec, 0, 3600) && numIn(e.weight, 0, 2000);
+/**
+ * Repair instead of delete (2026-12-18 round 2, OUR DESIGN): a saved workout or plan whose shape is fine but whose numbers are out of range
+ * (e.g. a friend's shared plan with 0 sets) gets the numbers clamped to the allowed range, so the person keeps it.
+ */
+const fix = (v, lo, hi, dflt) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
+export const repairEntry = (e) => {
+  const o = { ...e };
+  if (o.sets != null) o.sets = Math.round(fix(o.sets, 1, 20, 3));
+  for (const k of ['repsMin', 'repsMax']) if (o[k] != null) o[k] = fix(o[k], 0, 1000, k === 'repsMin' ? 8 : 12);
+  if (o.restSec != null) o.restSec = fix(o.restSec, 0, 3600, 90);
+  if (o.weight != null) o.weight = fix(o.weight, 0, 2000, null);
+  return o;
+};
+const repairList = (l) => l.slice(0, MAX_ROUTINE_ENTRIES).map(repairEntry);
+/** Returns a repaired copy, or null when the id/shape is broken (then it is dropped). */
+export const repairRoutine = (r) => (isObj(r) && typeof r.id === 'string' && objList(r.entries) ? { ...r, entries: repairList(r.entries) } : null);
+export const repairPlan = (p) => (isObj(p) && typeof p.id === 'string' && objList(p.days) && Array.isArray(p.done) && p.days.every((d) => objList(d.entries))
+  ? { ...p, days: p.days.slice(0, MAX_PLAN_DAYS).map((d) => ({ ...d, entries: repairList(d.entries) })), done: p.done.filter((x) => typeof x === 'string').slice(0, MAX_PLAN_DAYS) } : null);
 /** A saved workout (routine) the screens can read: an id and a list of entries. */
-export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries);
+export const profileNameOk = (n) => n == null || (typeof n === 'string' && n.length <= 40);
+export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(r.entries) && r.entries.length <= MAX_ROUTINE_ENTRIES && r.entries.every(entryOk);
 /** A plan the screens can read: an id, days that each have a list of entries, and a list of done day ids. */
-export const planOk = (p) => isObj(p) && typeof p.id === 'string' && objList(p.days) && p.days.every((d) => objList(d.entries))
-  && Array.isArray(p.done) && p.done.every((x) => typeof x === 'string');
+export const planOk = (p) => isObj(p) && typeof p.id === 'string' && objList(p.days) && p.days.length <= MAX_PLAN_DAYS
+  && p.days.every((d) => objList(d.entries) && d.entries.length <= MAX_ROUTINE_ENTRIES && d.entries.every(entryOk))
+  && Array.isArray(p.done) && p.done.length <= MAX_PLAN_DAYS && p.done.every((x) => typeof x === 'string');
 
 const strList = (v) => v == null || (Array.isArray(v) && v.every((x) => typeof x === 'string'));
 const optStr = (v) => v == null || typeof v === 'string';
@@ -67,6 +96,8 @@ export function validData(d) {
   for (const k of ['blobs', 'renames', 'bases']) if (d[k] && Object.keys(d[k]).length > 2000) return false;
   if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.notes) || !obj(d.model)) return false;
   if (d.profile != null && typeof d.profile !== 'object') return false;
+  // Security nightly 2026-12-18 (OUR DESIGN): a profile name that is not text (number, object) crashed the Profile screen for good. Text up to 40 characters, like the input.
+  if (d.profile && !profileNameOk(d.profile.name)) return false;
   for (const w of d.workouts ?? []) if (!w || typeof w.id !== 'string' || !Number.isFinite(w.startedMs)) return false;
   // Security round 2026-12-07 (OUR DESIGN): a workout's entries and sets must be lists of objects, or the app could not open again
   const objs = (v) => v == null || (Array.isArray(v) && v.every((x) => x && typeof x === 'object' && !Array.isArray(x)));

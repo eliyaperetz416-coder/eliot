@@ -10,8 +10,18 @@ export function newRoutine({ name = '', folderId = null, now = Date.now() } = {}
 }
 export function newFolder(name, now = Date.now()) { return { id: uid(), name: String(name).trim(), createdMs: now }; }
 
+/** Planned numbers from any source (a friend's shared plan, a template) always fit what a saved workout allows (2026-12-18, OUR DESIGN). */
+function fitEntry(e) {
+  const n = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : d);
+  e.sets = n(e.sets, 1, 10, DEFAULT_ENTRY.sets);
+  e.repsMin = n(e.repsMin, 1, 60, DEFAULT_ENTRY.repsMin);
+  e.repsMax = Math.max(e.repsMin, n(e.repsMax, 1, 60, DEFAULT_ENTRY.repsMax));
+  e.restSec = clampRest(Number.isFinite(e.restSec) ? e.restSec : 90);
+  e.weight = cleanWeight(e.weight);
+  return e;
+}
 export function routineEntry(ex, patch = {}) {
-  return { id: uid(), exerciseId: ex.id, sets: DEFAULT_ENTRY.sets, repsMin: DEFAULT_ENTRY.repsMin, repsMax: DEFAULT_ENTRY.repsMax, restSec: defaultRestSec(ex), weight: null, notes: '', ...patch };
+  return fitEntry({ id: uid(), exerciseId: ex.id, sets: DEFAULT_ENTRY.sets, repsMin: DEFAULT_ENTRY.repsMin, repsMax: DEFAULT_ENTRY.repsMax, restSec: defaultRestSec(ex), weight: null, notes: '', ...patch });
 }
 
 export function addToRoutine(r, exercises, now = Date.now()) {
@@ -65,12 +75,7 @@ export function updateWarmup(r, entryId, i, patch, now = Date.now()) {
 export function updateEntry(r, entryId, patch, now = Date.now()) {
   const e = r.entries.find((x) => x.id === entryId);
   if (!e) throw new Error('entry not found');
-  const next = { ...e, ...patch };
-  next.sets = Math.min(10, Math.max(1, Math.round(next.sets)));
-  next.repsMin = Math.min(60, Math.max(1, Math.round(next.repsMin)));
-  next.repsMax = Math.min(60, Math.max(next.repsMin, Math.round(next.repsMax)));
-  next.restSec = clampRest(next.restSec);
-  next.weight = cleanWeight(next.weight);
+  const next = fitEntry({ ...e, ...patch });
   next.warmups = cleanWarmups(next.warmups);
   Object.assign(e, next);
   r.updatedMs = now;
@@ -110,6 +115,8 @@ export function groupByFolder(folders, routines) {
  * A live-workout draft from planned entries. Prefills weights/reps from the previous performance of each exercise
  * (editable). `suggest(entry)` may return { weight, target } to override (used by generated plans).
  */
+/** Security nightly 2026-12-18 (OUR DESIGN): sets from synced / imported data are clamped to 1..20 before any set is built. */
+const setsCount = (n) => Math.min(20, Math.max(1, Math.round(Number(n)) || 1));
 export function draftFromEntries(entries, { name = '', routineId = null, planDayId = null, now = Date.now(), previous = () => [], suggest = null } = {}) {
   const w = newWorkout({ now, name, routineId, planDayId });
   for (const e of entries) {
@@ -121,14 +128,14 @@ export function draftFromEntries(entries, { name = '', routineId = null, planDay
     // warm-ups first (their automatic weight follows the working weight of the first set)
     const base = sg ? sg.weight : planned ?? prev[0]?.weight ?? null;
     const warmSets = warm.map((w, i) => newSet(i, { type: 'warmup', weight: w.weight ?? warmupWeight(base, pcts[i]), reps: w.reps }));
-    const sets = [...warmSets, ...Array.from({ length: e.sets }, (_, i) => {
+    const sets = [...warmSets, ...Array.from({ length: setsCount(e.sets) }, (_, i) => {
       const p = prev[i] ?? prev[prev.length - 1];
       const weight = sg ? sg.weight : planned ?? p?.weight ?? null;
       const reps = sg ? null : p?.reps ?? null;
       return newSet(warmSets.length + i, { weight: weight ?? null, reps: reps ?? null });
     })];
     const entry = { id: uid(), exerciseId: e.exerciseId, supersetGroup: null, restSec: e.restSec, notes: e.notes ?? '', sets };
-    entry.target = { repsMin: e.repsMin, repsMax: e.repsMax, sets: e.sets, ...(sg ? { action: sg.action, find: sg.action === 'find' } : {}) };
+    entry.target = { repsMin: e.repsMin, repsMax: e.repsMax, sets: setsCount(e.sets), ...(sg ? { action: sg.action, find: sg.action === 'find' } : {}) };
     w.entries.push(entry);
   }
   return w;
