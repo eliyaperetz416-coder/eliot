@@ -1,4 +1,5 @@
 // Static data, fetched once and cached (also precached by the service worker).
+import { cleanRenames } from '../core/backup.mjs';
 let cache = null;
 export async function loadData() {
   if (cache) return cache;
@@ -46,12 +47,12 @@ export const renames = {};
 function applyName(ex) {
   ex.origNameHe ??= ex.nameHe; ex.origNameEn ??= ex.nameEn;
   const r = renames[ex.id];
-  ex.nameHe = r?.he || ex.origNameHe;
-  ex.nameEn = r?.en || ex.origNameEn;
+  ex.nameHe = (typeof r?.he === 'string' && r.he) || ex.origNameHe;
+  ex.nameEn = (typeof r?.en === 'string' && r.en) || ex.origNameEn;
 }
 export function setRenames(obj) {
   for (const k of Object.keys(renames)) delete renames[k];
-  Object.assign(renames, obj ?? {});
+  Object.assign(renames, cleanRenames(obj)); // heals names already stored in a bad shape (OUR DESIGN, security 20.12)
   cache?.exercises.forEach(applyName);
 }
 /** name '' resets that language to the original name. Returns the new renames object. */

@@ -32,6 +32,26 @@ export function buildBackup({ data, appVersion, now }) {
 }
 
 const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype']);
+/** Own exercise names (renames) as the app makes them: { id: { he?, en? } }, each name text up to 60 characters.
+ *  Security nightly 2026-12-20 (OUR DESIGN): a copy with a number or object as a name made Ranks "sort by name" throw at every redraw. */
+export const RENAME_MAX = 60;
+export const renamesOk = (r) => r == null || (typeof r === 'object' && !Array.isArray(r) && Object.entries(r).every(([id, v]) => !RESERVED_IDS.has(id)
+  && v && typeof v === 'object' && !Array.isArray(v) && ['he', 'en'].every((l) => v[l] == null || (typeof v[l] === 'string' && v[l].length <= RENAME_MAX))));
+/** Heals values already stored: keeps only real text names (trimmed to 60), drops the rest. */
+export function cleanRenames(r) {
+  const out = {};
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return out;
+  for (const id of Object.keys(r).slice(0, 2000)) {
+    const v = r[id];
+    if (RESERVED_IDS.has(id) || !v || typeof v !== 'object' || Array.isArray(v)) continue;
+    const o = {};
+    for (const l of ['he', 'en']) if (typeof v[l] === 'string' && v[l].trim()) o[l] = v[l].trim().slice(0, RENAME_MAX);
+    if (o.he || o.en) out[id] = o;
+  }
+  return out;
+}
+/** A saved base weight (kg) must be a real number; same for the whole map. */
+export const basesOk = (b) => b == null || (typeof b === 'object' && !Array.isArray(b) && Object.entries(b).every(([id, v]) => !RESERVED_IDS.has(id) && Number.isFinite(v) && v >= 0 && v < 1000));
 
 /** True when `d` has the shape of our data (a backup's data, or the snapshot that comes down from the account). */
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -124,6 +144,7 @@ export function validData(d) {
   if ((d.deleted?.workouts?.length ?? 0) > 600) return false;
   for (const k of ['blobs', 'renames', 'bases']) if (d[k] && Object.keys(d[k]).length > 2000) return false;
   if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.notes) || !obj(d.model)) return false;
+  if (!renamesOk(d.renames) || !basesOk(d.bases)) return false;
   if (d.profile != null && typeof d.profile !== 'object') return false;
   // Security nightly 2026-12-18 (OUR DESIGN): a profile name that is not text (number, object) crashed the Profile screen for good. Text up to 40 characters, like the input.
   if (d.profile && !profileNameOk(d.profile.name)) return false;
