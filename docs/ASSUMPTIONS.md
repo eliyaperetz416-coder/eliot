@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## Own exercise names must be text (security, 20.12)
+- **OUR DESIGN.** A copy from the cloud or a backup file is refused when an own exercise name (rename) is not text, is longer than 60 characters, or sits under an id like `__proto__`; a saved base weight must be a number from 0 to 999 kg. Names already stored in a bad shape are cleaned when the app opens (bad ones are dropped, the original name shows). Before, a number as a name made Ranks "sort by name" fail at every redraw until restart. Real names (Hebrew, emoji, up to 60 characters) are unchanged.

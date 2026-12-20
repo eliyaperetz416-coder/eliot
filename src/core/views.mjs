@@ -7,7 +7,7 @@ export function exerciseRankTable(bests, byId, sortBy = 'rating', nameOf = (e) =
   const rows = Object.entries(bests).filter(([id]) => byId[id]).map(([id, b]) => ({ id, ex: byId[id], ...b }));
   const cmp = {
     rating: (a, b) => b.rating - a.rating,
-    name: (a, b) => nameOf(a.ex).localeCompare(nameOf(b.ex)),
+    name: (a, b) => String(nameOf(a.ex) ?? '').localeCompare(String(nameOf(b.ex) ?? '')), // tolerant of a bad name (security 20.12)
     oneRM: (a, b) => b.oneRM - a.oneRM,
     recent: (a, b) => (b.dateKey > a.dateKey ? 1 : b.dateKey < a.dateKey ? -1 : b.rating - a.rating),
   }[sortBy];

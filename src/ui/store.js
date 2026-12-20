@@ -310,7 +310,7 @@ export async function saveBase(exerciseId, kg) {
   await dbPut('kv', next, 'bases');
   emit();
 }
-export const baseOf = (exerciseId) => store.bases[exerciseId] ?? 0;
+export const baseOf = (exerciseId) => { const v = store.bases[exerciseId]; return Number.isFinite(v) && v > 0 ? v : 0; }; // tolerant of a bad stored value (security 20.12)
 
 /** The note that belongs to an exercise (shown every time you do it). '' removes it. */
 export async function saveNote(exerciseId, text) {
