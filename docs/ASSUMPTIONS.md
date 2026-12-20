@@ -578,3 +578,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## History import has size limits per workout (security, 17.12)
 - **OUR DESIGN.** A Strong/Hevy file keeps at most 300 sets in one workout and at most 600 different exercise names; the rest of those rows is skipped and counted as unreadable. Before, a 6 MB file could make one workout with 100,000 sets and freeze the app.
+
+## A merge that goes over the size caps is not written (security, 20.12)
+- **OUR DESIGN.** Two valid copies (each under the caps) can add up above them when merged. Before, the merged copy was uploaded and applied, and every other phone then refused it as "rejected" for good. Now the app checks the copy it is about to upload (merge or push): if it fails the caps, nothing is written, the phone keeps its own data (nothing is deleted) and the status is "Account full" (`too-big`). Dropping the oldest workouts during a merge was deliberately not done: it would delete data.

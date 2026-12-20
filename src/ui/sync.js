@@ -50,6 +50,8 @@ const noteBytes = async (bytes) => { syncState.bytes = bytes; await patchMeta({ 
 
 /** Writes the snapshot only if the server still holds `expected` (null = no row yet). -> { status: 'ok', version } | 'conflict' | 'too-big' | 'rejected' */
 async function write(uid, data, expected, meta) {
+  // Security nightly 2026-12-20 (OUR DESIGN): a merge of two valid copies can pass the caps; the server must never hold a copy every other phone refuses
+  if (!validData(data)) return 'too-big';
   const row = { user_id: uid, data: await packData(data), app_version: APP_VERSION };
   if (!meta.consentSent && meta.consentAt) { row.consent_at = new Date(meta.consentAt).toISOString(); row.consent_version = meta.consentVersion; }
   const body = JSON.stringify(row);
