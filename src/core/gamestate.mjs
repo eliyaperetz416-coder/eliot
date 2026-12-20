@@ -3,7 +3,7 @@ import { newStreak, recordWorkout, view, settle, diffDays, addDays, STREAK_MAX_G
 import { dateKey as keyOf } from './workout.mjs';
 import { newInventory } from './shop.mjs';
 import { isValidWorkout, workoutRewards, levelFromXp, MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, XP_MAX } from './game.mjs';
-import { computeStats, newlyUnlocked, unlock } from './achievements.mjs';
+import { computeStats, newlyUnlocked, unlock, cleanUnlocked } from './achievements.mjs';
 import { questBoard } from './quests.mjs';
 
 export const GAME_VERSION = 1;
@@ -40,7 +40,7 @@ export function cleanInventory(raw, base) {
 export function migrateGame(raw) {
   const base = newGame();
   if (!raw || typeof raw !== 'object') return base;
-  return { ...base, ...raw, xp: total(raw.xp), drachmas: total(raw.drachmas), streak: cleanStreak({ ...base.streak, ...(raw.streak && typeof raw.streak === 'object' ? raw.streak : {}) }), inventory: cleanInventory(raw.inventory, base.inventory), quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: { ...(raw.achievements?.unlocked ?? {}) } }, schemaVersion: GAME_VERSION };
+  return { ...base, ...raw, xp: total(raw.xp), drachmas: total(raw.drachmas), streak: cleanStreak({ ...base.streak, ...(raw.streak && typeof raw.streak === 'object' ? raw.streak : {}) }), inventory: cleanInventory(raw.inventory, base.inventory), quests: { claimed: { ...(raw.quests?.claimed ?? {}) } }, achievements: { unlocked: cleanUnlocked(raw.achievements?.unlocked) }, schemaVersion: GAME_VERSION };
 }
 
 /** Achievements that may have been earned by something other than a workout (custom exercise, plan, ...). Returns { game, unlocked }. */

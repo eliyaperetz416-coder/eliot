@@ -8,13 +8,12 @@ import { store, todayKey, shownOverall } from './store.js';
 import { weekRecap } from '../core/recap.mjs';
 import { cardFileName } from '../core/card.mjs';
 import { tierFor, TIER_COLORS } from '../core/ranks.mjs';
-import { formatNum } from './format.js';
+import { formatNum, fmtTime } from './format.js';
 
 const loc = () => (getLanguage() === 'he' ? 'he-IL' : 'en-GB');
 const firstDay = () => (getLanguage() === 'he' ? 0 : 1);
-const dayName = (key, style) => new Intl.DateTimeFormat(loc(), { weekday: style, timeZone: 'UTC' }).format(Date.parse(`${key}T12:00:00Z`));
-const rangeText = (keys) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long', timeZone: 'UTC' })
-  .formatRange(Date.parse(`${keys[0]}T12:00:00Z`), Date.parse(`${keys[6]}T12:00:00Z`));
+const dayName = (key, style) => fmtTime({ weekday: style, timeZone: 'UTC' }, Date.parse(`${key}T12:00:00Z`));
+const rangeText = (keys) => { try { return new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'long', timeZone: 'UTC' }).formatRange(Date.parse(`${keys[0]}T12:00:00Z`), Date.parse(`${keys[6]}T12:00:00Z`)); } catch { return '—'; } };
 
 /** The 6 numbers, as [label, value text, difference to the week before (number) or null]. */
 export function recapRows(r) {

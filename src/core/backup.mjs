@@ -2,6 +2,7 @@
 import { cleanNotes } from './notes.mjs';
 import { MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, workoutRewards } from './game.mjs';
 import { MILESTONES } from './streak.mjs';
+import { cleanUnlocked } from './achievements.mjs';
 const ACHIEVEMENT_REWARD_MAX = 500; // the biggest single achievement reward in src/data/achievements.json
 export const DELETED_KEEP = 500; // OUR DESIGN: the newest 500 deleted workout ids are remembered
 export const BACKUP_FORMAT = 'demigod-backup';
@@ -99,6 +100,20 @@ const MAX_ENTRIES = 100, MAX_SETS = 200;
 /** Security nightly 2026-12-18 (OUR DESIGN): most sets in a whole copy (real accounts ~25,000) (a per-exercise entry cap would break the existing 100x200 maximum shape, so only the total is capped). */
 export const MAX_TOTAL_SETS = 60000;
 
+export const MAX_TOTAL_ENTRIES = 50000;
+const TIME_MIN = 0, TIME_MAX = 8.64e15; // OUR DESIGN: the widest time a browser can format (tests and old data use tiny values, so no tighter range)
+const timeOk = (v) => v == null || (Number.isFinite(v) && v >= TIME_MIN && v <= TIME_MAX);
+function timesOk(d) {
+  for (const w of d.workouts ?? []) {
+    if (!timeOk(w.startedMs) || !timeOk(w.endedMs) || !timeOk(w.createdMs)) return false;
+    for (const e of w.entries ?? []) for (const s of e.sets ?? []) if (!timeOk(s.doneAt)) return false;
+  }
+  for (const e of d.bodyweight ?? []) if (!timeOk(e.ms)) return false;
+  for (const x of [...(d.routines ?? []), ...(d.plans ?? [])]) if (!timeOk(x.createdMs)) return false;
+  for (const r of d.requests ?? []) if (!timeOk(r.createdMs)) return false;
+  return true;
+}
+
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
@@ -128,6 +143,10 @@ export function validData(d) {
   for (const f of d.folders ?? []) if (!folderOk(f)) return false;
   for (const r of d.routines ?? []) if (!routineOk(r)) return false;
   for (const p of d.plans ?? []) if (!planOk(p)) return false;
+  // Security nightly 2026-12-19 (OUR DESIGN): a time must be a real moment (0 to 8.64e15 ms), or Intl.DateTimeFormat throws on every open
+  if (!timesOk(d)) return false;
+  // Security nightly 2026-12-19 (OUR DESIGN): at most 50,000 exercises across all workouts (real accounts have a few thousand)
+  if ((d.workouts ?? []).reduce((n, w) => n + (w?.entries?.length ?? 0), 0) > MAX_TOTAL_ENTRIES) return false;
   // Security nightly 2026-12-16 (OUR DESIGN): a weight of 1e17 made the Progress chart loop for ever. A bodyweight entry needs a real kg and time.
   for (const e of d.bodyweight ?? []) if (!e || typeof e.dateKeyTime !== 'string' || !(e.kg == null || (Number.isFinite(e.kg) && e.kg > 0 && e.kg < 1000)) || !(e.ms == null || Number.isFinite(e.ms))) return false;
   // two phones (OUR DESIGN, 2026-12-11): the ids of deleted workouts travel with the data so a merge never brings them back
@@ -197,13 +216,13 @@ export function mergeData(cur, inc) {
   if (fresh || !c.profile) out.profile = i.profile ?? c.profile;
   if (fresh || !c.game) out.game = i.game ?? c.game;
   else if (i.game) {
-    out.game = { ...c.game, achievements: { unlocked: { ...(i.game.achievements?.unlocked ?? {}), ...(c.game.achievements?.unlocked ?? {}) } }, maxRankIndex: Math.max(c.game.maxRankIndex ?? -1, i.game.maxRankIndex ?? -1) };
+    out.game = { ...c.game, achievements: { unlocked: { ...cleanUnlocked(i.game.achievements?.unlocked), ...cleanUnlocked(c.game.achievements?.unlocked) } }, maxRankIndex: Math.max(c.game.maxRankIndex ?? -1, i.game.maxRankIndex ?? -1) };
     // Two phones (OUR DESIGN, 2026-12-11): xp and drachmas are running totals, so the rewards of a workout that only the other
     // phone has were lost. Add the rewards stored on each such workout once: never for a workout this phone already has, never
     // for one deleted on either phone, and not past the daily limit of rewarded workouts. An achievement already unlocked here
     // is not paid again. Quests claimed on either phone stay claimed.
     const here = new Set(c.workouts.map((w) => w?.id));
-    const mine = c.game.achievements?.unlocked ?? {};
+    const mine = cleanUnlocked(c.game.achievements?.unlocked);
     const perDay = {};
     for (const w of c.workouts) if (w?.rewards?.rewarded && !goneSet.has(w.id)) perDay[w.dateKey] = (perDay[w.dateKey] ?? 0) + 1;
     // Security nightly 2026-12-12 (OUR DESIGN): only the BASE rewards of the other phone's workout are added, never more than the

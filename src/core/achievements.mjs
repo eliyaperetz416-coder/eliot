@@ -28,3 +28,17 @@ export function unlock(game, achievements, dayKey) {
 }
 /** Progress toward a locked achievement: 0..1 */
 export const progressOf = (a, stats) => Math.min(1, (stats[a.metric] ?? 0) / a.target);
+
+/**
+ * Security nightly 2026-12-19 (OUR DESIGN): an unlocked achievement keeps only a real "YYYY-MM-DD" day, or a poisoned value
+ * (like "garbage") made the "All achievements" button throw. Anything else is dropped; the achievement then unlocks again by itself.
+ */
+export function cleanUnlocked(u) {
+  const out = {};
+  if (!u || typeof u !== 'object' || Array.isArray(u)) return out;
+  for (const [id, v] of Object.entries(u)) {
+    if (id === '__proto__' || typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(v) || !Number.isFinite(Date.parse(v))) continue;
+    out[id] = v;
+  }
+  return out;
+}
