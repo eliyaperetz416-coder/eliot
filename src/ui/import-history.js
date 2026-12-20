@@ -5,7 +5,7 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import { button, openSheet, segmented, showToast } from './components.js';
 import { data } from './data.js';
 import { store, bodyweightKg, importWorkouts, knownWorkoutIds } from './store.js';
-import { readHistory, matchAll, buildWorkouts, MAX_BYTES, MAX_WORKOUTS } from '../core/import-history.mjs';
+import { readHistory, matchAll, buildWorkouts, MAX_BYTES, MAX_WORKOUTS, MAX_TOTAL_ENTRIES } from '../core/import-history.mjs';
 import { MAX_TOTAL_SETS } from '../core/backup.mjs';
 import { formatDate, formatNum } from './format.js';
 
@@ -29,7 +29,7 @@ export function openImportSheet() {
   };
   const build = () => {
     const matches = matchAll(read.groups.flatMap((g) => g.sets.map((s) => s.exercise)), lib.exercises);
-    return { matches, res: buildWorkouts(read.groups, matches, lib.byId, { unit, bodyweightAt: bwAt, skipIds: known, sex: store.profile?.sex, max: Math.max(0, MAX_WORKOUTS - store.workouts.length), maxSets: Math.max(0, MAX_TOTAL_SETS - store.workouts.reduce((n, w) => n + (w.entries ?? []).reduce((m, e) => m + (e.sets?.length ?? 0), 0), 0)) }) };
+    return { matches, res: buildWorkouts(read.groups, matches, lib.byId, { unit, bodyweightAt: bwAt, skipIds: known, sex: store.profile?.sex, max: Math.max(0, MAX_WORKOUTS - store.workouts.length), maxSets: Math.max(0, MAX_TOTAL_SETS - store.workouts.reduce((n, w) => n + (w.entries ?? []).reduce((m, e) => m + (e.sets?.length ?? 0), 0), 0)), maxEntries: Math.max(0, MAX_TOTAL_ENTRIES - store.workouts.reduce((n, w) => n + (w.entries?.length ?? 0), 0)) }) };
   };
   const show = () => {
     out.replaceChildren();

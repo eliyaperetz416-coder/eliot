@@ -10,6 +10,7 @@ export const MAX_ROWS = 200_000;
 const MAX_CELL = 2000; // security 17.12: one cell never needs more
 export const MAX_SETS_PER_WORKOUT = 100; // security 17.12: one workout with 100,000 sets froze the app (recalc is slower than linear)
 export const MAX_EXERCISE_NAMES = 600;
+export const MAX_TOTAL_ENTRIES = 50_000; // nightly 2026-12-20: imported history never holds more exercise entries than a saved copy may
 export const MAX_WORKOUTS = 1500; // the newest ones are kept: the account copy has a size limit
 export const LB_TO_KG = 0.45359237;
 const MIN_YEAR = 2000;
@@ -175,7 +176,7 @@ const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h 
  * max: how many workouts may be added (the newest ones are kept). maxSets: how many sets may be added (security nightly 2026-12-18, OUR DESIGN: with the sets already in the account the copy stays under the 60,000-set cap of validData; the newest workouts are kept, the rest is counted in `cut`).
  * -> { workouts, sets, skippedSets, unmatched: [{ name, sets }], first, last, cut }
  */
-export function buildWorkouts(groups, matches, byId, { unit = 'kg', bodyweightAt = () => 0, skipIds = new Set(), sex, now = Date.now(), max = MAX_WORKOUTS, maxSets = MAX_TOTAL_SETS } = {}) {
+export function buildWorkouts(groups, matches, byId, { unit = 'kg', bodyweightAt = () => 0, skipIds = new Set(), sex, now = Date.now(), max = MAX_WORKOUTS, maxSets = MAX_TOTAL_SETS, maxEntries = MAX_TOTAL_ENTRIES } = {}) {
   const mult = unit === 'lb' ? LB_TO_KG : 1;
   const unmatched = new Map();
   let sets = 0, skippedSets = 0;
@@ -217,7 +218,12 @@ export function buildWorkouts(groups, matches, byId, { unit = 'kg', bodyweightAt
     room -= c;
   }
   const cut = Math.max(0, Math.min(out.length, from));
-  const kept = out.slice(cut);
+  let kept = out.slice(cut);
+  // nightly 2026-12-20: the newest workouts are kept until the entries cap is reached too
+  let total = 0, efrom = kept.length;
+  while (efrom > 0 && total + kept[efrom - 1].entries.length <= Math.max(0, maxEntries)) total += kept[--efrom].entries.length;
+  const cutEntries = efrom;
+  kept = kept.slice(efrom);
   sets = kept.reduce((n, w) => n + w.entries.reduce((m, e) => m + e.sets.length, 0), 0);
-  return { workouts: kept, sets, skippedSets, unmatched: [...unmatched].map(([name, n]) => ({ name, sets: n })).sort((a, b) => b.sets - a.sets), first: kept[0]?.startedMs ?? null, last: kept.at(-1)?.startedMs ?? null, cut };
+  return { workouts: kept, sets, skippedSets, unmatched: [...unmatched].map(([name, n]) => ({ name, sets: n })).sort((a, b) => b.sets - a.sets), first: kept[0]?.startedMs ?? null, last: kept.at(-1)?.startedMs ?? null, cut: cut + cutEntries };
 }

@@ -134,6 +134,24 @@ function timesOk(d) {
   return true;
 }
 
+/** True when a copy fails validData only because it holds more than the caps allow (an overflow), not because something in it is malformed. */
+export function overCaps(d) {
+  if (!d || typeof d !== 'object') return false;
+  for (const [k, n] of Object.entries(MAX_COUNTS)) if ((d[k]?.length ?? 0) > n) return true;
+  if ((d.deleted?.workouts?.length ?? 0) > 600) return true;
+  if ((d.workouts ?? []).some((w) => (w?.entries?.length ?? 0) > MAX_ENTRIES)) return true;
+  // same totals validData refuses (sets across all workouts, entries across all workouts)
+  if ((d.workouts ?? []).reduce((n, w) => n + (w?.entries?.length ?? 0), 0) > MAX_TOTAL_ENTRIES) return true;
+  return (d.workouts ?? []).reduce((n, w) => n + (w?.entries ?? []).reduce((m, e) => m + (e?.sets?.length ?? 0), 0), 0) > MAX_TOTAL_SETS;
+}
+/** Empty-bar weights: a real number from 0 to under 1000 kg, anything else is dropped. */
+export function cleanBases(raw) {
+  const out = {};
+  if (!isObj(raw)) return out;
+  for (const [id, n] of Object.entries(raw).slice(0, 2000)) if (!RESERVED_IDS.has(id) && typeof n === 'number' && Number.isFinite(n) && n >= 0 && n < 1000) out[id] = n;
+  return out;
+}
+
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
