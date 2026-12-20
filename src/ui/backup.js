@@ -5,7 +5,7 @@ import { getSettings, updateSettings } from './storage.js';
 import { cleanPauses } from '../core/pause.mjs';
 import { cleanNotes } from '../core/notes.mjs';
 import { APP_VERSION } from '../version.js';
-import { buildBackup, mergeData, validateBackup } from '../core/backup.mjs';
+import { buildBackup, mergeData, validateBackup, cleanRenames, cleanBases } from '../core/backup.mjs';
 
 const blobToDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 /** A stored photo comes back as a data: URL. Decoded here (fetch(data:) is blocked by the CSP); anything else is ignored (v1.51.2). */
@@ -34,7 +34,7 @@ export async function collectData() {
     const b = await dbGet('blobs', ex.imageBlobId);
     if (b) blobs[ex.imageBlobId] = await blobToDataUrl(b);
   }
-  return { profile: profile ?? null, bodyweight, workouts, routines, folders, plans, custom, blobs, game: game ?? null, renames: renames ?? {}, requests: requests ?? [], bases: bases ?? {}, notes: cleanNotes(notes), schedule: schedule ?? null, crew: crew ?? null, deleted: { workouts: Array.isArray(deleted?.workouts) ? deleted.workouts : [] }, settings: pickSettings(getSettings()) };
+  return { profile: profile ?? null, bodyweight, workouts, routines, folders, plans, custom, blobs, game: game ?? null, renames: cleanRenames(renames), requests: requests ?? [], bases: cleanBases(bases), notes: cleanNotes(notes), schedule: schedule ?? null, crew: crew ?? null, deleted: { workouts: Array.isArray(deleted?.workouts) ? deleted.workouts : [] }, settings: pickSettings(getSettings()) };
 }
 
 export const backupFileName = (now = Date.now()) => `demigod-backup-${new Date(now).toISOString().slice(0, 10)}.json`;

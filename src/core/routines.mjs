@@ -62,6 +62,10 @@ export function updateWarmup(r, entryId, i, patch, now = Date.now()) {
   return e;
 }
 
+/** Notes of a saved workout or one of its exercises stay short (nightly 2026-12-20, OUR DESIGN). */
+export const MAX_NOTE = 2000;
+export const cleanRoutineNote = (v) => (typeof v === 'string' ? v.slice(0, MAX_NOTE) : '');
+
 export function updateEntry(r, entryId, patch, now = Date.now()) {
   const e = r.entries.find((x) => x.id === entryId);
   if (!e) throw new Error('entry not found');
@@ -71,6 +75,7 @@ export function updateEntry(r, entryId, patch, now = Date.now()) {
   next.repsMax = Math.min(60, Math.max(next.repsMin, Math.round(next.repsMax)));
   next.restSec = clampRest(next.restSec);
   next.weight = cleanWeight(next.weight);
+  if ('notes' in next) next.notes = cleanRoutineNote(next.notes);
   next.warmups = cleanWarmups(next.warmups);
   Object.assign(e, next);
   r.updatedMs = now;

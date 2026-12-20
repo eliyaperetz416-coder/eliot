@@ -2,7 +2,7 @@
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { routineOk, planOk, customOk, folderOk } from '../core/backup.mjs';
+import { routineOk, planOk, customOk, folderOk, cleanRenames, cleanBases } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
@@ -49,7 +49,9 @@ async function purgeOldModel() {
 const urls = new Map();
 async function loadCustom() {
   // Security nightly 2026-12-13 (OUR DESIGN): a custom exercise with a broken shape is left out instead of crashing screens
-  const list = (await dbAll('custom').catch(() => [])).filter(customOk);
+  const all = await dbAll('custom').catch(() => []);
+  const list = all.filter(customOk);
+  for (const x of all) if (!customOk(x) && x && x.id != null) dbDelete('custom', x.id).catch(() => {}); // an invalid custom exercise is removed for good (it blocked every export and sync)
   store.custom = list;
   for (const ex of list) {
     let url = '';
@@ -68,17 +70,29 @@ export async function initStore() {
   const broken = [...routines.filter((r) => !routineOk(r)).map((r) => ['routines', r]), ...plans.filter((p) => !planOk(p)).map((p) => ['plans', p])];
   routines = routines.filter(routineOk); plans = plans.filter(planOk);
   // (2026-12-14) a folder without a text name gets an empty name, so its saved workouts stay visible
-  folders = folders.filter((f) => f && typeof f.id === 'string').map((f) => (folderOk(f) ? f : { ...f, name: String(f.name ?? '') }));
+  const healedFolders = [];
+  folders = folders.filter((f) => f && typeof f.id === 'string').map((f) => { if (folderOk(f)) return f; const g = { ...f, name: String(f.name ?? '') }; healedFolders.push(g); return g; });
+  // (2026-12-20, round 2) the heals are saved too, so the stored copy that is exported or synced is the healed one
+  for (const f of healedFolders) dbPut('folders', f).catch(() => {});
   for (const [k, x] of broken) if (x && x.id != null) dbDelete(k, x.id).catch(() => {});
   store.routines = routines.sort((a, b) => a.createdMs - b.createdMs); store.folders = folders; store.plans = plans.sort((a, b) => a.createdMs - b.createdMs);
   await loadCustom();
-  setRenames(await dbGet('kv', 'renames').catch(() => null));
+  const rawRenames = await dbGet('kv', 'renames').catch(() => null);
+  const renames = cleanRenames(rawRenames);
+  if (rawRenames != null && JSON.stringify(renames) !== JSON.stringify(rawRenames)) dbPut('kv', renames, 'renames').catch(() => {});
+  setRenames(renames);
   store.requests = (await dbGet('kv', 'requests').catch(() => null)) ?? [];
-  store.bases = (await dbGet('kv', 'bases').catch(() => null)) ?? {};
+  const rawBases = await dbGet('kv', 'bases').catch(() => null);
+  store.bases = cleanBases(rawBases);
+  if (rawBases != null && JSON.stringify(store.bases) !== JSON.stringify(rawBases)) dbPut('kv', store.bases, 'bases').catch(() => {});
   store.notes = cleanNotes(await dbGet('kv', 'notes').catch(() => null));
   store.makeup = (await dbGet('kv', 'makeup').catch(() => null)) ?? null;
   store.schedule = cleanSchedule(await dbGet('kv', 'schedule').catch(() => null));
   await purgeOldModel();
+  if (profile && typeof profile === 'object' && (typeof profile.name !== 'string' || profile.name.length > 40)) {
+    profile = { ...profile, name: String(profile.name ?? '').slice(0, 40) }; // a name that is not text broke screens; save the healed profile
+    dbPut('profile', profile, 'me').catch(() => {});
+  }
   store.profile = profile ?? null;
   store.bwLog = bw.sort((a, b) => a.ms - b.ms);
   store.workouts = workouts.map(migrateWorkout).filter(Boolean).sort((a, b) => a.startedMs - b.startedMs);

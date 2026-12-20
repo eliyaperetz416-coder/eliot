@@ -5,7 +5,7 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import { button, openSheet, segmented, showToast } from './components.js';
 import { data } from './data.js';
 import { store, bodyweightKg, importWorkouts, knownWorkoutIds } from './store.js';
-import { readHistory, matchAll, buildWorkouts, MAX_BYTES, MAX_WORKOUTS } from '../core/import-history.mjs';
+import { readHistory, matchAll, buildWorkouts, MAX_BYTES, MAX_WORKOUTS, MAX_TOTAL_ENTRIES } from '../core/import-history.mjs';
 import { formatDate, formatNum } from './format.js';
 
 const exName = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn) ?? ex.nameEn;
@@ -28,7 +28,7 @@ export function openImportSheet() {
   };
   const build = () => {
     const matches = matchAll(read.groups.flatMap((g) => g.sets.map((s) => s.exercise)), lib.exercises);
-    return { matches, res: buildWorkouts(read.groups, matches, lib.byId, { unit, bodyweightAt: bwAt, skipIds: known, sex: store.profile?.sex, max: Math.max(0, MAX_WORKOUTS - store.workouts.length) }) };
+    return { matches, res: buildWorkouts(read.groups, matches, lib.byId, { unit, bodyweightAt: bwAt, skipIds: known, sex: store.profile?.sex, max: Math.max(0, MAX_WORKOUTS - store.workouts.length), maxEntries: Math.max(0, MAX_TOTAL_ENTRIES - store.workouts.reduce((n, w) => n + (w.entries?.length ?? 0), 0)) }) };
   };
   const show = () => {
     out.replaceChildren();

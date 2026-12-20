@@ -581,3 +581,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A merge that goes over the size caps is not written (security, 20.12)
 - **OUR DESIGN.** Two valid copies (each under the caps) can add up above them when merged. Before, the merged copy was uploaded and applied, and every other phone then refused it as "rejected" for good. Now the app checks the copy it is about to upload (merge or push): if it fails the caps, nothing is written, the phone keeps its own data (nothing is deleted) and the status is "Account full" (`too-big`). Dropping the oldest workouts during a merge was deliberately not done: it would delete data.
+
+## Round 2 of the merge fix (security, 20.12)
+- **OUR DESIGN.** A copy that is refused locally only because it passes a count cap says "Account full"; any other invalid copy gets its own message ("some data on this phone is invalid, so it was not saved to the account") and is never uploaded. Notes of saved workouts are cut to 2,000 characters. A CSV import keeps at most 50,000 exercise entries in total (the newest workouts are kept). On opening the app, a bad profile name, own exercise names, folders, empty-bar weights (not a number, or 1000 kg and up) and invalid own exercises are repaired and saved, and export/sync read names and bar weights through the same cleaners.

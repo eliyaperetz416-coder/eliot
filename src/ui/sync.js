@@ -9,10 +9,10 @@ import { store, subscribe } from './store.js';
 import { onSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
 import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
-import { mergeData, validData } from '../core/backup.mjs';
+import { mergeData, validData, overCaps } from '../core/backup.mjs';
 import { APP_VERSION } from '../version.js';
 
-/** status: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'waiting' | 'too-big' | 'rejected' | 'other-user' | 'old-app' | 'switched' */
+/** status: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'waiting' | 'too-big' | 'invalid-local' | 'rejected' | 'other-user' | 'old-app' | 'switched' */
 // bytes: size of the account copy as last sent or read (Settings shows how much of the room is used, OUR DESIGN 2026-12-13)
 export const syncState = { status: 'idle', lastOkAt: null, bytes: null };
 const listeners = new Set();
@@ -48,10 +48,11 @@ async function remoteFull(uid) {
 }
 const noteBytes = async (bytes) => { syncState.bytes = bytes; await patchMeta({ bytes }); };
 
-/** Writes the snapshot only if the server still holds `expected` (null = no row yet). -> { status: 'ok', version } | 'conflict' | 'too-big' | 'rejected' */
+/** Writes the snapshot only if the server still holds `expected` (null = no row yet). -> { status: 'ok', version } | 'conflict' | 'too-big' | 'invalid-local' | 'rejected' */
 async function write(uid, data, expected, meta) {
   // Security nightly 2026-12-20 (OUR DESIGN): a merge of two valid copies can pass the caps; the server must never hold a copy every other phone refuses
-  if (!validData(data)) return 'too-big';
+  // (2026-12-20, round 2) a count overflow is "account full"; any other invalid copy gets its own message and is also never sent
+  if (!validData(data)) return overCaps(data) ? 'too-big' : 'invalid-local';
   const row = { user_id: uid, data: await packData(data), app_version: APP_VERSION };
   if (!meta.consentSent && meta.consentAt) { row.consent_at = new Date(meta.consentAt).toISOString(); row.consent_version = meta.consentVersion; }
   const body = JSON.stringify(row);

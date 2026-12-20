@@ -254,8 +254,8 @@ export function routineEditScreen(id) {
         weightField(e, (v) => { R.updateEntry(r, e.id, { weight: v }); save(); }),
         warmupBox(r, e, save, draw));
     });
-    const notes = h('textarea', { class: 'notes-input', rows: 3, placeholder: t('routines.notes'), 'aria-label': t('routines.notes') }, r.notes ?? '');
-    notes.addEventListener('input', () => { r.notes = notes.value; save(); });
+    const notes = h('textarea', { class: 'notes-input', rows: 3, maxlength: 2000, placeholder: t('routines.notes'), 'aria-label': t('routines.notes') }, r.notes ?? '');
+    notes.addEventListener('input', () => { r.notes = R.cleanRoutineNote(notes.value); save(); });
     root.replaceChildren(
       h('a', { class: 'back-link', href: '#/workouts' }, icon('chevron', 'chev back-chev'), t('tab.workouts')),
       h('div', { class: 'field-box routine-name-box' }, name), folderChips,

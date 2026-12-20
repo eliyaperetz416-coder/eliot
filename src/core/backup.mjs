@@ -54,6 +54,33 @@ export const customOk = (x) => isObj(x) && typeof x.id === 'string' && /^custom-
 export const MAX_COUNTS = Object.freeze({ workouts: 10000, routines: 1000, folders: 500, plans: 500, custom: 1000, bodyweight: 10000, requests: 500 });
 const MAX_ENTRIES = 100, MAX_SETS = 200;
 
+/** True when a copy fails validData only because it holds more than the caps allow (an overflow), not because something in it is malformed. */
+export function overCaps(d) {
+  if (!d || typeof d !== 'object') return false;
+  for (const [k, n] of Object.entries(MAX_COUNTS)) if ((d[k]?.length ?? 0) > n) return true;
+  if ((d.deleted?.workouts?.length ?? 0) > 600) return true;
+  return (d.workouts ?? []).some((w) => (w?.entries?.length ?? 0) > MAX_ENTRIES);
+}
+/** Own exercise names as the screens read them: { id: { he?, en? } } with short text (nightly 2026-12-20, OUR DESIGN). */
+export function cleanRenames(raw) {
+  const out = {};
+  if (!isObj(raw)) return out;
+  for (const [id, r] of Object.entries(raw).slice(0, 2000)) {
+    if (RESERVED_IDS.has(id) || !isObj(r)) continue;
+    const v = {};
+    for (const l of ['he', 'en']) if (typeof r[l] === 'string' && r[l].trim()) v[l] = r[l].trim().slice(0, 60);
+    if (v.he || v.en) out[id] = v;
+  }
+  return out;
+}
+/** Empty-bar weights: a real number from 0 to under 1000 kg, anything else is dropped. */
+export function cleanBases(raw) {
+  const out = {};
+  if (!isObj(raw)) return out;
+  for (const [id, n] of Object.entries(raw).slice(0, 2000)) if (!RESERVED_IDS.has(id) && typeof n === 'number' && Number.isFinite(n) && n >= 0 && n < 1000) out[id] = n;
+  return out;
+}
+
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
