@@ -41,8 +41,17 @@ export const isPacked = (d) => !!d && typeof d === 'object' && d.packed === PACK
 
 const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
 // Security nightly 2026-12-15 (OUR DESIGN): a packed copy that claims a small size but unpacks to gigabytes froze a new phone at sign-in
-// (gzip inflates ~1000x). Unpacking stops as soon as the output passes what the copy claims (+10%), and never goes above 40 MB.
-export const MAX_UNPACKED_BYTES = 40_000_000;
+// (gzip inflates ~1000x). Unpacking stops as soon as the output passes what the copy claims (+10%), and never goes above 16 MB (2026-12-18:
+// a 50 KB copy claiming 36 MB unpacked to 13M tiny arrays and ran the phone out of memory). The real limit is the 800 KB PACKED row (an account of
+// 1500 workouts is 3.7 MB unpacked), so 16 MB is only a ceiling; MAX_UNPACKED_VALUES below is what stops tiny-array bombs.
+export const MAX_UNPACKED_BYTES = 16_000_000;
+// OUR DESIGN: the unpacked text may hold at most 200,000 '[' and '{' characters (1500 workouts x 6 exercises x 4 sets has 58,500; the bomb has ~13,000,000).
+export const MAX_UNPACKED_VALUES = 200_000;
+function tooManyValues(text) {
+  let n = 0;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); if ((c === 91 || c === 123) && ++n > MAX_UNPACKED_VALUES) return true; }
+  return false;
+}
 async function pipeLimited(bytes, stream, limit) {
   const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();
   const parts = []; let total = 0;
@@ -86,8 +95,11 @@ export async function unpackData(d) {
   }
   if (!canPack()) throw new Error('no_gzip');
   const claimed = Number.isFinite(d.bytes) && d.bytes > 0 ? d.bytes : 0;
+  if (claimed > MAX_UNPACKED_BYTES) throw new Error('too_big_unpacked'); // a claim above the limit is not a real account: unreadable, no work done
   const limit = Math.min(MAX_UNPACKED_BYTES, Math.max(1_000_000, Math.ceil(claimed * 1.1)));
-  return JSON.parse(new TextDecoder().decode(await pipeLimited(fromBase64(d.z), new DecompressionStream('gzip'), limit)));
+  const text = new TextDecoder().decode(await pipeLimited(fromBase64(d.z), new DecompressionStream('gzip'), limit));
+  if (tooManyValues(text)) throw new Error('too_big_unpacked'); // refused before JSON.parse builds millions of objects
+  return JSON.parse(text);
 }
 
 /** Share of the account's room in use, 0..1+ (above 1 = too big to save). null when not known yet. */
