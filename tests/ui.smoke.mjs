@@ -1626,22 +1626,35 @@ for (const lang of ['he', 'en']) {
       const set = { done: true, weight: 100, reps: 5, type: 'normal', metric: 116.7, oneRM: 116.7 };
       store.workouts.push({ id: 'smoke-year-1', dateKey: todayKey(), startedMs: Date.now() - 5000, endedMs: Date.now() - 4000, entries: [{ exerciseId: id, sets: [set, set] }], stats: { workingSets: 2, volume: 1000, prs: 1, durationSec: 3600 } });
     }, BENCH);
-    // the year, next to this week / last week
-    await page.goto(`${base}#/recap`);
-    await page.waitForSelector('.recap-week');
+    // the year in numbers jumps in by itself in its one week (31 Dec to 6 Jan); no screen to dig for
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-bell');
     const year = await page.evaluate(async () => (await import('/src/ui/store.js')).todayKey().slice(0, 4));
-    await page.getByRole('button', { name: year, exact: true }).click();
-    await page.waitForSelector('.recap-year');
+    assert.equal(await page.evaluate(async () => (await import('/src/ui/year-story.js')).storyYear()), null, 'outside its week: nothing to show');
+    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
+    await page.waitForSelector('.sheet .year-story', { timeout: 8000 });
     assert.equal(await page.locator('.recap-month').count(), 12, 'twelve months');
     assert.ok(await page.locator('.recap-month.on').count() >= 1, 'this month is filled');
-    assert.equal(await page.locator('.recap-grid .stat').count(), 6, 'six numbers');
-    assert.match(await page.textContent('.recap-grid [data-stat="heaviest"] .stat-v'), /^\d[\d.,]*\s/, 'the heaviest set shows a weight (other checks may have done heavier ones)');
-    assert.equal(await page.locator('.recap .btn-block').count(), 1, 'one share button');
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('.recap .btn-block')]); // headless Chromium cannot share files, so the picture downloads
+    assert.equal(await page.locator('.year-story .recap-grid .stat').count(), 4, 'the two big numbers above and four tiles below');
+    assert.equal(await page.locator('.year-story [data-stat="workouts"]').count(), 1, 'workouts shown once');
+    assert.match(await page.textContent('.year-story .recap-grid [data-stat="heaviest"] .stat-v'), /^\d[\d.,]*\s/, 'the heaviest set shows a weight (other checks may have done heavier ones)');
+    await page.waitForTimeout(1300); // the numbers count up, the sheet settles
+    await page.screenshot({ path: `${shots}${lang}-year-story.png` });
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('.year-story .btn-block')]); // headless Chromium cannot share files, so the picture downloads
     assert.match(dl.suggestedFilename(), /year/, 'the year picture');
     await dl.saveAs(`${shots}${lang}-year-card.png`);
-    await page.waitForTimeout(1200); // the screen's entrance animation
-    await page.screenshot({ path: `${shots}${lang}-recap-year.png`, fullPage: true });
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    // it opens by itself only once, and the bell card opens it again during the week
+    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
+    await page.waitForTimeout(3200);
+    assert.equal(await page.locator('.sheet').count(), 0, 'not a second time');
+    assert.equal(await page.evaluate(async (y) => !!(await import("/src/ui/year-story.js")).yearCard(() => {}, `${y}-12-31`), year), true, 'the bell card is there during the week');
+    assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).yearCard(() => {}, `${y}-06-15`), year), null, 'and gone outside it');
+    // the recap screen is only the weeks again
+    await page.goto(`${base}#/recap`);
+    await page.waitForSelector('.recap-week');
+    assert.equal(await page.locator('.seg button').count(), 2, 'this week, last week');
     // this year's best on the exercise page, and a goal
     await page.goto(`${base}#/exercise/${BENCH}`);
     await page.waitForSelector('[data-year-best]');

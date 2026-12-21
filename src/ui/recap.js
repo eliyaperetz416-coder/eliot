@@ -6,7 +6,6 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import { segmented, emptyState, button, showToast } from './components.js';
 import { store, todayKey, shownOverall } from './store.js';
 import { weekRecap } from '../core/recap.mjs';
-import { yearRecap, recapYears } from '../core/year.mjs';
 import { data } from './data.js';
 import { cardFileName } from '../core/card.mjs';
 import { tierFor, TIER_COLORS } from '../core/ranks.mjs';
@@ -43,7 +42,7 @@ export function yearRows(r) {
   ];
 }
 
-const rankText = () => {
+export const rankText = () => {
   const o = shownOverall();
   const tr = o && !o.pending ? tierFor(o.rating) : null;
   return tr ? `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''}` : '';
@@ -98,7 +97,7 @@ async function renderCard({ title, sub, dots, rows }) {
   return c;
 }
 
-async function shareRecap(card, fileKey) {
+export async function shareRecap(card, fileKey) {
   let blob = null;
   try { const cv = await renderCard(card); blob = await new Promise((res) => cv.toBlob(res, 'image/png')); } catch { blob = null; }
   if (!blob) { showToast({ message: t('share.failed') }); return; }
@@ -114,36 +113,15 @@ async function shareRecap(card, fileKey) {
 }
 
 export function recapScreen() {
-  let pick = '0'; // '0' this week, '1' last week, or a year such as '2026'
+  let back = 0; // 0 this week, 1 last week
   const root = h('main', { class: 'screen recap' });
-  const years = recapYears(store.workouts, todayKey());
-  const options = [{ value: '0', label: t('recap.this') }, { value: '1', label: t('recap.last') }, ...years.map((y) => ({ value: String(y), label: String(y) }))];
   function draw() {
-    const isYear = pick.length === 4;
-    const head = [
-      h('a', { class: 'back-link', href: '#/ranks' }, icon('chevron', 'chev back-chev'), t('tab.ranks')),
-      h('header', { class: 'screen-head' }, h('h1', { text: t(isYear ? 'year.title' : 'recap.title') })),
-      segmented({ label: t('recap.title'), value: pick, options, onChange: (v) => { pick = v; draw(); } })];
-    if (isYear) {
-      const r = yearRecap(store.workouts, Number(pick), data().byId);
-      const rank = rankText();
-      const sub = rank ? `${pick} · ${rank}` : pick;
-      const rows = yearRows(r);
-      root.replaceChildren(...head,
-        h('p', { class: 'recap-range row-sub', text: sub }),
-        h('div', { class: 'recap-year', role: 'img', 'aria-label': `${t('recap.days')}: ${r.current.days}` },
-          r.months.map((on, i) => h('span', { class: `recap-month${on ? ' on' : ''}` }, h('b', { text: formatNum(i + 1, 0), 'aria-hidden': 'true' })))),
-        r.empty
-          ? emptyState({ icon: 'progress', title: t('year.empty.title'), body: t('year.empty.body') })
-          : h('div', { class: 'stats-grid recap-grid' }, rows.map(([lab, val, , key]) =>
-            h('div', { class: 'stat', 'data-stat': key }, h('span', { class: 'stat-v display num', text: val }), h('span', { class: 'recap-sub' }, h('span', { class: 'stat-l', text: lab }))))),
-        r.empty ? null : button({ label: t('year.share'), icon: 'share', block: true, onClick: () => shareRecap({ title: t('year.share.title', { y: pick }), sub, dots: r.months.map((on, i) => ({ text: String(i + 1), on })), rows }, 'year') }));
-      return;
-    }
-    const back = Number(pick);
     const r = weekRecap(store.workouts, todayKey(), { firstDay: firstDay(), back });
     const label = t(back === 0 ? 'recap.this' : 'recap.last');
-    root.replaceChildren(...head,
+    root.replaceChildren(
+      h('a', { class: 'back-link', href: '#/ranks' }, icon('chevron', 'chev back-chev'), t('tab.ranks')),
+      h('header', { class: 'screen-head' }, h('h1', { text: t('recap.title') })),
+      segmented({ label: t('recap.title'), value: String(back), options: [{ value: '0', label: t('recap.this') }, { value: '1', label: t('recap.last') }], onChange: (v) => { back = Number(v); draw(); } }),
       h('p', { class: 'recap-range row-sub', text: rangeText(r.keys) }),
       h('div', { class: 'recap-week', role: 'img', 'aria-label': `${t('recap.days')}: ${r.current.days}` },
         r.keys.map((k, i) => h('span', { class: `recap-day${r.trained[i] ? ' on' : ''}${k === todayKey() ? ' today' : ''}` }, h('b', { text: dayName(k, 'narrow'), 'aria-hidden': 'true' })))),

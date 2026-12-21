@@ -16,6 +16,7 @@ import { signedOutNow } from './auth.js';
 import { getSettings, updateSettings } from './storage.js';
 import { exportBackup } from './backup.js';
 import { exportDue } from '../core/backup.mjs';
+import { yearCard, storyUnseen } from './year-story.js';
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
@@ -89,14 +90,14 @@ function backupCard(close) {
 /** How many things wait behind the bell (the dot on it). */
 export function bellCount() {
   const key = todayKey();
-  return (update.ready ? 1 : 0) + (newsUnseen() ? 1 : 0) + (backupDue() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
+  return (update.ready ? 1 : 0) + (newsUnseen() ? 1 : 0) + (backupDue() ? 1 : 0) + (storyUnseen() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
     + planFor(store.schedule, key).filter((e) => e.kind !== 'workout' && e.kind !== 'rest' && !isDone(store.schedule, key, e.id)).length;
 }
 
 export function openBellSheet() {
   let sh = null;
   const close = () => sh?.close();
-  const items = [updateCard(), newsUnseen() ? newsCard(close) : null, backupCard(close), crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
+  const items = [updateCard(), newsUnseen() ? newsCard(close) : null, yearCard(close), backupCard(close), crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
   sh = openSheet({ title: t('today.bell'), content: h('div', { class: 'stack bell-list' },
     items.length ? items : h('p', { class: 'row-sub center', text: t('today.bell.empty') })) });
   markNewsSeen(); // v1.56: the card itself lists what changed, so opening the bell is seeing it

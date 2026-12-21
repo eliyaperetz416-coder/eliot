@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { yearRecap, yearBest, recapYears, inYear } from '../src/core/year.mjs';
+import { yearRecap, yearBest, yearStoryWindow, inYear } from '../src/core/year.mjs';
 
 const byId = { bench: { id: 'bench', type: 'weight', ranked: true }, plank: { id: 'plank', type: 'time' }, curl: { id: 'curl', type: 'weight' } };
 const set = (weight, reps, extra = {}) => ({ done: true, weight, reps, ...extra });
@@ -35,9 +35,15 @@ test("this year's best is only from this year", () => {
   assert.equal(inYear(ws, 2026).length, 2);
 });
 
-test('last year is offered only in January and February, and only with workouts', () => {
-  const ws = [w('2025-10-01', [])];
-  assert.deepEqual(recapYears(ws, '2026-01-15'), [2026, 2025]);
-  assert.deepEqual(recapYears(ws, '2026-03-01'), [2026]);
-  assert.deepEqual(recapYears([], '2026-01-15'), [2026]);
+test('the year story shows for one week only: 31 December to 6 January', () => {
+  assert.equal(yearStoryWindow('2026-12-30'), null);
+  assert.equal(yearStoryWindow('2026-12-31'), 2026);
+  assert.equal(yearStoryWindow('2027-01-01'), 2026);
+  assert.equal(yearStoryWindow('2027-01-06'), 2026);
+  assert.equal(yearStoryWindow('2027-01-07'), null);
+  assert.equal(yearStoryWindow('2026-06-15'), null);
+  for (const bad of [null, undefined, '', 'x', '2026-1-1']) assert.equal(yearStoryWindow(bad), null);
+  // exactly 7 days in a row
+  let n = 0; for (let d = new Date(Date.UTC(2026, 11, 20)); d < new Date(Date.UTC(2027, 0, 20)); d.setUTCDate(d.getUTCDate() + 1)) if (yearStoryWindow(d.toISOString().slice(0, 10))) n++;
+  assert.equal(n, 7);
 });

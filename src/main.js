@@ -6,6 +6,7 @@ import { APP_VERSION } from './version.js';
 import { THEMES, inkFor, hexToRgb, readableOn, accentSource } from './core/themes.mjs';
 import { tierFor, TIER_COLORS, GREEK_GOD_GRADIENT } from './core/ranks.mjs';
 import { buildScreens } from './ui/screens.js';
+import { scheduleYearStory } from './ui/year-story.js';
 import { tabBar, showToast, backLink, button } from './ui/components.js';
 import { loadSettings, requestPersistence, getSettings, updateSettings, onSettings } from './ui/storage.js';
 import { loadData, data } from './ui/data.js';
@@ -278,6 +279,7 @@ async function boot() {
   document.documentElement.dataset.ready = '1';
   requestPersistence();
   registerServiceWorker();
+  if (store.profile && onboarded) scheduleYearStory(); // the year in numbers opens by itself, once, in its week at the end of the year (Elia 21.12)
   if (session) startSync();
 }
 
