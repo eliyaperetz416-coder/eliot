@@ -1,4 +1,4 @@
--- 025: the feedback "inbox" (OUR DESIGN, Elia 2026-12-01). Additive only: a new closed table and one function; nothing existing changes.
+-- 049: the feedback "inbox" + a morning-report figure (OUR DESIGN, Elia 2026-12-01). Additive only: a new closed table and one function; nothing existing changes.
 -- A user sends a bug report, an idea or anything else from Settings (or from the "something went wrong" screen). Claude reads the new
 -- ones with SQL when Elia asks (docs/REQUESTS.md). Same safety pattern as 011_exercise_requests: RLS on with no policies, the
 -- function is the only way in, the phone is known only by the sha256 of a random device code, and there are daily limits.
@@ -40,3 +40,23 @@ end $$;
 revoke all on function public.submit_feedback(text, text, text, text, text, text) from public;
 grant execute on function public.submit_feedback(text, text, text, text, text, text) to anon, authenticated;
 revoke all on table public.feedback from anon, authenticated; -- the function is the only way in
+
+-- The morning report shows how many feedback messages are waiting (Elia, 21.12: "it helps us find problems we don't notice"; OUR DESIGN).
+-- One more figure in the 07:31 owner report: "משוב חדש N" = messages with status 'new'. Report only: it is not an alert and it never
+-- shows the text (the text is untrusted user data; Claude reads it when Elia asks, steps in docs/REQUESTS.md).
+-- Rebuilt from the live definition (same method as migration 036), so it is safe to run more than once.
+do $$
+declare
+  def text := pg_get_functiondef('app_private.daily_report()'::regprocedure);
+  a1 constant text := 'db_mb int;';
+  b1 constant text := 'db_mb int; n_fb int;';
+  a2 constant text := 'db_mb := (';
+  b2 constant text := 'select count(*) into n_fb from public.feedback where status = ''new'';
+  db_mb := (';
+  a3 constant text := '|| db_mb || ''MB''';
+  b3 constant text := '|| ''משוב חדש '' || n_fb || '' · '' || db_mb || ''MB''';
+begin
+  if position('n_fb int' in def) > 0 then return; end if;
+  if position(a1 in def) = 0 or position(a2 in def) = 0 or position(a3 in def) = 0 then raise exception 'daily_report: expected lines not found'; end if;
+  execute replace(replace(replace(def, a1, b1), a2, b2), a3, b3);
+end $$;
