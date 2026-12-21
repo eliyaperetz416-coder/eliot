@@ -34,7 +34,7 @@ export function startWorkout({ repeat } = {}) {
   setDraft(w);
   keepAwake(true);
   if (location.hash === '#/workout') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/workout';
-  if (!repeat) setTimeout(() => openExercisePicker({ title: t('pick.title'), onPick: (list) => { list.forEach((ex) => W.addEntry(w, ex)); // capped at 100 exercises (silently: a fresh workout is empty) setDraft(w); window.dispatchEvent(new HashChangeEvent('hashchange')); } }), 250);
+  if (!repeat) setTimeout(() => openExercisePicker({ title: t('pick.title'), onPick: (list) => { list.forEach((ex) => W.addEntry(w, ex)); /* capped at 100 exercises (silently: a fresh workout is empty) */ setDraft(w); window.dispatchEvent(new HashChangeEvent('hashchange')); } }), 250);
 }
 
 /** What the big card offers: the nearest workout you planned this week, else the next day of the plan, else the saved workout you used last, else a free workout. */
