@@ -8,7 +8,7 @@ import { mergeData, validData } from '../src/core/backup.mjs';
 const stubs = {
   'auth.js': 'export const getSession = async () => globalThis.__f.session; export const onAuth = () => () => {}; export const authFetch = async (path, init = {}) => globalThis.__f.fetch(path, init);',
   'backup.js': 'export const collectData = async () => globalThis.__f.local; export const applyImport = async (b) => { globalThis.__f.applied.push(b); return {}; }; export const resetAll = async () => {};',
-  'store.js': 'export const store = { draft: null }; export const subscribe = () => () => {};',
+  'store.js': 'export const store = { draft: null }; export const subscribe = () => () => {}; export const repairLocalWorkouts = async () => false;',
   'storage.js': 'export const onSettings = () => () => {};',
   'db.js': 'export const dbGet = async (s, k) => globalThis.__f.kv[k] ?? null; export const dbPut = async (s, v, k) => { globalThis.__f.kv[k] = v; };',
 };

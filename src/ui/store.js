@@ -14,7 +14,7 @@ import { latestBodyweight, bodyweightEntry } from '../core/profile.mjs';
 import { data, registerCustom, unregisterCustom, setRenames, renameExercise } from './data.js';
 import { markPlanDone } from '../core/generator.mjs';
 import { newGame, migrateGame, evaluateAchievements, applyPost, healStreak } from '../core/gamestate.mjs';
-import { dateKey } from '../core/workout.mjs';
+import { dateKey, clampWorkout } from '../core/workout.mjs';
 
 export const store = { profile: null, bwLog: [], workouts: [], draft: null, bests: {}, overall: { pending: true, remaining: 3, rating: 0 }, routines: [], folders: [], plans: [], custom: [], game: newGame(), requests: [], bases: {}, notes: {}, makeup: null, schedule: { days: {}, done: {} } };
 /** The rating shown to the member (the crew leader's adjustment is gone, migration 016): the real one. */
@@ -178,6 +178,7 @@ export async function awardAchievements() {
 }
 
 export async function commitPost(result, game = null) {
+  result.workouts.forEach(clampWorkout); // 2026-12-21 (OUR DESIGN): never save a workout the account would refuse
   store.workouts = result.workouts;
   if (game) store.game = game;
   const ops = [];
@@ -197,6 +198,7 @@ export async function commitPost(result, game = null) {
 
 /** Saves a benchmark-workout (WOD) result. It never touches the live draft. Returns { before, after } overall ratings. */
 export async function saveWodResult(w) {
+  clampWorkout(w);
   const before = store.overall?.rating ?? 0;
   store.workouts = [...store.workouts.filter((x) => x.id !== w.id), w].sort((a, b) => a.startedMs - b.startedMs);
   recompute();
@@ -226,6 +228,7 @@ async function withDeleted(ids) {
 
 /** After editing or deleting history: recalculates everything and persists changed/removed records. */
 export async function commitHistory(workouts, removedIds = []) {
+  workouts.forEach(clampWorkout);
   const r = afterEdit(workouts, data().byId);
   store.workouts = r.workouts;
   recompute();
@@ -350,4 +353,14 @@ export async function saveSchedule(next) {
   store.schedule = cleanSchedule(next);
   await dbPut('kv', store.schedule, 'schedule').catch(() => {});
   emit();
+}
+
+/** Security nightly 2026-12-21 (OUR DESIGN): one-time repair when the account refuses this phone's data as invalid: cuts oversized workouts back to the caps. -> true when something changed. */
+export async function repairLocalWorkouts() {
+  const fixed = store.workouts.filter((w) => clampWorkout(w));
+  if (!fixed.length) return false;
+  await dbBatch(fixed.map((w) => ['put', 'workouts', w]));
+  recompute();
+  emit();
+  return true;
 }

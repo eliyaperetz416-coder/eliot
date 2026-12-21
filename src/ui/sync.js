@@ -5,7 +5,7 @@
 //  * a pull or merge is applied only if nothing changed on this phone since the decision, and never during a workout
 import { getSession, authFetch, onAuth } from './auth.js';
 import { collectData, applyImport, resetAll } from './backup.js';
-import { store, subscribe } from './store.js';
+import { store, subscribe, repairLocalWorkouts } from './store.js';
 import { onSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
 import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
@@ -83,6 +83,10 @@ async function applyLocal(data, version, hashAtDecision) {
   return 'applied';
 }
 
+/** 2026-12-21 (OUR DESIGN): the first time a copy is refused as invalid, cut oversized local workouts back to the caps and retry; later times it just reports. */
+let repaired = false;
+async function repairOnce() { if (repaired) return false; repaired = true; return repairLocalWorkouts(); }
+
 /** One round. -> a status, or 'again' when it lost a race and must run once more. */
 async function once(fromChange) {
   const s = await getSession();
@@ -112,7 +116,7 @@ async function once(fromChange) {
   if (action === 'none') return 'ok';
   if (action === 'push') {
     const w = await write(uid, local, rv, meta);
-    if (w === 'conflict') return 'again';
+    if (w === 'conflict' || (w === 'invalid-local' && await repairOnce())) return 'again';
     if (typeof w === 'string') return w;
     await patchMeta({ syncedVersion: w.version, lastHash: hash });
     return 'ok';
@@ -125,7 +129,7 @@ async function once(fromChange) {
   if (action === 'pull') return (await applyLocal(remote.data, remote.version, hash)) === 'changed' ? 'again' : 'ok';
   const merged = mergeData(local, remote.data);
   const w = await write(uid, merged, remote.version, meta);
-  if (w === 'conflict') return 'again';
+  if (w === 'conflict' || (w === 'invalid-local' && await repairOnce())) return 'again';
   if (typeof w === 'string') return w;
   return (await applyLocal(merged, w.version, hash)) === 'changed' ? 'again' : 'ok';
 }
