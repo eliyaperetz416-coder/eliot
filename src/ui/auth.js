@@ -8,6 +8,8 @@ const subs = new Set();
 let current = null;
 let loaded = false;
 
+/** True only when the stored session has been read and there is none (a phone that works without an account). */
+export const signedOutNow = () => loaded && !current;
 export const onAuth = (fn) => { subs.add(fn); return () => subs.delete(fn); };
 const emit = () => { for (const fn of subs) fn(current); };
 
