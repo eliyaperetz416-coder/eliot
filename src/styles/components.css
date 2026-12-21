@@ -1360,4 +1360,5 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .ys-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); text-align: center; }
 .ys-hero-col { display: grid; gap: 2px; padding-block: var(--s-3); border-radius: var(--r-md); background: var(--surface-2); }
 .ys-big { font-size: 44px; line-height: 1.05; color: var(--accent); }
+.year-card { display: grid; gap: 4px; }
 .year-card .btn { margin-block-start: 6px; }
