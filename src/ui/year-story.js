@@ -75,11 +75,20 @@ export async function scheduleYearStory({ today } = {}) {
 }
 
 /** The card behind the bell: open it again any time during the week. */
-export function yearCard(close, today) {
+export function yearCard(close, today, { preview = false } = {}) {
   const y = storyYear(today);
   if (y == null) return null;
   return h('section', { class: 'card card-accent year-card' },
     h('b', { text: t('year.card.title', { y }) }),
     h('span', { class: 'row-sub', text: t('year.card.body') }),
-    button({ label: t('year.card.open'), icon: 'progress', block: true, onClick: () => { close(); markSeen(y); openYearStory(y); } }));
+    button({ label: t('year.card.open'), icon: 'progress', block: true, onClick: () => { close(); if (!preview) markSeen(y); openYearStory(y); } }));
+}
+
+/** A look at this year's summary on any day, only off the real app (the demo, tests). Link: #/year-preview. It shows the bell card and the pop-up as they look in their week. */
+export function yearPreviewScreen() {
+  const y = Number(todayKey().slice(0, 4));
+  return h('main', { class: 'screen' },
+    h('header', { class: 'screen-head' }, h('h1', { text: t('year.story.title', { y }) })),
+    h('div', { class: 'stack' },
+      yearCard(() => {}, `${y}-12-31`, { preview: true }) ?? button({ label: t('year.card.open'), icon: 'progress', block: true, onClick: () => openYearStory(y) }))); // the card behind the bell; without a workout this year, just the button
 }

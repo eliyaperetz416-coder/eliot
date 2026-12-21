@@ -1651,6 +1651,17 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.sheet').count(), 0, 'not a second time');
     assert.equal(await page.evaluate(async (y) => !!(await import("/src/ui/year-story.js")).yearCard(() => {}, `${y}-12-31`), year), true, 'the bell card is there during the week');
     assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).yearCard(() => {}, `${y}-06-15`), year), null, 'and gone outside it');
+    // the preview link (demo only) shows the bell card and opens the pop-up on any day; it must not use up the real once-only pop-up
+    await page.evaluate(async () => { const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); });
+    await page.goto(`${base}#/year-preview`);
+    await page.waitForSelector('.year-card');
+    await page.waitForTimeout(1000);
+    await page.screenshot({ path: `${shots}${lang}-year-preview.png` });
+    await page.click('.year-card .btn');
+    await page.waitForSelector('.sheet .year-story');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.equal(await page.evaluate(async () => await (await import('/src/ui/db.js')).dbGet('kv', 'yearseen')), undefined, 'the preview does not mark the real pop-up as seen');
     // the recap screen is only the weeks again
     await page.goto(`${base}#/recap`);
     await page.waitForSelector('.recap-week');
