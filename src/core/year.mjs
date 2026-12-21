@@ -45,8 +45,15 @@ export function yearBest(workouts, exerciseId, year, byId) {
   return series.length ? Math.max(...series.map((p) => p.v)) : null;
 }
 
-/** The years to offer in the recap: this year, and last year until the end of February when it has workouts. */
-export function recapYears(workouts, todayKey) {
-  const y = Number(todayKey.slice(0, 4)), month = Number(todayKey.slice(5, 7));
-  return month <= 2 && inYear(workouts, y - 1).length ? [y, y - 1] : [y];
+/**
+ * The year whose summary is on show on this day, or null. OUR DESIGN (Elia 21.12, like Spotify's yearly recap): it jumps in by itself for ONE week,
+ * from 31 December to 6 January (7 days), and then it is gone until next year. In the first days of January it is the year that just ended.
+ */
+export const YEAR_STORY_FROM = '12-31', YEAR_STORY_TO = '01-06';
+export function yearStoryWindow(todayKey) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(todayKey))) return null;
+  const y = Number(todayKey.slice(0, 4)), md = todayKey.slice(5);
+  if (md === YEAR_STORY_FROM) return y;
+  if (md >= '01-01' && md <= YEAR_STORY_TO) return y - 1;
+  return null;
 }

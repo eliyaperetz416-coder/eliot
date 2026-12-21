@@ -1353,3 +1353,11 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .goal-bar { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .goal-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
 .goal-row.reached .goal-text { color: var(--accent); }
+
+/* The year in numbers, in its one week (OUR DESIGN, 21.12) */
+.year-story { overflow-y: auto; padding-block-end: var(--s-4); }
+.ys-lead { margin: 0; text-align: center; color: var(--text-dim); font-weight: 600; }
+.ys-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); text-align: center; }
+.ys-hero-col { display: grid; gap: 2px; padding-block: var(--s-3); border-radius: var(--r-md); background: var(--surface-2); }
+.ys-big { font-size: 44px; line-height: 1.05; color: var(--accent); }
+.year-card .btn { margin-block-start: 6px; }
