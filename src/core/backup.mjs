@@ -139,7 +139,7 @@ export function overCaps(d) {
   if (!d || typeof d !== 'object') return false;
   for (const [k, n] of Object.entries(MAX_COUNTS)) if ((d[k]?.length ?? 0) > n) return true;
   if ((d.deleted?.workouts?.length ?? 0) > 600) return true;
-  if ((d.workouts ?? []).some((w) => (w?.entries?.length ?? 0) > MAX_ENTRIES)) return true;
+  // (2026-12-21) too many exercises / sets inside ONE workout is not "account full": it is a malformed workout the app repairs (clampWorkout), so it is not counted here
   // same totals validData refuses (sets across all workouts, entries across all workouts)
   if ((d.workouts ?? []).reduce((n, w) => n + (w?.entries?.length ?? 0), 0) > MAX_TOTAL_ENTRIES) return true;
   return (d.workouts ?? []).reduce((n, w) => n + (w?.entries ?? []).reduce((m, e) => m + (e?.sets?.length ?? 0), 0), 0) > MAX_TOTAL_SETS;

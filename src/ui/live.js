@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
 import { completeSet, reopenSet, refreshWorkout, feedbackOf, entryFinished } from '../core/live.mjs';
-import { button, emptyState, exThumb, openSheet } from './components.js';
+import { button, emptyState, exThumb, openSheet, showToast } from './components.js';
 import { data } from './data.js';
 import { store, touchDraft, bodyweightKg, baseOf, noteOf } from './store.js';
 import { noteBox } from './exercise-note.js';
@@ -215,7 +215,7 @@ export function liveScreen() {
       h('div', { class: `set-head${L.weight ? '' : ' no-weight'}` },
         h('span', { text: t('col.set') }), L.weight ? h('span', { text: t(L.weightLabel) }) : h('span'), h('span', { text: t(L.repsLabel) }), h('span')),
       rows,
-      h('button', { class: 'btn btn-ghost btn-block add-set', type: 'button', onclick: () => { W.addSet(w, entry.id); save(); rerender(); } }, icon('check'), t('live.addSet')));
+      h('button', { class: 'btn btn-ghost btn-block add-set', type: 'button', onclick: () => { if (!W.addSet(w, entry.id)) { showToast({ message: t('live.maxSets') }); return; } save(); rerender(); } }, icon('check'), t('live.addSet')));
   }
 
   /** A folded exercise: ✓ (or its place) · name · sets. Tap to open it. */
@@ -267,7 +267,7 @@ export function liveScreen() {
       progress),
     entriesBox,
     h('div', { class: 'stack live-actions' },
-      button({ label: t('live.addExercise'), variant: 'secondary', icon: 'workout', block: true, onClick: () => openExercisePicker({ title: t('pick.title'), onPick: (list) => { list.forEach((ex) => W.addEntry(w, ex)); if (list.length) openId = w.entries[w.entries.length - list.length].id; save(); rerender(); } }) })),
+      button({ label: t('live.addExercise'), variant: 'secondary', icon: 'workout', block: true, onClick: () => openExercisePicker({ title: t('pick.title'), onPick: (list) => { const added = list.filter((ex) => W.addEntry(w, ex)).length; if (added < list.length) showToast({ message: t('live.maxExercises') }); if (added) openId = w.entries[w.entries.length - added].id; save(); rerender(); } }) })),
     h('div', { class: 'live-bottom-space' }));
   root._dispose = () => { clearInterval(iv); };
   renderEntries();

@@ -36,7 +36,19 @@ const find = (w, entryId) => {
 };
 const renumber = (entry) => entry.sets.forEach((s, i) => { s.idx = i; });
 
-export function addEntry(w, ex, opts) { const e = newEntry(ex, opts); w.entries.push(e); return e; }
+/** Security nightly 2026-12-21 (OUR DESIGN): the same per-exercise / per-workout caps validData enforces (backup.mjs), so a live or edited workout can never become one the account refuses. */
+export const MAX_SETS_PER_ENTRY = 200, MAX_ENTRIES_PER_WORKOUT = 100;
+/** Cuts a workout back to the caps (sets per exercise, exercises per workout). -> true when something was cut. */
+export function clampWorkout(w) {
+  let cut = false;
+  if (!w || !Array.isArray(w.entries)) return cut;
+  if (w.entries.length > MAX_ENTRIES_PER_WORKOUT) { w.entries = w.entries.slice(0, MAX_ENTRIES_PER_WORKOUT); cut = true; }
+  for (const e of w.entries) if (Array.isArray(e?.sets) && e.sets.length > MAX_SETS_PER_ENTRY) { e.sets = e.sets.slice(0, MAX_SETS_PER_ENTRY); cut = true; }
+  return cut;
+}
+
+/** -> the new entry, or null when the workout already has the most exercises allowed. */
+export function addEntry(w, ex, opts) { if (w.entries.length >= MAX_ENTRIES_PER_WORKOUT) return null; const e = newEntry(ex, opts); w.entries.push(e); return e; }
 
 export function removeEntry(w, entryId) {
   const e = find(w, entryId);
@@ -63,6 +75,7 @@ export function replaceExercise(w, entryId, ex) {
 
 export function addSet(w, entryId) {
   const e = find(w, entryId);
+  if (e.sets.length >= MAX_SETS_PER_ENTRY) return null;
   const last = e.sets[e.sets.length - 1];
   const s = newSet(e.sets.length, last ? { weight: last.weight, reps: last.reps, type: last.type === 'warmup' ? 'normal' : last.type } : {});
   e.sets.push(s);
