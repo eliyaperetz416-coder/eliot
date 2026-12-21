@@ -1617,6 +1617,98 @@ for (const lang of ['he', 'en']) {
     assert.equal(url, 'function');
   });
 
+  await check(`${lang}: year recap, this year's best, goal for an exercise, monthly backup reminder (Elia 21.12)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    const BENCH = 'barbell-bench-press-medium-grip';
+    await page.goto(`${base}#/ranks`);
+    await page.evaluate(async (id) => {
+      const { store, todayKey } = await import('/src/ui/store.js');
+      const set = { done: true, weight: 100, reps: 5, type: 'normal', metric: 116.7, oneRM: 116.7 };
+      store.workouts.push({ id: 'smoke-year-1', dateKey: todayKey(), startedMs: Date.now() - 5000, endedMs: Date.now() - 4000, entries: [{ exerciseId: id, sets: [set, set] }], stats: { workingSets: 2, volume: 1000, prs: 1, durationSec: 3600 } });
+    }, BENCH);
+    // the year, next to this week / last week
+    await page.goto(`${base}#/recap`);
+    await page.waitForSelector('.recap-week');
+    const year = await page.evaluate(async () => (await import('/src/ui/store.js')).todayKey().slice(0, 4));
+    await page.getByRole('button', { name: year, exact: true }).click();
+    await page.waitForSelector('.recap-year');
+    assert.equal(await page.locator('.recap-month').count(), 12, 'twelve months');
+    assert.ok(await page.locator('.recap-month.on').count() >= 1, 'this month is filled');
+    assert.equal(await page.locator('.recap-grid .stat').count(), 6, 'six numbers');
+    assert.match(await page.textContent('.recap-grid [data-stat="heaviest"] .stat-v'), /^\d[\d.,]*\s/, 'the heaviest set shows a weight (other checks may have done heavier ones)');
+    assert.equal(await page.locator('.recap .btn-block').count(), 1, 'one share button');
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('.recap .btn-block')]); // headless Chromium cannot share files, so the picture downloads
+    assert.match(dl.suggestedFilename(), /year/, 'the year picture');
+    await dl.saveAs(`${shots}${lang}-year-card.png`);
+    await page.waitForTimeout(1200); // the screen's entrance animation
+    await page.screenshot({ path: `${shots}${lang}-recap-year.png`, fullPage: true });
+    // this year's best on the exercise page, and a goal
+    await page.goto(`${base}#/exercise/${BENCH}`);
+    await page.waitForSelector('[data-year-best]');
+    assert.ok((await page.textContent('[data-year-best]')).includes(year), "this year's best names the year");
+    await page.getByRole('button', { name: T('קבע יעד', 'Set a goal') }).click();
+    await page.waitForSelector('.sheet input');
+    await page.click('.sheet .btn-primary'); // empty: refused, the sheet stays
+    assert.equal(await page.locator('.sheet').count(), 1, 'an empty goal is not saved');
+    await page.fill('.sheet input', '200');
+    await page.click('.sheet .btn-primary');
+    await page.waitForSelector('.goal-row');
+    assert.ok((await page.textContent('.goal-row')).includes('200'), 'the goal is shown');
+    assert.equal(await page.locator('.goal-bar i').evaluate((el) => el.style.width), '58%', '116.7 of 200');
+    await page.waitForTimeout(600); // the sheet closing
+    await page.screenshot({ path: `${shots}${lang}-goal.png`, fullPage: true });
+    // a goal the best already reached: celebrated once, shown as reached
+    await page.click('.goal-row');
+    await page.fill('.sheet input', '100');
+    await page.click('.sheet .btn-primary');
+    await page.waitForSelector('.goal-row.reached');
+    await page.evaluate(async () => { const { saveGoal } = await import('/src/ui/store.js'); await saveGoal('barbell-bench-press-medium-grip', null); });
+    // two other screens in between: going straight "back" would show the screen kept alive from before
+    await page.goto(`${base}#/ranks`);
+    await page.waitForSelector('.screen');
+    await page.goto(`${base}#/exercise/plank`);
+    await page.waitForSelector('.best-host');
+    await page.goto(`${base}#/exercise/${BENCH}`);
+    await page.getByRole('button', { name: T('קבע יעד', 'Set a goal') }).waitFor({ timeout: 8000 }); // back to "Set a goal": the removed goal is gone
+    assert.equal(await page.locator('.goal-row').count(), 0);
+    // the bell offers a backup after 4 weeks without one, only on a phone without an account
+    await page.evaluate(async () => { const { updateSettings } = await import('/src/ui/storage.js'); await updateSettings({ lastExportAt: Date.now() - 40 * 86400000, reminderSnoozedUntil: null }); });
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-bell');
+    await page.click('.today-bell');
+    await page.waitForSelector('.sheet .bell-list');
+    assert.equal(await page.locator('.sheet .backup-due').count(), 0, 'signed in: the account holds the data, no backup card');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    const session = await page.evaluate(async () => { const { dbGet, dbDelete } = await import('/src/ui/db.js'); const v = await dbGet('kv', 'session'); await dbDelete('kv', 'session'); return v; });
+    await reloadPage(page);
+    await page.waitForSelector('.tabbar');
+    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); if (!store.workouts.length) store.workouts.push({ id: 'smoke-year-2', dateKey: '2026-01-02', startedMs: Date.parse('2026-01-02T10:00:00Z'), endedMs: Date.parse('2026-01-02T11:00:00Z'), entries: [], stats: {} }); });
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.today-bell');
+    await page.click('.today-bell');
+    await page.waitForSelector('.sheet .backup-due');
+    await page.getByRole('button', { name: T('הזכר לי בעוד שבוע', 'Remind me in a week') }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    const snooze = await page.evaluate(async () => (await import('/src/ui/storage.js')).getSettings().reminderSnoozedUntil);
+    assert.ok(snooze > Date.now() + 6 * 86400000, 'snoozed for a week');
+    await page.click('.today-bell');
+    await page.waitForSelector('.sheet .bell-list');
+    assert.equal(await page.locator('.sheet .backup-due').count(), 0, 'snoozed: no card');
+    await page.keyboard.press('Escape');
+    // put the phone back as it was: signed in, no reminder state, none of the test workouts
+    await page.evaluate(async (v) => {
+      const { updateSettings } = await import('/src/ui/storage.js');
+      await updateSettings({ lastExportAt: null, reminderSnoozedUntil: null });
+      const { dbPut } = await import('/src/ui/db.js'); if (v) await dbPut('kv', v, 'session');
+      const { store } = await import('/src/ui/store.js');
+      store.workouts = store.workouts.filter((w) => !String(w.id).startsWith('smoke-year-'));
+    }, session);
+    await reloadPage(page);
+    await page.waitForSelector('.tabbar');
+    assert.equal(await page.locator('.signin-banner').count(), 0, 'signed in again');
+  });
+
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {
     const T = (he, en) => L(lang, he, en);
     // the chat refreshes every few seconds and redraws the strip: a tap that lands mid-redraw is tried again

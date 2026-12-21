@@ -5,9 +5,11 @@ import { searchExercises } from '../core/search.mjs';
 import { emptyState, exThumb, openSheet, segmented } from './components.js';
 import { loadData, data } from './data.js';
 import { muscleMap } from './muscle-map.js';
-import { store, noteOf } from './store.js';
+import { store, noteOf, todayKey } from './store.js';
 import { openNoteSheet } from './exercise-note.js';
 import { e1rmSeries } from '../core/charts.mjs';
+import { yearBest } from '../core/year.mjs';
+import { goalRow, announceGoals } from './goals.js';
 import { tierFor } from '../core/ranks.mjs';
 import { openNeedSheet } from './need.js';
 import { button } from './components.js';
@@ -175,7 +177,16 @@ function lastSession(ex) {
   return null;
 }
 
+/** The card is redrawn in place when a goal changes. */
 function bestCard(ex) {
+  const host = h('div', { class: 'best-host' });
+  const draw = () => host.replaceChildren(bestInner(ex, draw));
+  draw();
+  announceGoals(); // a goal your best has reached since the last visit (a toast, once)
+  return host;
+}
+
+function bestInner(ex, redrawBest) {
   const series = e1rmSeries(store.workouts, ex.id, data().byId);
   if (!series.length) return h('section', { class: 'card' }, h('p', { text: t('exercise.best.empty') }));
   const best = Math.max(...series.map((p) => p.v));
@@ -184,6 +195,9 @@ function bestCard(ex) {
   const kids = [h('div', { class: 'bw-now display num', text: `${formatNum(best, 1)}${unit}` }),
     h('p', { class: 'row-sub', text: ex.ranked && ex.type !== 'time' && ex.type !== 'cardio' ? t('exercise.best.e1rm') : t('exercise.best.metric') })];
   kids.push(progressMini(series, unit)); // OUR DESIGN (round 6): removable mini chart, delete this line + progressMini() + its CSS block
+  const yr = todayKey().slice(0, 4), yb = yearBest(store.workouts, ex.id, Number(yr), data().byId); // OUR DESIGN (Elia 21.12): this year's best next to the all-time best
+  if (yb != null) kids.push(h('p', { class: 'row-sub', 'data-year-best': yr, text: t('exercise.yearBest', { y: yr, n: `${formatNum(yb, 1)}${unit}` }) }));
+  kids.push(goalRow(ex, best, unit, redrawBest)); // OUR DESIGN (Elia 21.12): a goal for this exercise, compared with the best above
   if (b) { const tr = tierFor(b.rating); kids.push(h('p', { text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` })); }
   const last = lastSession(ex);
   if (last) kids.push(h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: t('exercise.last', { date: formatDate(last.when) }) }), h('bdi', { class: 'num', dir: 'ltr', text: last.text })));

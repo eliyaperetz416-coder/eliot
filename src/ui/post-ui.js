@@ -14,6 +14,7 @@ import { stretchCard } from './stretch.js';
 import { tierFor } from '../core/ranks.mjs';
 import { button, emptyState, openSheet, backLink } from './components.js';
 import { data } from './data.js';
+import { announceGoals } from './goals.js';
 import { store, commitPost, clearDraft, bodyweightKg, saveRoutine, saveMakeup } from './store.js';
 import { getSettings } from './storage.js';
 import { crew, syncStats, sendMessage } from './crew-state.js';
@@ -64,6 +65,7 @@ export function openFinishSheet() {
     const after = result.summary.overallAfter;
     const g = applyPost({ game: store.game, workout: result.workout, workouts: result.workouts, byId, now, overallRankIndex: after.pending ? -1 : rankIndex(after.rating), customCount: store.custom.length, plansCount: store.plans.length, achievements: data().achievements, pool: data().quests });
     await commitPost(result, g.game);
+    announceGoals(); // a goal this workout reached: a toast (OUR DESIGN, 21.12)
     if (missed.length) await saveMakeup({ name: w.name || '', entries: missed, createdMs: now });
     syncStats(true);
     lastResult = { ...result, game: g.game, rewards: g.rewards, routineUpdate: await updateSavedWorkout(result.workout) };

@@ -1263,6 +1263,9 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .recap-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
 .recap-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-mute); }
 .recap-day.on.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.recap-year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.recap-month { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); color: var(--text-mute); font-size: 11px; }
+.recap-month.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
 .recap-sub { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
 .recap-delta { flex: none; font-size: 13px; font-weight: 700; color: var(--text-mute); }
 .recap-delta.up { color: var(--ok); }
@@ -1343,3 +1346,10 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .bonus-more summary { cursor: pointer; color: var(--accent); font-weight: 600; padding-block: 8px; }
 .bonus-more .bonus-row { padding-block: 4px; }
 .wod-tap { cursor: pointer; }
+
+/* Goal for one exercise (OUR DESIGN, 21.12) */
+.goal-row { display: grid; gap: 6px; width: 100%; padding: 10px 0 2px; background: none; border: 0; color: var(--text); text-align: start; font: inherit; cursor: pointer; }
+.goal-text { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.goal-bar { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.goal-row.reached .goal-text { color: var(--accent); }
