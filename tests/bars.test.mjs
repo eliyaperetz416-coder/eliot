@@ -160,3 +160,25 @@ test('a bar with published numbers has its own threshold; every other set rates 
   // a set with no bar is rated the same as in the app before this feature (here: the known 563 for 100 x 5 bench at 80 kg)
   assert.equal(r(workout([{ ex: BENCH, sets: [[100, 5]] }], T0)), 563);
 });
+
+test('"what do I need" on the hex bar asks for 7% more weight than on the straight bar for the same rank', async () => {
+  const { nextTargets } = await import('../src/core/views.mjs');
+  const { ratedAs } = await import('../src/core/bars.mjs');
+  const DEAD = byId['barbell-deadlift'];
+  const std = nextTargets(DEAD, 500, 80, 'm', 5), hex = nextTargets(ratedAs(DEAD, 'fw-hex'), 500, 80, 'm', 5);
+  const f = (x) => (x.division ?? x.tier).load;
+  assert.ok(Math.abs(f(hex) / f(std) - 1.07) < 0.01, `${f(hex)} vs ${f(std)}`);
+  assert.deepEqual(nextTargets(ratedAs(DEAD, null), 500, 80, 'm', 5), std);
+});
+
+test('two bars in one workout: the same exercise added twice, each entry with its own bar and its own records', () => {
+  const w = W.newWorkout({ now: T0 });
+  const e1 = W.addEntry(w, BENCH, { sets: 0 }), e2 = W.addEntry(w, BENCH, { sets: 0 });
+  W.setEntryBar(w, e2.id, BENCH, 'fw-swiss');
+  let t = T0;
+  for (const [e, kg] of [[e1, 100], [e2, 70]]) { const s = W.addSet(w, e.id); Object.assign(s, { weight: kg, reps: 5 }); completeSet({ workout: w, entryId: e.id, idx: s.idx, now: (t += 1000), bodyweightKg: 80, sex: 'm', workouts: [], byId }); }
+  const r = postWorkout({ draft: w, workouts: [], now: t + 1000, byId });
+  assert.equal(r.workout.entries.length, 2);
+  assert.ok(r.workout.entries.every((e) => e.sets[0].prFirst));
+  assert.deepEqual(Object.keys(barBests(r.workouts, byId)).sort(), [BENCH.id, `${BENCH.id}@fw-swiss`].sort());
+});
