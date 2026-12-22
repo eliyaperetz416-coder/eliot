@@ -669,3 +669,13 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## The set row on the workout screen (25.12)
 - **OUR DESIGN.** On the workout screen "Previous" (the last time) sits inside each set's row; a tap on it fills a set that is not ticked yet. The plates per side are shown only under the set you are on, and follow the number in the box, typed or grey.
+## Feedback inbox: report a problem or an idea
+- **Settings > "Report a problem or idea"** (and a "Report this problem" button on the "something went wrong" screen) opens a short form: what it is (problem / idea / other) and free text up to 1000 characters. OUR DESIGN.
+- It is sent straight to a closed table on the server (`feedback`, migration 049), the same way as exercise requests: no name, no email; only the text, its kind, the app version and where the form was opened. The phone is known only by the same random device code as exercise requests (its sha256 on the server).
+- Limits: 5 messages a day per phone, 200 a day overall, at most 1000 waiting. If sending fails, the text stays in the form so nothing is lost.
+- Claude reads the new messages when Elia asks (steps in `docs/REQUESTS.md`). There is no in-app answer yet.
+- **Morning report:** the 07:31 owner notification gets one more figure, "משוב חדש N" (feedback messages still marked new). It is only a number: not an alert, and the text is never put in the notification (Elia, 21.12: it helps find problems we do not notice). OUR DESIGN.
+
+## Index for deleting members, and an atomic chat throttle (security, 22.12)
+- **OUR DESIGN.** Migration 050. `messages.member_id` is a foreign key with ON DELETE SET NULL but had no index, so every deleted member (leave, kick, account delete, the daily cleanup) scanned the whole messages table. A partial index (`where member_id is not null`) fixes it; in a lab with 200,000 messages one member delete went from 14.7 ms to 3.3 ms. The other member foreign keys (push_subs, member_history) already start with `member_id` in their primary key; `crew_gifts` and `crew_returns` have none but are tiny, so no index was added.
+- **OUR DESIGN.** The 1.5 s chat throttle in `post_message` was read first and written later, so two truly simultaneous calls with the same token could both pass. Now one `UPDATE members SET last_post_at = now() WHERE ... last_post_at is null or older than 1500 ms` is the check and the set together (the second call waits on the row, then gets `too_fast`). Same error codes and return value; the honeypot/clean_chat and the 500-message trim are untouched. Not seen in practice (the attacker could not reproduce it); closed because it is cheap.
