@@ -32,7 +32,9 @@ export function yearRecap(workouts, year, byId = {}) {
   }
   let top = null;
   for (const [id, sets] of perEx) if (byId[id] && (!top || sets > top.sets)) top = { id, sets };
-  const sum = (f) => list.reduce((n, w) => n + (Number(f(w)) || 0), 0);
+  // Security nightly 2026-12-22 (OUR DESIGN): each stat is clamped (0..1e9) so a bad stats value never shows Infinity in the recap
+  const STAT_MAX = 1e9;
+  const sum = (f) => Math.min(STAT_MAX, list.reduce((n, w) => { const v = Number(f(w)); return n + (Number.isFinite(v) ? Math.min(STAT_MAX, Math.max(0, v)) : 0); }, 0));
   return {
     year, empty: list.length === 0, months, top, heaviest,
     current: { workouts: list.length, days: days.size, sets: sum((w) => w.stats?.workingSets), volume: sum((w) => w.stats?.volume), prs: sum((w) => w.stats?.prs), minutes: Math.round(sum((w) => w.stats?.durationSec) / 60) },

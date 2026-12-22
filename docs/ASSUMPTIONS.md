@@ -630,3 +630,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - Limits: 5 messages a day per phone, 200 a day overall, at most 1000 waiting. If sending fails, the text stays in the form so nothing is lost.
 - Claude reads the new messages when Elia asks (steps in `docs/REQUESTS.md`). There is no in-app answer yet.
 - **Morning report:** the 07:31 owner notification gets one more figure, "משוב חדש N" (feedback messages still marked new). It is only a number: not an alert, and the text is never put in the notification (Elia, 21.12: it helps find problems we do not notice). OUR DESIGN.
+
+## Security nightly 2026-12-22: merge limits, backup-reminder times, recap numbers
+- **OUR DESIGN.** Merging two valid copies never makes one the app refuses: `blobs`, `renames` and `bases` are cut to 2000 keys each (this phone's keys first, the other copy fills the rest). More than 2000 keys in one of them counts as "account full" (`overCaps`), not a stuck "invalid-local".
+- **OUR DESIGN.** `lastExportAt` is kept only as a real time (0 up to now + 1 day), `reminderSnoozedUntil` the same up to now + 31 days (a snooze is 7 days ahead); anything else becomes empty, so a bad backup cannot silence the backup reminder.
+- **OUR DESIGN.** Each year-recap number (sets, volume, PRs, minutes) is limited to 0..1,000,000,000, so the recap never shows "∞".
