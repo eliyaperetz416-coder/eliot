@@ -54,6 +54,10 @@ export function migrateSettings(raw) {
   if (s.lang != null && !['he', 'en'].includes(s.lang)) { s = { ...s }; delete s.lang; }
   // Only true / false are kept for the four "show" switches (a bad backup cannot put anything else there).
   for (const k of [...GAME_PARTS, 'stretchAfter']) if (typeof s[k] !== 'boolean') { s = { ...s }; delete s[k]; }
+  // Security nightly 2026-12-22 (OUR DESIGN): the backup-reminder times are kept only as real times (0 .. now + 1 day), else null
+  const okTime = (v, ahead) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= Date.now() + ahead ? v : null);
+  // (a snooze is set 7 days ahead, so it may be up to 31 days in the future; the last backup at most 1 day)
+  s = { ...s, lastExportAt: okTime(s.lastExportAt, 86400000), reminderSnoozedUntil: okTime(s.reminderSnoozedUntil, 31 * 86400000) };
   s = { ...s, pauses: cleanPauses(s.pauses) }; // a bad or changed backup cannot add days
   return { ...DEFAULT_SETTINGS, ...s };
 }

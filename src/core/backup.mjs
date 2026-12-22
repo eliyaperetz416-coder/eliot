@@ -139,6 +139,8 @@ export function overCaps(d) {
   if (!d || typeof d !== 'object') return false;
   for (const [k, n] of Object.entries(MAX_COUNTS)) if ((d[k]?.length ?? 0) > n) return true;
   if ((d.deleted?.workouts?.length ?? 0) > 600) return true;
+  // 2026-12-22 (OUR DESIGN): too many keys in the three maps is also "account full" (not a stuck 'invalid-local')
+  for (const k of ['blobs', 'renames', 'bases']) if (d[k] && typeof d[k] === 'object' && Object.keys(d[k]).length > MAP_KEYS_MAX) return true;
   // (2026-12-21) too many exercises / sets inside ONE workout is not "account full": it is a malformed workout the app repairs (clampWorkout), so it is not counted here
   // same totals validData refuses (sets across all workouts, entries across all workouts)
   if ((d.workouts ?? []).reduce((n, w) => n + (w?.entries?.length ?? 0), 0) > MAX_TOTAL_ENTRIES) return true;
@@ -227,6 +229,22 @@ const union = (cur, inc, key) => { const seen = new Set(cur.map(key)); return [.
  * Profile, game progress and settings stay as they are on this phone, except achievements (union) and the
  * best rank reached (max). If this phone has no workouts yet, the backup's profile and game are taken as they are.
  */
+/** Security nightly 2026-12-22 (OUR DESIGN): validData refuses more than 2000 keys in blobs / renames / bases, so two valid copies must never
+ * merge into one it refuses. This phone's keys come first and win; the other copy's keys fill what is left up to the limit. */
+export const MAP_KEYS_MAX = 2000;
+export function capKeys(mine, other) {
+  const out = {};
+  let n = 0;
+  for (const src of [mine, other]) {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) continue;
+    for (const k of Object.keys(src)) {
+      if (k === '__proto__' || Object.hasOwn(out, k)) continue;
+      if (n >= MAP_KEYS_MAX) return out;
+      out[k] = src[k]; n++;
+    }
+  }
+  return out;
+}
 export function mergeData(cur, inc) {
   const c = { ...EMPTY_DATA, ...cur };
   const i = { ...EMPTY_DATA, ...inc };
@@ -243,9 +261,9 @@ export function mergeData(cur, inc) {
     folders: union(c.folders, i.folders, (x) => x.id),
     plans: union(c.plans, i.plans, (x) => x.id),
     custom: union(c.custom, i.custom, (x) => x.id),
-    blobs: { ...i.blobs, ...c.blobs },
-    renames: { ...i.renames, ...c.renames },
-    bases: { ...i.bases, ...c.bases },
+    blobs: capKeys(c.blobs, i.blobs),
+    renames: capKeys(c.renames, i.renames),
+    bases: capKeys(c.bases, i.bases),
     notes: cleanNotes({ ...i.notes, ...c.notes }), // the note on this phone wins
     requests: union(c.requests, i.requests, (x) => x.id),
     model: c.model ?? i.model ?? null, // the one on this phone wins
