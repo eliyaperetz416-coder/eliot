@@ -1839,6 +1839,27 @@ for (const lang of ['he', 'en']) {
       assert.equal(await page.locator('.crew-row').count(), 2, 'nobody is removed');
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
       dan.statsAtMs = null;
+      // the weekly winner (Elia 22.12, migration 049): a crown next to last week's winner and a list of the last winners
+      {
+        const grp = [...fake.groups.values()][0];
+        assert.equal(await page.locator('.crew-crown').count(), 0, 'no crown before a winner exists');
+        const prevWeek = await page.evaluate(async () => { const { weekStart } = await import('./src/core/crew.mjs'); const { todayKey } = await import('./src/ui/store.js'); const d = new Date(Date.parse(`${weekStart(todayKey())}T12:00:00Z`) - 7 * 86400000); return d.toISOString().slice(0, 10); });
+        const older = new Date(Date.parse(`${prevWeek}T12:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10);
+        grp.winners = [{ week: older, id: grp.members[0].id, nickname: 'Elia', volume: 4100 }, { week: prevWeek, id: dan.id, nickname: 'Dan', volume: 12345 }, { week: '2026-13-45', id: 'x', nickname: 'Bad', volume: 5 }];
+        await page.reload(); await page.waitForSelector('#crew-say'); await openBoard(page); await page.waitForSelector('.sheet .crew-board');
+        assert.equal(await page.locator('.crew-row[data-nick="Dan"] .crew-crown').count(), 1, 'the crown sits next to last week\'s winner');
+        assert.equal(await page.locator('.crew-crown').count(), 1, 'only one crown');
+        assert.match(await page.textContent('.crew-week-last'), /Dan/, 'the winner line');
+        assert.match(await page.textContent('.crew-week-last'), /12,?345/, 'with the volume');
+        await page.screenshot({ path: `${shots}${lang}-crew-winner.png` });
+        await page.locator('.crew-winners-open').click();
+        await page.waitForSelector('.crew-winners .row');
+        assert.equal(await page.locator('.crew-winners .row').count(), 2, 'the list holds the two real winners, the broken row is dropped');
+        assert.match(await page.textContent('.crew-winners .row'), /Dan/, 'newest first');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+        await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+        grp.winners = [];
+      }
       await closeAll(page); await page.locator('.crew-gear').click();
       await page.waitForSelector('.sheet .crew-push h2');
       await page.keyboard.press('Escape');

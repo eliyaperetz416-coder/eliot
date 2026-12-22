@@ -103,6 +103,8 @@ export function createFakeCrew() {
     suspend_member() { fail('removed'); },
     set_adjust() { fail('removed'); },
     give_drachmas() { fail('removed'); },
+    /** Like crew_winners (migration 049): tests put rows into group.winners. */
+    crew_winners({ p_token }) { const { group: g } = me(p_token); return [...(g.winners ?? [])].sort((a, b) => (a.week < b.week ? 1 : -1)).slice(0, 8); },
     claim_gifts({ p_token }) { const m = me(p_token).member; const n = m.gifts ?? 0; m.gifts = 0; return n; },
     rename_group({ p_token, p_name }) {
       const { group: g, member: m } = me(p_token); if (!m.leader) fail('not_leader');

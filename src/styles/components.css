@@ -1321,6 +1321,7 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 /* Crew weekly challenge (OUR DESIGN, 15.12) */
 .crew-week { display: grid; gap: 4px; margin-block-end: var(--s-3); }
 .crew-week-head { display: flex; align-items: center; gap: var(--s-2); color: var(--accent); }
+.crew-week-head svg { width: 22px; height: 22px; flex: none; }
 .crew-week-line { font-weight: 700; }
 .crew-week .row-sub { margin: 0; }
 
@@ -1362,3 +1363,9 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .ys-big { font-size: 44px; line-height: 1.05; color: var(--accent); }
 .year-card { display: grid; gap: 4px; }
 .year-card .btn { margin-block-start: 6px; }
+/* Weekly winners (OUR DESIGN, Elia 22.12): the crown next to last week's winner and the list of the last 8 winners */
+.crew-week-last { display: flex; align-items: center; gap: var(--s-2); color: var(--text); }
+.crew-week-last svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+.crew-winners-open { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 44px; padding: 0; background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.crew-crown { display: inline-flex; vertical-align: middle; margin-inline-start: 6px; color: var(--accent); }
+.crew-crown svg { width: 18px; height: 18px; display: block; }
