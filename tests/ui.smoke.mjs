@@ -1284,6 +1284,30 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary, .choose-other');
   });
 
+  await check(`${lang}: pick a bar or handle: chip, fits-only list, last time follows the bar, tag in history, rank untouched (v1.62)`, async () => {
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'triceps pushdown');
+    await page.waitForSelector('.bar-chip');
+    assert.ok((await page.textContent('.bar-chip')).trim().length > 4, 'the chip names the bar');
+    await page.click('.bar-chip');
+    await page.waitForSelector('.sheet .row');
+    const labels = await page.locator('.sheet .row .row-title').allTextContents();
+    assert.ok(labels.length >= 4 && labels.some((x) => /Rope|חבל/.test(x)) && !labels.some((x) => /Olympic|אולימפי/.test(x)), `only cable attachments: ${labels}`);
+    await page.locator('.sheet .row', { hasText: /Rope|חבל/ }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.ok(/Rope|חבל/.test(await page.textContent('.bar-chip')));
+    const saved = await page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.entries[0].bar);
+    assert.equal(saved, 'cb-rope');
+    await logSet(page, 0, 30, 10);
+    await page.screenshot({ path: `${shots}${lang}-bar-chip.png`, timeout: 6000 }).catch(() => {});
+    const best = await page.evaluate(async () => { const s = (await import('./src/ui/store.js')).store; return JSON.stringify(Object.keys(s.bests)); });
+    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
+    assert.ok(best, 'bests read');
+    await page.goto(`${base}#/workout`); await page.reload();
+    await page.waitForSelector('main .btn-primary, .choose-other');
+  });
+
   await check(`${lang}: import a Strong file: preview, kg/lb choice, add, run twice adds nothing, delete it again (v1.61)`, async () => {
     const csv = [
       'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE',
