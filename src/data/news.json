@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.61.7",
+  "he": [
+   "אפשר לבחור באיזה מוט או ידית עושים כל תרגיל (חבל, מוט EZ, מוט משושה ועוד). לכל מוט שיא משלו, והדרגה שלכם נשארת כמו שהיא."
+  ],
+  "en": [
+   "You can now pick the bar or handle for each exercise (rope, EZ bar, hex bar and more). Each bar keeps its own records, and your rank stays as it is."
+  ]
+ },
+ {
   "v": "1.61.6",
   "he": [
    "עדכון שקט: הצוות שלנו מצא ותיקן בעיות אבטחה, וגם שיפר את השרת. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
