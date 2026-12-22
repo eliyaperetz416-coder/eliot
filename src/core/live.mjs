@@ -17,7 +17,7 @@ export function completeSet({ workout, entryId, idx, now, bodyweightKg, sex, wor
   if (!s) throw new Error('set not found');
   s.done = true; s.doneAt = now; s.bwAtSet = bodyweightKg;
   workout.sex = sex; workout.updatedMs = now;
-  computeWorkout(workout, buildEvents(workouts), byId);
+  computeWorkout(workout, buildEvents(workouts, byId), byId);
   return feedbackOf(s);
 }
 
@@ -25,7 +25,7 @@ export function reopenSet({ workout, entryId, idx, now, workouts, byId }) {
   const { s } = find(workout, entryId, idx);
   if (!s) throw new Error('set not found');
   s.done = false; delete s.doneAt; delete s.bwAtSet; workout.updatedMs = now;
-  computeWorkout(workout, buildEvents(workouts), byId);
+  computeWorkout(workout, buildEvents(workouts, byId), byId);
 }
 
 export function feedbackOf(s) {
@@ -38,7 +38,7 @@ export function feedbackOf(s) {
 
 /** Recompute ratings / PR flags of the draft after an edit to a done set. */
 export function refreshWorkout(workout, workouts, byId) {
-  computeWorkout(workout, buildEvents(workouts), byId);
+  computeWorkout(workout, buildEvents(workouts, byId), byId);
 }
 
 /** Sets the user typed numbers into but never ticked with the V (people often fill the numbers and forget the tick).
