@@ -1304,6 +1304,16 @@ for (const lang of ['he', 'en']) {
     const best = await page.evaluate(async () => { const s = (await import('./src/ui/store.js')).store; return JSON.stringify(Object.keys(s.bests)); });
     await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
     assert.ok(best, 'bests read');
+    // "what do I need": a bar with its own threshold (hex bar deadlift) is a choice in the sheet and asks for a different load
+    await page.evaluate(async () => { const { openNeedSheet } = await import('./src/ui/need.js'); const { data } = await import('./src/ui/data.js'); const { store } = await import('./src/ui/store.js'); store.bests['barbell-deadlift'] = { rating: 500, reps: 5, weight: 150 }; openNeedSheet(data().byId['barbell-deadlift']); delete store.bests['barbell-deadlift']; });
+    await page.waitForSelector('.sheet .chips-wrap');
+    const loadOf = async () => (await page.locator('.sheet .need-load').first().textContent()).match(/[\d.]+/)[0];
+    const stdLoad = Number(await loadOf());
+    await page.locator('.sheet .chips-wrap').first().locator('.chip').nth(1).click();
+    await page.waitForFunction(() => document.querySelectorAll('.sheet .chips-wrap')[0]?.querySelectorAll('.chip')[1]?.getAttribute('aria-pressed') === 'true');
+    const hexLoad = Number(await loadOf());
+    assert.ok(hexLoad > stdLoad, `hex bar needs more weight: ${hexLoad} vs ${stdLoad}`);
+    await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.sheet')?.remove?.());
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary, .choose-other');
   });
