@@ -1839,7 +1839,7 @@ for (const lang of ['he', 'en']) {
       assert.equal(await page.locator('.crew-row').count(), 2, 'nobody is removed');
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
       dan.statsAtMs = null;
-      // the weekly winner (Elia 22.12, migration 049): a crown next to last week's winner and a list of the last winners
+      // the weekly winner (Elia 22.12, migration 051): a crown next to last week's winner and a list of the last winners
       {
         const grp = [...fake.groups.values()][0];
         assert.equal(await page.locator('.crew-crown').count(), 0, 'no crown before a winner exists');

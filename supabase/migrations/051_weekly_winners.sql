@@ -1,5 +1,5 @@
--- 049: the weekly challenge winner is remembered (Elia 22.12: "crown + list of winners").
--- OUR DESIGN 049: every Monday 00:30 UTC the server picks, for each crew, the member who lifted the most volume in the week that just ended
+-- 051: the weekly challenge winner is remembered (Elia 22.12: "crown + list of winners").
+-- OUR DESIGN 051: every Monday 00:30 UTC the server picks, for each crew, the member who lifted the most volume in the week that just ended
 -- (same rule as the app's weekly card: at least two members in the race, only numbers sent during that week, most volume first, then level,
 -- then nickname) and keeps one row per crew per week for the last 8 weeks. The app shows a crown next to last week's winner for one week and a
 -- list of the last 8 winners. No prize with a value (the numbers come from each phone, so only a crown that is worth nothing is safe to give).

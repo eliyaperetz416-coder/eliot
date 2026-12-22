@@ -110,7 +110,7 @@ export function weeklyLeader(members, todayKey) {
 }
 
 /**
- * OUR DESIGN (Elia 22.12, "crown + list of winners"): the server keeps each finished week's winner (migration 049, the last 8 weeks).
+ * OUR DESIGN (Elia 22.12, "crown + list of winners"): the server keeps each finished week's winner (migration 051, the last 8 weeks).
  * Whatever it sends is cleaned here: at most 8 rows, a real Monday date, a short name, a sane volume. Anything else is dropped.
  */
 export function cleanWinners(list) {
