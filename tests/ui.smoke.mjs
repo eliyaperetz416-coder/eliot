@@ -609,6 +609,69 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary');
   });
 
+  await check(`${lang}: a V on an empty set says what is missing and puts the cursor in the empty box (23.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'Hollow Body');
+    const card = page.locator('.ent-card').first();
+    if (!(await card.locator('.set-row').count())) { await card.locator('.ent-row').click(); await card.locator('.set-row').first().waitFor(); }
+    await card.locator('.set-v').first().click();
+    await page.waitForSelector('.toast');
+    assert.match(await page.textContent('.toast'), /Fill in the weight|מלאו קודם/, 'the message');
+    assert.equal(await page.evaluate(() => { const a = document.activeElement; return a?.classList.contains('set-input') && a.value === ''; }), true, 'the cursor sits in an empty box');
+    assert.equal(await page.locator('.ent-card .set-row.done').count(), 0, 'nothing is ticked');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Escape');
+    await page.click('.live-head .btn');
+    await page.waitForSelector('.sheet .btn-danger');
+    await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.sheet .btn-danger');
+    await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.live-head', { state: 'detached' });
+  });
+
+  await check(`${lang}: the exercise picker puts what you trained lately first (23.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    if (!(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length))) await postThree(page);
+    await page.goto(`${base}#/workout`);
+    const last = await page.evaluate(async () => {
+      const { store } = await import('./src/ui/store.js'); const { data } = await import('./src/ui/data.js'); const { getLanguage } = await import('./src/core/i18n.mjs');
+      const w = [...store.workouts].sort((a, b) => (b.startedMs ?? 0) - (a.startedMs ?? 0))[0];
+      const ex = data().byId[w.entries[0].exerciseId]; return getLanguage() === 'he' ? ex.nameHe : ex.nameEn;
+    });
+    await startEmpty(page);
+    assert.equal((await page.locator('.picker .pick-row .row-title').first().textContent()).trim(), last, 'the exercise of the latest workout is first');
+    await page.fill('.picker .search-input', 'squat'); await page.waitForTimeout(350);
+    assert.ok(await page.locator('.picker .pick-row').count() > 1, 'a search still lists everything that matches');
+    await page.keyboard.press('Escape');
+    await page.click('.live-head .btn'); await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.live-head', { state: 'detached' });
+  });
+
+  await check(`${lang}: a reload on the result page lands in History, not on an empty page (23.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    if (!(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length))) await postThree(page);
+    await page.goto(`${base}#/result`); await page.reload();
+    await page.waitForFunction(() => location.hash === '#/history');
+  });
+
+  await check(`${lang}: the exercise filter sheet has a Clear filters button that puts every filter back (23.12)`, async () => {
+    await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
+    const all = await page.locator('.ex-row').count();
+    await page.click('.filter-btn'); await page.waitForSelector('.sheet');
+    assert.equal(await page.locator('.sheet .filter-clear').count(), 0, 'nothing to clear yet');
+    await page.locator('.sheet .chip-select').nth(1).click(); // the first muscle group
+    await page.waitForTimeout(250);
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.ok(await page.locator('.ex-row').count() < all, 'the list got shorter');
+    await page.click('.filter-btn'); await page.waitForSelector('.sheet .filter-clear');
+    await page.click('.sheet .filter-clear');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('.ex-row').count(), all, 'every exercise is back');
+  });
+
   await check(`${lang}: ranks tab with data (map, groups, table, need sheet, recovery), progress, card, exercise best`, async () => {
     await postThree(page);
     await page.goto(`${base}#/ranks`);
@@ -1842,6 +1905,17 @@ for (const lang of ['he', 'en']) {
       assert.equal(await page.locator('.crew-row').count(), 2, 'nobody is removed');
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
       dan.statsAtMs = null;
+      // no connection on the first load: a message and a retry button, not bars that never fill (23.12)
+      await ctx.unroute(/supabase\.co\/rest\/v1\/rpc\//);
+      await ctx.route(/supabase\.co\/rest\/v1\/rpc\//, (r) => r.abort());
+      await page.reload();
+      await page.waitForSelector('.crew-offline');
+      assert.equal(await page.locator('.crew-offline button').count(), 1, 'a retry button');
+      assert.equal(await page.locator('.skel-list').count(), 0, 'no endless loading bars');
+      await ctx.unroute(/supabase\.co\/rest\/v1\/rpc\//);
+      await fake.install(ctx);
+      await page.locator('.crew-offline button').click();
+      await page.waitForSelector('#crew-say');
       await closeAll(page); await page.locator('.crew-gear').click();
       await page.waitForSelector('.sheet .crew-push h2');
       await page.keyboard.press('Escape');
@@ -2026,6 +2100,15 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/settings`);
     await page.waitForSelector('.screen h1');
     await page.waitForSelector(`.row:has-text("tester@example.com")`);
+    // signing out asks first (23.12): cancel keeps you signed in on the same page
+    await page.locator('.row', { hasText: T('יציאה מהחשבון', 'Sign out') }).first().click();
+    await page.waitForSelector('.sheet .btn-danger');
+    assert.match(await page.textContent('.sheet .btn-danger'), T(/יציאה מהחשבון/, /Sign out/));
+    await page.locator('.sheet .btn-ghost').click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.equal(await page.evaluate(() => location.hash), '#/settings', 'still on Settings after cancel');
+    await page.waitForSelector(`.row:has-text("tester@example.com")`);
+    assert.match(await page.locator('.row', { hasText: T('התראות', 'notifications') }).first().locator('.row-end').textContent(), T(/לא|כן/, /No|Yes/), 'the notifications row shows its state');
     // the account copy goes packed, and Settings says how much of the account's room it uses (OUR DESIGN, 2026-12-13)
     assert.equal(account.uploads.at(-1).packed?.packed, 'gzip-b64-1', 'the upload is packed');
     await page.evaluate(async () => (await import('./src/ui/sync.js')).syncNow());

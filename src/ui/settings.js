@@ -151,11 +151,16 @@ export function settingsScreen({ onLanguage }) {
       list([
         listRow({ title: session?.user?.name || session?.user?.email || '-', sub: session?.user?.email ?? '', icon: 'profile' }),
         listRow({ title: t(`sync.state.${syncState.status}`, {}), sub: session ? spaceLine(syncState.bytes) : '', icon: 'shield' }),
-        listRow({ title: t('set.account.signout'), icon: 'refresh', onClick: async () => {
-          if (session && (await syncNow()) !== 'ok') { showToast({ message: t('set.signout.unsaved'), duration: 6000 }); return; } // save first: nothing may be left only on this phone
-          await signOut();
-          await dbPut('kv', false, 'onboarded').catch(() => {});
-          location.hash = ''; location.reload();
+        listRow({ title: t('set.account.signout'), icon: 'refresh', onClick: () => { // OUR DESIGN (23.12): one tap used to sign you out and send you back to the first screens; now it asks first
+          const ask = openSheet({ title: t('set.account.signout'), content: h('div', { class: 'stack' },
+            button({ label: t('set.account.signout'), variant: 'danger', block: true, onClick: async () => {
+              ask.close();
+              if (session && (await syncNow()) !== 'ok') { showToast({ message: t('set.signout.unsaved'), duration: 6000 }); return; } // save first: nothing may be left only on this phone
+              await signOut();
+              await dbPut('kv', false, 'onboarded').catch(() => {});
+              location.hash = ''; location.reload();
+            } }),
+            button({ label: t('common.cancel'), variant: 'ghost', block: true, onClick: () => ask.close() })) });
         } }),
       ]),
 
@@ -215,7 +220,7 @@ export function settingsScreen({ onLanguage }) {
 
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([
-        listRow({ title: t('set.perm.notify'), icon: 'bolt', onClick: async () => {
+        listRow({ title: t('set.perm.notify'), icon: 'bolt', end: t(typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'set.yes' : 'set.no'), onClick: async () => { // the row shows whether notifications are on (23.12)
           const r = await enablePush();
           if (r === 'on' && crew.local) { try { await enableCrewPush(); } catch { /* the crew switch stays in the crew settings */ } }
           showToast({ message: t(r === 'on' ? 'set.perm.on' : r === 'denied' ? 'set.perm.denied' : r === 'unsupported' ? 'set.perm.unsupported' : 'set.delete.failed'), duration: 5000 });
