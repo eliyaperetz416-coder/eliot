@@ -47,9 +47,18 @@ const pipe = async (bytes, stream) => new Uint8Array(await new Response(new Blob
 export const MAX_UNPACKED_BYTES = 16_000_000;
 // OUR DESIGN: the unpacked text may hold at most 200,000 '[' and '{' characters (1500 workouts x 6 exercises x 4 sets has 58,500; the bomb has ~13,000,000).
 export const MAX_UNPACKED_VALUES = 200_000;
-function tooManyValues(text) {
-  let n = 0;
-  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); if ((c === 91 || c === 123) && ++n > MAX_UNPACKED_VALUES) return true; }
+/** Security nightly 2026-12-23 (OUR DESIGN): 20,000 levels of nested JSON in a few hundred packed bytes made IndexedDB throw RangeError for ever (sync "offline", a new phone never opened).
+ * Real data is about 8 levels deep; the unpacked text may nest at most MAX_UNPACKED_DEPTH levels ('[' / '{' outside strings). */
+export const MAX_UNPACKED_DEPTH = 32;
+export function tooManyValues(text) {
+  let n = 0, depth = 0, inStr = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (inStr) { if (c === 92) i++; else if (c === 34) inStr = false; continue; }
+    if (c === 34) inStr = true;
+    else if (c === 91 || c === 123) { if (++n > MAX_UNPACKED_VALUES || ++depth > MAX_UNPACKED_DEPTH) return true; }
+    else if (c === 93 || c === 125) depth--;
+  }
   return false;
 }
 async function pipeLimited(bytes, stream, limit) {
