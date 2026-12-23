@@ -220,7 +220,7 @@ export function settingsScreen({ onLanguage }) {
 
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([
-        listRow({ title: t('set.perm.notify'), icon: 'bolt', onClick: async () => {
+        listRow({ title: t('set.perm.notify'), icon: 'bolt', end: t(typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'set.yes' : 'set.no'), onClick: async () => { // the row shows whether notifications are on (23.12)
           const r = await enablePush();
           if (r === 'on' && crew.local) { try { await enableCrewPush(); } catch { /* the crew switch stays in the crew settings */ } }
           showToast({ message: t(r === 'on' ? 'set.perm.on' : r === 'denied' ? 'set.perm.denied' : r === 'unsupported' ? 'set.perm.unsupported' : 'set.delete.failed'), duration: 5000 });
