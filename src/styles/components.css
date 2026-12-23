@@ -1351,3 +1351,6 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .bar-row { display: flex; align-items: center; }
 .bar-chip .bar-ico { margin-inline-end: 6px; }
 .bar-tag { display: inline-flex; align-items: center; }
+.bar-ico-auto { display: inline-grid; place-items: center; }
+.bar-ico-auto svg { width: 20px; height: 20px; }
+.bar-check svg { width: 20px; height: 20px; color: var(--accent); }

@@ -1479,6 +1479,55 @@ for (const lang of ['he', 'en']) {
     await page.getByRole('button', { name: T('העלאה אוטומטית', 'Raise automatically') }).waitFor();
   });
 
+  await check(`${lang}: a saved workout keeps the bar: chosen when building, opens with it, a change during the workout is saved back (v1.62)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    const rid = 'r-bar-test';
+    const readEntry = () => page.evaluate(async (rid) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid)).entries[0]; }, rid);
+    await page.goto(`${base}#/workout`);
+    await page.evaluate(async (rid) => {
+      const { dbPut } = await import('./src/ui/db.js');
+      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Bar test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: 'e-bar-test', exerciseId: 'triceps-pushdown', sets: 1, repsMin: 8, repsMax: 12, restSec: 60, weight: 40, notes: '' }] });
+    }, rid);
+    await page.reload();
+    await page.goto(`${base}#/routine/${rid}`);
+    await page.waitForSelector('.ent-card .bar-chip');
+    assert.ok(/As last time|כמו בפעם האחרונה/.test(await page.textContent('.ent-card .bar-chip')), 'a new saved exercise follows the last bar');
+    await page.click('.ent-card .bar-chip');
+    await page.waitForSelector('.sheet .bar-row');
+    assert.ok(await page.locator('.sheet .bar-row .bar-ico svg').count() >= 4, 'each bar has its small picture');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shots}${lang}-routine-bar-sheet.png`, timeout: 6000 }).catch(() => {});
+    await page.locator('.sheet .bar-row', { hasText: /Rope|חבל/ }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.ok(/Rope|חבל/.test(await page.textContent('.ent-card .bar-chip')));
+    const saved = await readEntry();
+    assert.equal(saved.bar, 'cb-rope'); assert.equal(saved.weight, null, 'the planned weight started again for the new bar');
+    await page.screenshot({ path: `${shots}${lang}-routine-bar.png`, fullPage: true });
+    await page.locator('main .btn-primary').first().click();
+    await page.waitForSelector('.set-row');
+    assert.ok(/Rope|חבל/.test(await page.textContent('.ent-card .bar-chip')), 'the workout opens with the saved bar');
+    await page.screenshot({ path: `${shots}${lang}-live-bar.png`, timeout: 6000 }).catch(() => {});
+    await page.click('.ent-card .bar-chip');                      // change it in the middle of the workout
+    await page.waitForSelector('.sheet .bar-row');
+    await page.locator('.sheet .bar-row', { hasText: /Short straight bar|מוט ישר קצר/ }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    const row = page.locator('.ent-card .set-row').first();
+    await row.locator('.set-input').nth(0).fill('35');
+    await row.locator('.set-input').nth(1).fill('10');
+    await row.locator('.set-v').click();
+    await page.waitForTimeout(200);
+    await page.locator('.live-head .btn').click();
+    await page.waitForSelector('.sheet .btn-primary');
+    await page.locator('.sheet .btn-primary').first().click();
+    await page.waitForSelector('main .stats-grid', { timeout: 8000 });
+    assert.ok(await page.locator('.routine-update').count() > 0, 'the result says the saved workout changed');
+    await page.screenshot({ path: `${shots}${lang}-routine-bar-saved.png`, fullPage: true });
+    assert.equal((await readEntry()).bar, 'cb-straight', 'the saved workout took the bar used');
+    await page.evaluate(async (rid) => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', rid); const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }, rid);
+    await page.goto(`${base}#/workout`); await page.reload();
+    await page.waitForSelector('main .btn-primary, .choose-other');
+  });
+
   await check(`${lang}: training calendar shows today, opens the day, month arrows are limited`, async () => {
     const T = (he, en) => L(lang, he, en);
     if (ONLY) await postThree(page);

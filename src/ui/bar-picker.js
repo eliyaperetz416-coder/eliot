@@ -23,12 +23,12 @@ export function openBarSheet({ ex, cur, auto = false, onPick }) {
   const lang = getLanguage();
   let sh;
   const row = (label, bar, iconId, sub) => h('button', { class: 'row bar-row', type: 'button', onclick: () => { sh.close(); onPick(bar); } },
-    iconId ? barIcon(iconId, 'bar-ico bar-ico-lg') : h('span', { class: 'bar-ico bar-ico-lg' }),
+    iconId === 'auto' ? h('span', { class: 'bar-ico bar-ico-lg bar-ico-auto' }, icon('refresh')) : iconId ? barIcon(iconId, 'bar-ico bar-ico-lg') : h('span', { class: 'bar-ico bar-ico-lg' }),
     h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label }), sub ? h('span', { class: 'row-sub', text: sub }) : null),
-    cur === bar ? icon('check') : null);
+    cur === bar ? h('span', { class: 'row-icon bar-check' }, icon('check')) : null);
   sh = openSheet({ title: t('bars.title'), content: h('div', { class: 'stack' },
     h('div', { class: 'list' },
-      auto ? row(t('bars.auto'), undefined, null, t('bars.auto.hint')) : null,
+      auto ? row(t('bars.auto'), undefined, 'auto', t('bars.auto.hint')) : null,
       std ? row(t('bars.default', { name: barName(std.id, lang) }), null, std.id) : row(t('bars.std.none'), null, null),
       list.filter((b) => !b.std).map((b) => row(barName(b.id, lang), b.id, b.id))),
     h('p', { class: 'row-sub', text: auto ? t('bars.hint.saved') : t('bars.hint') })) });
