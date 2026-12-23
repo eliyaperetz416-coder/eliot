@@ -171,3 +171,37 @@ test('warm-up sets planned ahead: automatic share of the working weight, editabl
   R.setWarmupCount(r, e.id, 9);
   assert.equal(e.warmups.length, R.MAX_WARMUPS);
 });
+
+test('the weight follows the exercise: a planned weight never starts below last time, in any saved workout', async () => {
+  const entries = [{ id: 'a', exerciseId: 'bp', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: 60, notes: '' },
+    { id: 'b', exerciseId: 'sq', sets: 2, repsMin: 6, repsMax: 8, restSec: 90, weight: 100, notes: '' },
+    { id: 'c', exerciseId: 'dl', sets: 2, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }];
+  const last = { bp: [{ weight: 50, reps: 8, type: 'warmup' }, { weight: 70, reps: 6, type: 'normal' }, { weight: 67.5, reps: 6, type: 'normal' }],
+    sq: [{ weight: 90, reps: 8, type: 'normal' }], dl: [{ weight: 120, reps: 5, type: 'normal' }, { weight: 110, reps: 5, type: 'normal' }] };
+  const w = R.draftFromEntries(entries, { previous: (id) => last[id] ?? [] });
+  const ws = (i) => w.entries[i].sets.map((s) => s.weight);
+  assert.deepEqual(ws(0), [70, 70, 70], 'planned 60, lifted 70 in another workout: 70');
+  assert.deepEqual(ws(1), [100, 100], 'a lighter last time never lowers the plan');
+  assert.deepEqual(ws(2), [120, 110], 'no planned weight: still follows each set of last time');
+  assert.equal(R.followLast(null, last.bp), null);
+});
+
+test('bumpAllPlannedWeights raises every saved workout that plans less, the started one first', async () => {
+  const mk = (id, weight) => ({ id: `e-${id}-${weight}`, exerciseId: id, sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight, notes: '' });
+  const A = { id: 'A', entries: [mk('bp', 70)], updatedMs: 0 }, B = { id: 'B', entries: [mk('bp', 60), mk('sq', 100)], updatedMs: 0 };
+  const C = { id: 'C', entries: [mk('bp', null)], updatedMs: 0 }, D = { id: 'D', entries: [mk('bp', 80)], updatedMs: 0 };
+  const set = (weight) => ({ idx: 0, type: 'normal', weight, reps: 5, done: true });
+  const w = { routineId: 'B', entries: [{ exerciseId: 'bp', sets: [set(72.5)] }] };
+  const out = R.bumpAllPlannedWeights([A, B, C, D], w, { now: 9 });
+  assert.deepEqual(out.map((x) => x.routine.id), ['B', 'A'], 'started one first; empty and heavier plans untouched');
+  assert.deepEqual([A, B, C, D].map((r) => r.entries[0].weight), [72.5, 72.5, null, 80]);
+  assert.equal(B.entries[1].weight, 100);
+  assert.equal(A.updatedMs, 9); assert.equal(D.updatedMs, 0);
+  // a workout that did not start from a saved workout raises them too
+  const E = { id: 'E', entries: [mk('bp', 50)], updatedMs: 0 };
+  assert.equal(R.bumpAllPlannedWeights([E], { routineId: null, entries: w.entries }).length, 1);
+  // sameBar: an entry done with another bar is ignored
+  const F = { id: 'F', entries: [mk('bp', 50)], updatedMs: 0 };
+  assert.deepEqual(R.bumpAllPlannedWeights([F], { entries: [{ exerciseId: 'bp', bar: 'rope', sets: [set(90)] }] }, { sameBar: (e) => !e.bar }), []);
+  assert.equal(F.entries[0].weight, 50);
+});

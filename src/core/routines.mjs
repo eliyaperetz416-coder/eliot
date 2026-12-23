@@ -135,6 +135,16 @@ export function groupByFolder(folders, routines) {
 }
 
 /**
+ * The weight follows the EXERCISE, not the saved workout (Elia 2026-12-23, OUR DESIGN): a planned weight never starts lower than
+ * the heaviest working set of the last time this exercise was done, in any workout. Without a planned weight, nothing changes.
+ */
+export function followLast(planned, prev) {
+  if (planned == null) return null;
+  const top = Math.max(0, ...prev.filter((s) => s.type !== 'warmup').map((s) => Number(s.weight) || 0));
+  return top > planned ? cleanWeight(top) : planned;
+}
+
+/**
  * A live-workout draft from planned entries. Prefills weights/reps from the previous performance of each exercise
  * (editable). `suggest(entry)` may return { weight, target } to override (used by generated plans).
  */
@@ -146,7 +156,7 @@ export function draftFromEntries(entries, { name = '', routineId = null, planDay
   for (const e of entries) {
     const prev = previous(e.exerciseId, e.bar).filter((s) => s.type !== 'warmup'); // working sets follow last time's working sets, not its warm-ups
     const sg = suggest?.(e) ?? null;
-    const planned = cleanWeight(e.weight);
+    const planned = followLast(cleanWeight(e.weight), prev);
     const warm = cleanWarmups(e.warmups);
     const pcts = warmupPcts(warm.length);
     // warm-ups first (their automatic weight follows the working weight of the first set)
@@ -222,6 +232,22 @@ export function bumpPlannedWeights(routine, workout, now = Date.now()) {
   }
   if (changes.length) routine.updatedMs = now;
   return changes;
+}
+
+/**
+ * The same raise in EVERY saved workout that plans a lower weight for an exercise you just lifted (the weight follows the exercise).
+ * `routines` = all saved workouts; `workout` = the posted one. `sameBar(entry)` (optional) says whether a workout entry was done with the
+ * bar the saved workouts open with (a rope weight must not raise a straight-bar plan); entries it refuses are skipped.
+ * Returns [{ routine, changes }] for the saved workouts that changed, the one the workout started from first. Mutates them.
+ */
+export function bumpAllPlannedWeights(routines, workout, { now = Date.now(), sameBar = () => true } = {}) {
+  const eligible = { ...workout, entries: workout.entries.filter((e) => sameBar(e)) };
+  const out = [];
+  for (const r of routines) {
+    const changes = bumpPlannedWeights(r, eligible, now);
+    if (changes.length) out.push({ routine: r, changes });
+  }
+  return out.sort((a, b) => (b.routine.id === workout.routineId) - (a.routine.id === workout.routineId));
 }
 
 /**

@@ -1454,9 +1454,17 @@ for (const lang of ['he', 'en']) {
       const { dbPut } = await import('./src/ui/db.js');
       await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Auto test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: eid, exerciseId: 'barbell-bench-press-medium-grip', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 40, notes: '' }] });
     }, { rid, eid });
+    // a second saved workout with the same exercise and a lower planned weight: the weight follows the exercise
+    const rid2 = 'r-auto-test-2';
+    const readW2 = () => page.evaluate(async (rid2) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid2)).entries[0].weight; }, rid2);
+    await page.evaluate(async (rid2) => {
+      const { dbPut } = await import('./src/ui/db.js');
+      await dbPut('routines', { id: rid2, schemaVersion: 1, name: 'Auto test 2', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: 'e-auto-test-2', exerciseId: 'barbell-bench-press-medium-grip', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 30, notes: '' }] });
+    }, rid2);
     await page.reload();
     await lift(45);
     assert.ok(await page.locator('.routine-update').count() > 0, 'result shows the update');
+    assert.equal(await readW2(), 45, 'the other saved workout with the same exercise follows too');
     await page.screenshot({ path: `${shots}${lang}-routine-updated.png`, fullPage: true });
     assert.equal(await readW(), 45);
     await lift(42);                                   // lighter day: nothing changes
@@ -1466,7 +1474,7 @@ for (const lang of ['he', 'en']) {
     await lift(50);                                   // switched off: stays 45
     assert.equal(await page.locator('.routine-update').count(), 0);
     assert.equal(await readW(), 45);
-    await page.evaluate(async () => { const m = await import('./src/ui/storage.js'); await m.updateSettings({ autoRoutineWeight: true }); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', 'r-auto-test'); });
+    await page.evaluate(async () => { const m = await import('./src/ui/storage.js'); await m.updateSettings({ autoRoutineWeight: true }); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', 'r-auto-test'); await dbDelete('routines', 'r-auto-test-2'); });
     await page.goto(`${base}#/settings`);
     await page.getByRole('button', { name: T('העלאה אוטומטית', 'Raise automatically') }).waitFor();
   });
