@@ -41,7 +41,7 @@ function confirmSheet({ title, body, label, danger = false, announce = true, onG
 export function crewScreen() {
   const root = h('main', { class: 'screen crew' });
   let sort = 'rating', boardRender = null;
-  let view = null, winners = [], messages = [], timer = null, busy = false, formMode = 'join';
+  let view = null, winners = [], loadFailed = false, messages = [], timer = null, busy = false, formMode = 'join';
   const off = onCrew(() => { if (!crew.local) draw(); });
 
   /* ---------- not in a crew ---------- */
@@ -322,6 +322,8 @@ export function crewScreen() {
   /** Chat first (OUR DESIGN, redesign): the top-three strip, then the chat fills the screen. */
   function joinedView() {
     // skeleton bars while the crew loads (OUR DESIGN, Elia 10.12): the shape of what is coming instead of a word
+    // no connection on the first load: say so and offer a retry instead of bars that never fill (23.12)
+    if (!view && loadFailed) return [h('div', { class: 'stack crew-offline', role: 'status' }, h('p', { text: t('crew.err.offline') }), button({ label: t('ob.migrate.retry'), block: true, onClick: () => { loadFailed = false; draw(); refreshFeed(true); } }))];
     return !view ? [h('div', { class: 'skel-list', role: 'status', 'aria-label': t('common.loading') },
       [0, 1, 2, 3].map((i) => h('div', { class: 'skel-row', 'aria-hidden': 'true' }, h('i', { class: 'skel skel-dot' }), h('span', {}, h('i', { class: 'skel skel-line' }), h('i', { class: `skel skel-line short${i % 2 ? ' shorter' : ''}` })))))] : [top3Strip(), ...feedView()];
   }
@@ -351,11 +353,13 @@ export function crewScreen() {
       winners = wins;
       const changed = winnersChanged || fresh.length || JSON.stringify(v.members) !== JSON.stringify(view?.members) || JSON.stringify(v.group) !== JSON.stringify(view?.group) || !!v.me?.leader !== !!view?.me?.leader;
       await syncGroupInfo(v.group);
+      loadFailed = false;
       view = v; messages = [...messages, ...fresh];
       if (changed || scroll) { draw(); if (changed) boardRender?.(); }
       markRead();
     } catch (e) {
       if (errorKey(e) === 'not_member') { await leaveCrew().catch(() => {}); showToast({ message: t('crew.removed') }); draw(); }
+      else if (!view && !loadFailed) { loadFailed = true; draw(); }
     } finally { busy = false; }
   }
 
