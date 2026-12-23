@@ -57,7 +57,7 @@ export function onboarding({ onLanguage, onDone, installPrompt = () => null, sig
     if (session && !checked && !(store.profile || hasData())) { // a new phone: the account may already hold this person's data
       root.replaceChildren(step(t('ob.checking')));
       const res = await syncNow(); // a pull reloads the page with the account's data
-      if (res !== 'ok') { // never start as a brand-new person before we know the account is empty
+      if (res !== 'ok' && res !== 'rejected') { // 2026-12-23: a refused (unreadable/invalid/unstorable) account copy must not lock the person out for ever: the app opens with what this phone has, and that copy is never applied. never start as a brand-new person before we know the account is empty
         root.replaceChildren(step(t('ob.check.failed'), mark(), actions(button({ label: t('ob.migrate.retry'), block: true, onClick: () => render() }))));
         return;
       }
