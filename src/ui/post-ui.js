@@ -18,11 +18,12 @@ import { store, commitPost, clearDraft, bodyweightKg, saveRoutine, saveMakeup } 
 import { getSettings } from './storage.js';
 import { crew, syncStats, sendMessage } from './crew-state.js';
 import { showToast } from './components.js';
-import { bumpAllPlannedWeights, missedEntries } from '../core/routines.mjs';
+import { bumpAllPlannedWeights, syncRoutineBars, missedEntries } from '../core/routines.mjs';
 import { skipRest } from './rest-timer.js';
 import { keepAwake } from './wakelock.js';
 import { emblem } from './emblem.js';
 import { rankCard } from './rank-card.js';
+import { barLabel } from './bar-picker.js';
 import { compareVolume } from '../core/compare.mjs';
 import { formatDuration, formatNum, formatKg } from './format.js';
 
@@ -35,11 +36,19 @@ function statTile(label, value) { return h('div', { class: 'stat' }, h('span', {
 /** A workout started from a saved workout: raise its planned weights where you lifted more (setting can switch it off). */
 async function updateSavedWorkout(workout) {
   if (getSettings().autoRoutineWeight === false) return null;
-  // the weight follows the exercise: every saved workout that plans a lower weight for it is raised, not only the one you started from
-  const done = bumpAllPlannedWeights(store.routines, workout);
+  // the weight follows the exercise: every saved workout that plans a lower weight for it is raised, not only the one you started from.
+  // A saved exercise with a bar of its own is only raised by a lift with that bar (the match is in bumpPlannedWeights).
+  const done = bumpAllPlannedWeights(store.routines, workout).map((d) => ({ routine: d.routine, changes: d.changes, barChanges: [] }));
+  // the bar you finished with is saved in the saved workout you started from (OUR DESIGN, 23.12)
+  const started = workout.routineId ? store.routines.find((x) => x.id === workout.routineId) : null;
+  const barChanges = started ? syncRoutineBars(started, workout, data().byId) : [];
+  if (barChanges.length) {
+    const hit = done.find((d) => d.routine === started);
+    if (hit) hit.barChanges = barChanges; else done.push({ routine: started, changes: [], barChanges });
+  }
   if (!done.length) return null;
   for (const d of done) await saveRoutine(d.routine);
-  return done.map((d) => ({ name: d.routine.name, changes: d.changes }));
+  return done.map((d) => ({ name: d.routine.name, changes: d.changes, barChanges: d.barChanges }));
 }
 
 export function openFinishSheet() {
@@ -203,7 +212,9 @@ export function resultScreen() {
     kids.push(h('div', { class: 'section-label', text: t('res.routine.title') }),
       ...r.routineUpdate.map((u) => h('section', { class: 'card card-accent routine-update' }, h('p', { text: t('res.routine.sub', { name: u.name || t('routines.untitled') }) }),
         h('div', { class: 'list', style: 'margin-block-start:8px' }, u.changes.map((c) => h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[c.exerciseId]) })),
-          h('bdi', { class: 'num', text: `${formatKg(c.from)} → ${formatKg(c.to)} ${t('unit.kg')}` })))))));
+          h('bdi', { class: 'num', text: `${formatKg(c.from)} → ${formatKg(c.to)} ${t('unit.kg')}` })))),
+        u.barChanges?.length ? h('div', { class: 'list', style: 'margin-block-start:8px' }, u.barChanges.map((c) => h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[c.exerciseId]) })),
+          h('span', { class: 'row-sub', text: t('res.routine.bar', { name: barLabel(byId[c.exerciseId], c.to) }) })))) : null)));
   }
   if (s.ratingChanges.length) {
     kids.push(h('div', { class: 'section-label', text: t('res.ratings') }),

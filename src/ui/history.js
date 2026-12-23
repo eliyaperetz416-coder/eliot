@@ -5,6 +5,8 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
 import { wodHistoryDetail, wodHistoryLine } from './wods.js';
 import { tierFor } from '../core/ranks.mjs';
+import { entryBar, cleanBar } from '../core/bars.mjs';
+import { barChip } from './bar-picker.js';
 import { button, emptyState, openSheet, showToast } from './components.js';
 import { data } from './data.js';
 import { store, commitHistory } from './store.js';
@@ -67,9 +69,16 @@ export function historyDetailScreen(id) {
     return h('div', { class: 'set-wrap' }, h('div', { class: `hist-set${showW ? '' : ' no-weight'}` }, cells), info.length ? h('div', { class: 'set-fb' }, info.join(' · ')) : null);
   }
 
+  /** The bar this exercise was done with: a small tag, and a tap changes it (a wrong pick is fixed here; ratings and records are recalculated on save). */
+  function barTag(entry) {
+    const ex = byId[entry.exerciseId];
+    return barChip({ ex, cur: entryBar(entry, ex), extra: 'bar-tag', onPick: (bar) => { const b = cleanBar(ex, bar); entry.bar = b; mark(); draw(); } });
+  }
+
   function draw() {
     body.replaceChildren(...w.entries.filter((e) => e.sets.length).map((entry) => h('section', { class: 'card ent-card' },
       h('a', { class: 'ent-name', href: `#/exercise/${entry.exerciseId}` }, nameOf(byId[entry.exerciseId])),
+      barTag(entry),
       entry.sets.map((s) => setLine(entry, s)))));
     if (!w.entries.some((e) => e.sets.length)) body.replaceChildren(h('p', { class: 'row-sub', text: t('hist.nosets') }));
   }
