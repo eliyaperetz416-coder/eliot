@@ -1207,7 +1207,7 @@ for (const lang of ['he', 'en']) {
       const { dbPut } = await import('./src/ui/db.js');
       await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Weight test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: entryId, exerciseId: 'barbell-bench-press-medium-grip', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }] });
     }, { entryId, rid });
-    await page.reload();
+    await reloadPage(page);
     await page.goto(`${base}#/routine/${rid}`);
     await page.waitForSelector(`#rw-${entryId}`);
     await page.fill(`#rw-${entryId}`, '62.5');
