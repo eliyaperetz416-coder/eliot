@@ -94,6 +94,8 @@ export function exercisesScreen() {
       h('div', { class: 'section-label', text: t('exercises.filter.type') }),
       segmented({ label: t('exercises.filter.type'), value: state.ranked, onChange: (v) => { state.ranked = v; s.close(); update(); exercisesFilterReopen(); },
         options: [{ value: 'all', label: t('exercises.filter.all') }, { value: 'ranked', label: t('exercises.filter.ranked') }, { value: 'unranked', label: t('exercises.filter.unranked') }] }));
+    // OUR DESIGN (23.12): the text for this existed but nothing used it. One tap puts every filter back.
+    if (activeFilters() > 0) body.append(h('button', { class: 'btn btn-ghost btn-block filter-clear', type: 'button', onclick: () => { state.group = null; state.equipment = null; state.ranked = 'all'; state.mine = false; update(); s.close(); } }, t('exercises.filter.clear')));
     const s = openSheet({ title: t('exercises.filters'), content: body });
     Object.assign(sheet, s);
     function exercisesFilterReopen() { /* keep sheet closed after choosing ranking; groups/equipment toggle in place */ }
