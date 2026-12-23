@@ -110,7 +110,6 @@ button.row:active { background: var(--surface-2); }
 .chip-secondary { background: rgb(255 138 61 / .14); border-color: rgb(255 138 61 / .5); color: #ffb685; }
 button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; font-size: 14px; }
 .chip-removable svg { width: 14px; height: 14px; }
-.bar-chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; } /* OUR DESIGN: a non-standard bar is picked */
 .chip-select[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .chips-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .chips-wrap { display: flex; flex-wrap: wrap; gap: var(--s-2); }

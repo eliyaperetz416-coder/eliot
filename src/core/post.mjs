@@ -3,7 +3,6 @@ import { estimateOneRM, ratingForSet, isDuration, tierFor, TIERS, muscleRatings,
 import { rankBonus } from './bonus.mjs';
 import { metricOf, evaluatePR, newTracker, pushTracked } from './prs.mjs';
 import { compactForPost, isWorking, stats, SCHEMA_VERSION } from './workout.mjs';
-import { entryKey, entryBar, ratedAs, barBestsFrom } from './bars.mjs';
 
 const bw = (s, fallback) => (s.bwAtSet > 0 ? s.bwAtSet : fallback);
 
@@ -26,13 +25,10 @@ export function computeWorkout(w, events, byId) {
       s.rating = ratingForSet(ex, { weight: 0, reps: Number(s.reps) || 0 }, b, w.sex ?? 'm');
     } else if (ex.ranked && b > 0) {
       s.oneRM = Math.round(estimateOneRM(ex, Number(s.weight) || 0, Number(s.reps) || 0, b) * 10) / 10;
-      // a bar with published numbers has its own threshold (see BAR_FACTORS); every set without a bar rates exactly as before
-      s.rating = ratingForSet(ratedAs(ex, entryBar(e, ex)), { weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }, b, w.sex ?? 'm');
+      s.rating = ratingForSet(ex, { weight: Number(s.weight) || 0, reps: Number(s.reps) || 0 }, b, w.sex ?? 'm');
     }
-    // records are kept per bar or handle (OUR DESIGN, 2026-12-22): no bar chosen = the exercise's own key, as before
-    const key = entryKey(e, ex);
-    let hist = events.get(key);
-    if (!hist || Array.isArray(hist)) { hist = newTracker(hist ?? []); events.set(key, hist); }
+    let hist = events.get(e.exerciseId);
+    if (!hist || Array.isArray(hist)) { hist = newTracker(hist ?? []); events.set(e.exerciseId, hist); }
     const pr = evaluatePR({ metric, at: s.doneAt, history: hist });
     s.prFirst = pr.first; s.prWeekly = pr.weekly; s.prAllTime = pr.allTime;
     if (metric > 0) pushTracked(hist, { metric, at: s.doneAt });
@@ -58,8 +54,6 @@ export function bestsFrom(workouts) {
   }
   return bests;
 }
-/** Best rating per exercise AND bar (see bars.mjs). The rank still reads `bestsFrom`: one best per exercise. */
-export const barBests = (workouts, byId) => barBestsFrom(workouts, byId, isWorking);
 export const ratingsOf = (bests) => Object.fromEntries(Object.entries(bests).map(([id, b]) => [id, b.rating]));
 
 /** Tier index * 5 + division (V=0..I=4). Greek God = 45. */
@@ -112,15 +106,14 @@ export function afterEdit(workouts, byId, now = Date.now()) {
   return { workouts: all, bests, overall: overallRating(ratingsOf(bests), byId, rankBonus({ workouts: all, byId, ratings: ratingsOf(bests), now }).total) };
 }
 
-/** Map key -> [{metric, at}] from posted workouts (done, non-warm-up sets). The key is the exercise id, plus the bar when one was chosen. */
-export function buildEvents(workouts, byId = {}) {
+/** Map exerciseId -> [{metric, at}] from posted workouts (done, non-warm-up sets). */
+export function buildEvents(workouts) {
   const events = new Map();
   for (const w of workouts) for (const e of w.entries) for (const s of e.sets) {
     if (!isWorking(s) || !(s.metric > 0)) continue;
-    const key = byId[e.exerciseId] ? entryKey(e, byId[e.exerciseId]) : e.exerciseId;
-    const list = events.get(key) ?? [];
+    const list = events.get(e.exerciseId) ?? [];
     list.push({ metric: s.metric, at: s.doneAt ?? w.endedMs ?? w.startedMs });
-    events.set(key, list);
+    events.set(e.exerciseId, list);
   }
   return events;
 }

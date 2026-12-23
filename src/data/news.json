@@ -2,10 +2,10 @@
  {
   "v": "1.61.7",
   "he": [
-   "אפשר לבחור באיזה מוט או ידית עושים כל תרגיל (חבל, מוט EZ, מוט משושה ועוד). לכל מוט שיא משלו, והדרגה שלכם נשארת כמו שהיא."
+   "עדכון שקט: הצוות שלנו מצא ותיקן בעיות אבטחה, וגם שיפר את השרת. המשקל של כל תרגיל נשמר עכשיו בכל האימונים השמורים שלכם. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
   ],
   "en": [
-   "You can now pick the bar or handle for each exercise (rope, EZ bar, hex bar and more). Each bar keeps its own records, and your rank stays as it is."
+   "A quiet update: our team found and fixed security issues, and improved the server too. The weight of each exercise now carries over to all your saved workouts. Your ranks and points stay exactly as they are."
   ]
  },
  {

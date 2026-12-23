@@ -1,6 +1,5 @@
 // Live-workout data model and set-flow logic. Pure (mutates the workout object it is given, no DOM).
 import { defaultRestSec, clampRest } from './timer.mjs';
-import { cleanBar } from './bars.mjs';
 
 export const SCHEMA_VERSION = 1;
 export const SET_TYPES = ['normal', 'warmup', 'drop', 'failure'];
@@ -45,8 +44,6 @@ export function clampWorkout(w) {
   if (!w || !Array.isArray(w.entries)) return cut;
   if (w.entries.length > MAX_ENTRIES_PER_WORKOUT) { w.entries = w.entries.slice(0, MAX_ENTRIES_PER_WORKOUT); cut = true; }
   for (const e of w.entries) if (Array.isArray(e?.sets) && e.sets.length > MAX_SETS_PER_ENTRY) { e.sets = e.sets.slice(0, MAX_SETS_PER_ENTRY); cut = true; }
-  // 2026-12-23 (OUR DESIGN): an entry's bar is a short text or nothing
-  for (const e of w.entries) if (e && e.bar != null && (typeof e.bar !== 'string' || e.bar.length > 40)) { delete e.bar; cut = true; }
   return cut;
 }
 
@@ -73,17 +70,7 @@ export function replaceExercise(w, entryId, ex) {
   const e = find(w, entryId);
   e.exerciseId = ex.id;
   e.restSec = defaultRestSec(ex);
-  const bar = cleanBar(ex, e.bar); // a bar that also fits the new exercise stays, else the standard one
-  if (bar) e.bar = bar; else delete e.bar;
   for (const s of e.sets) { s.done = false; delete s.rating; delete s.oneRM; delete s.metric; delete s.prWeekly; delete s.prAllTime; delete s.prFirst; delete s.doneAt; }
-}
-
-/** Which bar or handle this exercise is done with (OUR DESIGN). A bar that does not fit the exercise, or the standard one, means "no bar". */
-export function setEntryBar(w, entryId, ex, bar) {
-  const e = find(w, entryId);
-  const b = cleanBar(ex, bar);
-  if (b) e.bar = b; else delete e.bar;
-  return b;
 }
 
 export function addSet(w, entryId) {
@@ -164,13 +151,12 @@ export function stats(w, byId, nowMs = w.endedMs ?? Date.now()) {
   return { volume: Math.round(volume), workingSets: sets, prs, durationSec: Math.max(0, Math.round((nowMs - w.startedMs) / 1000)) };
 }
 
-/** The previous time this exercise was done in a posted workout: its sets, by index.
- *  `bar`: undefined = any bar (newest), null = the standard bar, an id = that bar only (OUR DESIGN: "last time" follows the bar you picked). */
-export function previousPerformance(workouts, exerciseId, beforeMs = Infinity, bar = undefined) {
+/** The previous time this exercise was done in a posted workout: its sets, by index. */
+export function previousPerformance(workouts, exerciseId, beforeMs = Infinity) {
   let best = null;
   for (const w of workouts) {
     if (!w.endedMs || w.startedMs >= beforeMs) continue;
-    const e = w.entries.find((x) => x.exerciseId === exerciseId && x.sets.some((s) => s.done) && (bar === undefined || (x.bar ?? null) === (bar ?? null)));
+    const e = w.entries.find((x) => x.exerciseId === exerciseId && x.sets.some((s) => s.done));
     if (e && (!best || w.startedMs > best.w.startedMs)) best = { w, e };
   }
   return best ? best.e.sets.filter((s) => s.done).map((s) => ({ weight: s.weight, reps: s.reps, type: s.type })) : [];
@@ -190,15 +176,12 @@ export function compactForPost(w) {
   return dropped;
 }
 
-/** 2026-12-23 (OUR DESIGN): a repeated entry keeps its bar only when it is a real bar that fits the exercise (with the library at hand), else only a short id text. */
-const repeatBar = (byId, e) => (byId ? !!cleanBar(byId[e.exerciseId], e.bar) : typeof e.bar === 'string' && e.bar.length > 0 && e.bar.length <= 40);
-
 /** A copy of a posted workout as a fresh draft ("repeat last workout"): same exercises and set targets, nothing done. */
-export function repeatWorkout(src, { now = Date.now(), byId = null } = {}) {
+export function repeatWorkout(src, { now = Date.now() } = {}) {
   const w = newWorkout({ now, name: src.name, routineId: src.routineId });
   const groupMap = new Map();
   for (const e of src.entries) {
-    const ne = { id: uid(), exerciseId: e.exerciseId, ...(repeatBar(byId, e) ? { bar: e.bar } : {}), supersetGroup: null, restSec: e.restSec, notes: '', sets: e.sets.map((s, i) => newSet(i, { type: s.type, weight: s.weight, reps: s.reps })) };
+    const ne = { id: uid(), exerciseId: e.exerciseId, supersetGroup: null, restSec: e.restSec, notes: '', sets: e.sets.map((s, i) => newSet(i, { type: s.type, weight: s.weight, reps: s.reps })) };
     if (e.supersetGroup) { if (!groupMap.has(e.supersetGroup)) groupMap.set(e.supersetGroup, uid()); ne.supersetGroup = groupMap.get(e.supersetGroup); }
     w.entries.push(ne);
   }

@@ -5,7 +5,6 @@ import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as R from '../core/routines.mjs';
 import { previousPerformance } from '../core/workout.mjs';
-import { applyLastBars } from '../core/bars.mjs';
 import { nextPlanDay, planDayId, templateRoutines, ROUTINE_TEMPLATES } from '../core/generator.mjs';
 import { suggestLoad, bestE1RM, stepFor } from '../core/progression.mjs';
 import { button, emptyState, exThumb, list, listRow, miniStepper, numberField, openSheet, showToast } from './components.js';
@@ -47,7 +46,7 @@ function warmupBox(r, e, save, redraw) {
 const go = (hash) => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 
 /* ---------- starting workouts ---------- */
-function begin(draft) { unlockAudio(); applyLastBars(draft, store.workouts, data().byId); setDraft(draft); keepAwake(true); go('#/workout'); }
+function begin(draft) { unlockAudio(); setDraft(draft); keepAwake(true); go('#/workout'); }
 
 export function startFromRoutine(r) {
   const prev = (id) => previousPerformance(store.workouts, id);

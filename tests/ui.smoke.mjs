@@ -133,13 +133,6 @@ async function onboard(page, lang, shotPrefix) {
 }
 
 async function startEmpty(page) {
-  // a slow runner can be mid-navigation here (a sheet still closing, a reload not finished): wait for the Today screen, and if it
-  // does not come, load it once more instead of failing the check and everything after it
-  if (!await page.waitForSelector('.choose-other', { timeout: 12000 }).catch(() => null)) {
-    await page.evaluate(() => document.querySelector('.sheet')?.remove?.()).catch(() => {});
-    await page.goto(page.url().split('#')[0] + '#/workout').catch(() => {});
-    await page.waitForLoadState('load').catch(() => {});
-  }
   await page.waitForSelector('.choose-other');
   await page.click('.choose-other');
   await page.waitForSelector('.sheet .row');
@@ -1220,8 +1213,6 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-routine-weight.png`, fullPage: true, timeout: 6000 }).catch(() => {});
     await page.locator('main .btn-primary').first().click();
     await page.waitForSelector('.set-row');
-    // the row shows before its planned weight is filled in: wait for the value (a slow runner read it empty)
-    await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '62.5', null, { timeout: 8000 }).catch(() => {});
     assert.equal(await page.locator('.set-row .set-input').first().inputValue(), '62.5');
     await page.evaluate(async () => { const { dbDelete, dbAll } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); for (const r of await dbAll('routines')) if (r.id === 'r-weight-test') await dbDelete('routines', r.id); localStorage.removeItem('dg.draft'); });
     await page.goto(`${base}#/workout`); await page.reload();
@@ -1293,40 +1284,6 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary, .choose-other');
   });
 
-  await check(`${lang}: pick a bar or handle: chip, fits-only list, last time follows the bar, tag in history, rank untouched (v1.62)`, async () => {
-    await page.goto(`${base}#/workout`);
-    await startEmpty(page);
-    await addExercise(page, 'triceps pushdown');
-    await page.waitForSelector('.bar-chip');
-    assert.ok((await page.textContent('.bar-chip')).trim().length > 4, 'the chip names the bar');
-    await page.click('.bar-chip');
-    await page.waitForSelector('.sheet .row');
-    const labels = await page.locator('.sheet .row .row-title').allTextContents();
-    assert.ok(labels.length >= 4 && labels.some((x) => /Rope|חבל/.test(x)) && !labels.some((x) => /Olympic|אולימפי/.test(x)), `only cable attachments: ${labels}`);
-    await page.locator('.sheet .row', { hasText: /Rope|חבל/ }).click();
-    await page.waitForFunction(() => !document.querySelector('.sheet'));
-    assert.ok(/Rope|חבל/.test(await page.textContent('.bar-chip')));
-    const saved = await page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.entries[0].bar);
-    assert.equal(saved, 'cb-rope');
-    await logSet(page, 0, 30, 10);
-    await page.screenshot({ path: `${shots}${lang}-bar-chip.png`, timeout: 6000 }).catch(() => {});
-    const best = await page.evaluate(async () => { const s = (await import('./src/ui/store.js')).store; return JSON.stringify(Object.keys(s.bests)); });
-    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
-    assert.ok(best, 'bests read');
-    // "what do I need": a bar with its own threshold (hex bar deadlift) is a choice in the sheet and asks for a different load
-    await page.evaluate(async () => { const { openNeedSheet } = await import('./src/ui/need.js'); const { data } = await import('./src/ui/data.js'); const { store } = await import('./src/ui/store.js'); store.bests['barbell-deadlift'] = { rating: 500, reps: 5, weight: 150 }; openNeedSheet(data().byId['barbell-deadlift']); delete store.bests['barbell-deadlift']; });
-    await page.waitForSelector('.sheet .chips-wrap');
-    const loadOf = async () => (await page.locator('.sheet .need-load').first().textContent()).match(/[\d.]+/)[0];
-    const stdLoad = Number(await loadOf());
-    await page.locator('.sheet .chips-wrap').first().locator('.chip').nth(1).click();
-    await page.waitForFunction(() => document.querySelectorAll('.sheet .chips-wrap')[0]?.querySelectorAll('.chip')[1]?.getAttribute('aria-pressed') === 'true');
-    const hexLoad = Number(await loadOf());
-    assert.ok(hexLoad > stdLoad, `hex bar needs more weight: ${hexLoad} vs ${stdLoad}`);
-    await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.sheet')?.remove?.());
-    await page.goto(`${base}#/workout`); await page.reload();
-    await page.waitForSelector('main .btn-primary, .choose-other');
-  });
-
   await check(`${lang}: import a Strong file: preview, kg/lb choice, add, run twice adds nothing, delete it again (v1.61)`, async () => {
     const csv = [
       'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE',
@@ -1360,7 +1317,6 @@ for (const lang of ['he', 'en']) {
     await page.locator('.import-out .seg button').filter({ hasText: L(lang, 'פאונד', 'lb') }).first().click();
     await page.waitForSelector('.import-note');
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.sheet')).catch(() => page.evaluate(() => document.querySelector('.sheet')?.remove?.()));
     // clean up: remove the imported workouts again (and the memory of them) so the next checks see a normal phone
     await page.evaluate(async () => { const { store, commitHistory } = await import('./src/ui/store.js'); const ids = store.workouts.filter((x) => x.imported).map((x) => x.id); await commitHistory(store.workouts.filter((x) => !x.imported), ids); const { dbPut } = await import('./src/ui/db.js'); await dbPut('kv', { workouts: [] }, 'deleted'); });
     assert.equal(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length), before);
@@ -1400,7 +1356,7 @@ for (const lang of ['he', 'en']) {
     await page.locator('.sheet .btn-primary').click();
     await page.waitForFunction(() => /20 \+ 20/.test(document.querySelector('.set-plates')?.textContent ?? ''));
     // dumbbells: per hand, no base field
-    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
+    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary');
     await startEmpty(page);
@@ -1424,7 +1380,7 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-dumbbells-both.png` });
     await page.evaluate(async () => { const { updateSettings } = await import('./src/ui/storage.js'); await updateSettings({ dumbbellTotal: false }); });
     await page.keyboard.press('Escape');
-    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
+    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary');
   });
@@ -1454,9 +1410,17 @@ for (const lang of ['he', 'en']) {
       const { dbPut } = await import('./src/ui/db.js');
       await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Auto test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: eid, exerciseId: 'barbell-bench-press-medium-grip', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 40, notes: '' }] });
     }, { rid, eid });
+    // a second saved workout with the same exercise and a lower planned weight: the weight follows the exercise
+    const rid2 = 'r-auto-test-2';
+    const readW2 = () => page.evaluate(async (rid2) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid2)).entries[0].weight; }, rid2);
+    await page.evaluate(async (rid2) => {
+      const { dbPut } = await import('./src/ui/db.js');
+      await dbPut('routines', { id: rid2, schemaVersion: 1, name: 'Auto test 2', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: 'e-auto-test-2', exerciseId: 'barbell-bench-press-medium-grip', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 30, notes: '' }] });
+    }, rid2);
     await page.reload();
     await lift(45);
     assert.ok(await page.locator('.routine-update').count() > 0, 'result shows the update');
+    assert.equal(await readW2(), 45, 'the other saved workout with the same exercise follows too');
     await page.screenshot({ path: `${shots}${lang}-routine-updated.png`, fullPage: true });
     assert.equal(await readW(), 45);
     await lift(42);                                   // lighter day: nothing changes
@@ -1466,7 +1430,7 @@ for (const lang of ['he', 'en']) {
     await lift(50);                                   // switched off: stays 45
     assert.equal(await page.locator('.routine-update').count(), 0);
     assert.equal(await readW(), 45);
-    await page.evaluate(async () => { const m = await import('./src/ui/storage.js'); await m.updateSettings({ autoRoutineWeight: true }); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', 'r-auto-test'); });
+    await page.evaluate(async () => { const m = await import('./src/ui/storage.js'); await m.updateSettings({ autoRoutineWeight: true }); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', 'r-auto-test'); await dbDelete('routines', 'r-auto-test-2'); });
     await page.goto(`${base}#/settings`);
     await page.getByRole('button', { name: T('העלאה אוטומטית', 'Raise automatically') }).waitFor();
   });

@@ -171,13 +171,10 @@ export function depthOk(root, max = MAX_DEPTH) {
   }
   return true;
 }
-/** Security nightly 2026-12-23 (OUR DESIGN): an entry's bar is a short id text (or absent). */
-export const barTextOk = (b) => b == null || (typeof b === 'string' && b.length <= 40);
 
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   if (!depthOk(d)) return false;
-  for (const w of d.workouts ?? []) for (const e of Array.isArray(w?.entries) ? w.entries : []) if (e && !barTextOk(e.bar)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
   for (const k of ARRAYS) if (d[k] != null && !Array.isArray(d[k])) return false;
   // Security nightly 2026-12-17 (OUR DESIGN): only the byte size was capped, so ~100,000 tiny workouts fit and froze History for good.

@@ -9,8 +9,6 @@ import { store, noteOf } from './store.js';
 import { openNoteSheet } from './exercise-note.js';
 import { e1rmSeries } from '../core/charts.mjs';
 import { tierFor } from '../core/ranks.mjs';
-import { barsFor, barName } from '../core/bars.mjs';
-import { barBests } from '../core/post.mjs';
 import { openNeedSheet } from './need.js';
 import { button } from './components.js';
 import { openMissingSheet } from './missing.js';
@@ -177,21 +175,6 @@ function lastSession(ex) {
   return null;
 }
 
-/** Best set per bar or handle, shown only when more than one bucket has a record (OUR DESIGN, 2026-12-22). */
-function barBestsBlock(ex) {
-  if (!ex.ranked || !barsFor(ex).length) return null;
-  const all = barBests(store.workouts, data().byId);
-  const rows = Object.entries(all).filter(([k]) => k === ex.id || k.startsWith(`${ex.id}@`)).sort((a, b) => b[1].rating - a[1].rating);
-  if (rows.length < 2) return null;
-  const std = barsFor(ex).find((x) => x.std);
-  return h('div', { class: 'stack bar-bests' }, h('div', { class: 'section-label', text: t('bars.best.title') }),
-    ...rows.map(([, b]) => {
-      const tr = tierFor(b.rating);
-      const name = b.bar ? barName(b.bar, getLanguage()) : std ? barName(std.id, getLanguage()) : t('bars.none');
-      return h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: name }), h('bdi', { class: 'num', dir: 'ltr', text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` }));
-    }));
-}
-
 function bestCard(ex) {
   const series = e1rmSeries(store.workouts, ex.id, data().byId);
   if (!series.length) return h('section', { class: 'card' }, h('p', { text: t('exercise.best.empty') }));
@@ -202,7 +185,6 @@ function bestCard(ex) {
     h('p', { class: 'row-sub', text: ex.ranked && ex.type !== 'time' && ex.type !== 'cardio' ? t('exercise.best.e1rm') : t('exercise.best.metric') })];
   kids.push(progressMini(series, unit)); // OUR DESIGN (round 6): removable mini chart, delete this line + progressMini() + its CSS block
   if (b) { const tr = tierFor(b.rating); kids.push(h('p', { text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` })); }
-  kids.push(barBestsBlock(ex));
   const last = lastSession(ex);
   if (last) kids.push(h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: t('exercise.last', { date: formatDate(last.when) }) }), h('bdi', { class: 'num', dir: 'ltr', text: last.text })));
   kids.push(h('div', { class: 'stack', style: 'padding-block-start:8px' },
