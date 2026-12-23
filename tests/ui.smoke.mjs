@@ -55,7 +55,21 @@ const withLimit = (name, p) => {
   const limit = new Promise((_, rej) => { timer = setTimeout(async () => rej(new Error(`no result after ${CHECK_LIMIT_MS / 1000} s (stuck)\n     ${await stuckReport()}`)), CHECK_LIMIT_MS); });
   return Promise.race([p, limit]).finally(() => clearTimeout(timer));
 };
-const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); });
+// One failed check must not take the ones after it down: the page of the language run is put back to a plain start (open sheet gone,
+// draft cleared the way the app does it, Today loaded) before the next check starts. It never throws and never waits more than 15 s.
+let lastPage = null;
+const recoverPage = async () => {
+  const pg = lastPage; if (!pg || pg.isClosed()) return;
+  await Promise.race([
+    (async () => {
+      await pg.evaluate(async () => { document.querySelector('.sheet')?.remove?.(); const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }).catch(() => {});
+      await pg.goto(pg.url().split('#')[0] + '#/', { timeout: 10000 }).catch(() => {});
+      await pg.waitForLoadState('load', { timeout: 5000 }).catch(() => {});
+    })(),
+    new Promise((res) => setTimeout(res, 15000)),
+  ]).catch(() => {});
+};
+const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
 // Settings (simplify round, 17.12): rest alerts, morning reminder, pause, simple mode, stretches and more options are rows that open a sheet
 // The store has three tabs (0 boosts, 1 look, 2 titles and sounds); the tab is remembered while the app is open, so a check picks it each time
@@ -179,6 +193,7 @@ for (const lang of ['he', 'en']) {
   const account = await installFakeSupabase(ctx);
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(submit_exercise_request|my_exercise_requests)/, reqFake.handle);
   const page = watch(await ctx.newPage());
+  lastPage = page;
   page.on('console', (m) => m.type() === 'error' && errors.push(`${lang}: ${m.text()}`));
   page.on('pageerror', (e) => errors.push(`${lang}: ${e.message}`));
 
