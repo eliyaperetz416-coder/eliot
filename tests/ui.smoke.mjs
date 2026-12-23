@@ -1980,6 +1980,14 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/settings`);
     await page.waitForSelector('.screen h1');
     await page.waitForSelector(`.row:has-text("tester@example.com")`);
+    // signing out asks first (23.12): cancel keeps you signed in on the same page
+    await page.locator('.row', { hasText: T('יציאה מהחשבון', 'Sign out') }).first().click();
+    await page.waitForSelector('.sheet .btn-danger');
+    assert.match(await page.textContent('.sheet .btn-danger'), T(/יציאה מהחשבון/, /Sign out/));
+    await page.locator('.sheet .btn-ghost').click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.equal(await page.evaluate(() => location.hash), '#/settings', 'still on Settings after cancel');
+    await page.waitForSelector(`.row:has-text("tester@example.com")`);
     // the account copy goes packed, and Settings says how much of the account's room it uses (OUR DESIGN, 2026-12-13)
     assert.equal(account.uploads.at(-1).packed?.packed, 'gzip-b64-1', 'the upload is packed');
     await page.evaluate(async () => (await import('./src/ui/sync.js')).syncNow());
