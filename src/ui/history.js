@@ -5,7 +5,8 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
 import { wodHistoryDetail, wodHistoryLine } from './wods.js';
 import { tierFor } from '../core/ranks.mjs';
-import { barsFor, barName, entryBar, cleanBar } from '../core/bars.mjs';
+import { entryBar, cleanBar } from '../core/bars.mjs';
+import { barChip } from './bar-picker.js';
 import { button, emptyState, openSheet, showToast } from './components.js';
 import { data } from './data.js';
 import { store, commitHistory } from './store.js';
@@ -71,19 +72,7 @@ export function historyDetailScreen(id) {
   /** The bar this exercise was done with: a small tag, and a tap changes it (a wrong pick is fixed here; ratings and records are recalculated on save). */
   function barTag(entry) {
     const ex = byId[entry.exerciseId];
-    const list = barsFor(ex);
-    if (!list.length) return null;
-    const cur = entryBar(entry, ex);
-    const std = list.find((b) => b.std);
-    const name = cur ? barName(cur, getLanguage()) : std ? barName(std.id, getLanguage()) : t('bars.none');
-    const pick = (bar) => { const b = cleanBar(ex, bar); if (b) entry.bar = b; else delete entry.bar; mark(); sh.close(); draw(); };
-    const row = (label, bar) => h('button', { class: 'row', type: 'button', onclick: () => pick(bar) }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label })), (cur ?? null) === (bar ?? null) ? icon('check') : null);
-    let sh;
-    return h('button', { class: `chip chip-select bar-chip bar-tag${cur ? ' on' : ''}`, type: 'button', 'aria-label': t('bars.aria', { name }), onclick: () => {
-      sh = openSheet({ title: t('bars.title'), content: h('div', { class: 'stack' }, h('div', { class: 'list' },
-        std ? row(t('bars.default', { name: barName(std.id, getLanguage()) }), null) : row(t('bars.std.none'), null),
-        list.filter((b) => !b.std).map((b) => row(barName(b.id, getLanguage()), b.id))), h('p', { class: 'row-sub', text: t('bars.hint') })) });
-    } }, `${t('bars.label')}: ${name}`);
+    return barChip({ ex, cur: entryBar(entry, ex), extra: 'bar-tag', onPick: (bar) => { const b = cleanBar(ex, bar); entry.bar = b; mark(); draw(); } });
   }
 
   function draw() {

@@ -18,11 +18,12 @@ import { store, commitPost, clearDraft, bodyweightKg, saveRoutine, saveMakeup } 
 import { getSettings } from './storage.js';
 import { crew, syncStats, sendMessage } from './crew-state.js';
 import { showToast } from './components.js';
-import { bumpPlannedWeights, missedEntries } from '../core/routines.mjs';
+import { bumpPlannedWeights, syncRoutineBars, missedEntries } from '../core/routines.mjs';
 import { skipRest } from './rest-timer.js';
 import { keepAwake } from './wakelock.js';
 import { emblem } from './emblem.js';
 import { rankCard } from './rank-card.js';
+import { barLabel } from './bar-picker.js';
 import { compareVolume } from '../core/compare.mjs';
 import { formatDuration, formatNum, formatKg } from './format.js';
 
@@ -38,9 +39,10 @@ async function updateSavedWorkout(workout) {
   const r = store.routines.find((x) => x.id === workout.routineId);
   if (!r) return null;
   const changes = bumpPlannedWeights(r, workout);
-  if (!changes.length) return null;
+  const barChanges = syncRoutineBars(r, workout, data().byId); // the bar you finished with is saved in the saved workout (OUR DESIGN, 23.12)
+  if (!changes.length && !barChanges.length) return null;
   await saveRoutine(r);
-  return { name: r.name, changes };
+  return { name: r.name, changes, barChanges };
 }
 
 export function openFinishSheet() {
@@ -204,7 +206,9 @@ export function resultScreen() {
     kids.push(h('div', { class: 'section-label', text: t('res.routine.title') }),
       h('section', { class: 'card card-accent routine-update' }, h('p', { text: t('res.routine.sub', { name: r.routineUpdate.name || t('routines.untitled') }) }),
         h('div', { class: 'list', style: 'margin-block-start:8px' }, r.routineUpdate.changes.map((c) => h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[c.exerciseId]) })),
-          h('bdi', { class: 'num', text: `${formatKg(c.from)} → ${formatKg(c.to)} ${t('unit.kg')}` }))))));
+          h('bdi', { class: 'num', text: `${formatKg(c.from)} → ${formatKg(c.to)} ${t('unit.kg')}` })))),
+        r.routineUpdate.barChanges?.length ? h('div', { class: 'list', style: 'margin-block-start:8px' }, r.routineUpdate.barChanges.map((c) => h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[c.exerciseId]) })),
+          h('span', { class: 'row-sub', text: t('res.routine.bar', { name: barLabel(byId[c.exerciseId], c.to) }) })))) : null));
   }
   if (s.ratingChanges.length) {
     kids.push(h('div', { class: 'section-label', text: t('res.ratings') }),
