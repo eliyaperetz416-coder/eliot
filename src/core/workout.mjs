@@ -176,8 +176,9 @@ export function compactForPost(w) {
   return dropped;
 }
 
+
 /** A copy of a posted workout as a fresh draft ("repeat last workout"): same exercises and set targets, nothing done. */
-export function repeatWorkout(src, { now = Date.now() } = {}) {
+export function repeatWorkout(src, { now = Date.now(), byId = null } = {}) {
   const w = newWorkout({ now, name: src.name, routineId: src.routineId });
   const groupMap = new Map();
   for (const e of src.entries) {
