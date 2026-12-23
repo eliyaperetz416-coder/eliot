@@ -2081,6 +2081,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForFunction(() => !document.querySelector('.sheet'));
     assert.equal(await page.evaluate(() => location.hash), '#/settings', 'still on Settings after cancel');
     await page.waitForSelector(`.row:has-text("tester@example.com")`);
+    assert.match(await page.locator('.row', { hasText: T('התראות', 'notifications') }).first().locator('.row-end').textContent(), T(/לא|כן/, /No|Yes/), 'the notifications row shows its state');
     // the account copy goes packed, and Settings says how much of the account's room it uses (OUR DESIGN, 2026-12-13)
     assert.equal(account.uploads.at(-1).packed?.packed, 'gzip-b64-1', 'the upload is packed');
     await page.evaluate(async () => (await import('./src/ui/sync.js')).syncNow());
