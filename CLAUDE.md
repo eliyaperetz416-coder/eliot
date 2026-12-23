@@ -27,12 +27,14 @@ Every change goes through the demo app before the real app:
 - Every release must reach people who have not updated (Elia, 2026-12-02, "very important"): the app's update card ("A new update is available", behind the bell) must offer the new version. Before `main`: `sw.js` is stamped and its `BUILD` differs from `main`'s, and `ONLY="update card" STAGE=99 node tests/ui.smoke.mjs` passes. After `main`: the live `/sw.js` has the new `BUILD`.
 - Every release adds its entry at the top of `src/data/news.json` (`v` = the new version, Hebrew and English lines, short and without too many details): the bell's "What's new" card shows it, and a waiting update shows it before it is installed (Elia, 2026-12-06). `tests/news.test.mjs` fails without it. Security fixes get one short line only, with no details, e.g. "3 security fixes found by our test team" (Elia, 2026-12-09).
 
-## One regular update a week (Elia's request, 2026-12-16, "very important"; the weekday still needs his OK, proposal: Thursday morning)
-- Friends should not see "A new update is available" every day. Non-urgent work is collected and ships as ONE release per week (one version, one "What's new" line group, one update card).
-- Urgent ships at once, as today: a hole where someone can read or change another person's data, anything that stops the app from opening or loses data, and a wrong rank/points result hurting people now. The releases thread decides, and says "urgent" in the Hebrew message.
-- Everything else waits for the weekly release: small texts/visual fixes, non-urgent security fixes (the nightly rounds), new features that Elia approved. They stay in the queue (`releases/queue.md`, section "Waiting for the weekly release") and each one still goes through `staging`, the tests and the green Actions run before it is added to the batch.
-- Big items still need Elia's approval on the demo first; the weekly release only carries what he approved. If nothing is waiting, there is no release that week.
-- The weekly release keeps every other rule: sw.js stamped, update card smoke, news entry, version tag.
+## Updates go live only on Thursday at 19:00 Israel time (Elia, 2026-12-22, standing rule)
+- Everything that is not an urgent security fix goes live in ONE release on Thursday at 19:00 Israel time. Friends should not see "A new update is available" every day: one version, one "What's new" text, one update card.
+- Urgent ships at once: a hole where someone can read or change another person's data, anything that stops the app from opening or loses data, and a wrong rank/points result hurting people now. The releases thread decides and says "urgent" in the Hebrew message.
+- Everything else waits for Thursday: texts, visual fixes, non-urgent security fixes (the nightly rounds), new features that Elia approved. They stay in the queue (`releases/queue.md`) and each one still goes through `staging`, the tests and the green Actions run first.
+- Big items still need Elia's approval on the demo first; the Thursday release carries only what he approved. If nothing is waiting, there is no release that week.
+- Thursday attack rounds: the security thread runs three rounds of attackers and defenders at 18:20, 18:40 and 18:50 (Israel time), on top of the nightly rounds. If a round reports a real breach, hold the release until it is fixed and checked.
+- Wording of the update details: before every release, the releases thread sends Elia the proposed "What's new" text (Hebrew and English) in its own thread, early enough for him to change it before 19:00, and uses his version.
+- The Thursday release keeps every other rule: sw.js stamped, update card smoke, news entry, version tag.
 
 ## Standing rules
 - Everything free; no AI APIs inside the app; kilograms only; Hebrew and English texts kept in parity; tier names stay in English.

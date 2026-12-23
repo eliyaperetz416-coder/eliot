@@ -88,7 +88,7 @@ export function planScreen(id) {
       h('a', { class: 'back-link', href: '#/plans' }, icon('chevron', 'chev back-chev'), t('plans.title')),
       h('h1', { class: 'ex-title', text: `${t(`plan.goal.${plan.goal}`)} · ${t('plan.perWeek', { n: plan.daysPerWeek })}` }),
       h('p', { class: 'ex-title-alt', text: `${t(`plan.exp.${plan.experience}`)} · ${t('plan.weeks', { n: plan.weeks })} · ${pr.done}/${pr.total}` }),
-      plan.warnings.length ? h('p', { class: 'row-sub warn', text: t('plan.warnings') }) : null,
+      plan.warnings?.length ? h('p', { class: 'row-sub warn', text: t('plan.warnings') }) : null,
       h('p', { class: 'row-sub', text: t('plans.guidance') }),
       weekChips, h('div', { class: 'stack', style: 'padding-block-start:12px' }, days),
       h('div', { class: 'btn-pair', style: 'padding-block-start:16px' },

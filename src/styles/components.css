@@ -110,6 +110,7 @@ button.row:active { background: var(--surface-2); }
 .chip-secondary { background: rgb(255 138 61 / .14); border-color: rgb(255 138 61 / .5); color: #ffb685; }
 button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; font-size: 14px; }
 .chip-removable svg { width: 14px; height: 14px; }
+.bar-chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; } /* OUR DESIGN: a non-standard bar is picked */
 .chip-select[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .chips-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .chips-wrap { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -1263,9 +1264,6 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .recap-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
 .recap-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-mute); }
 .recap-day.on.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.recap-year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
-.recap-month { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line); color: var(--text-mute); font-size: 11px; }
-.recap-month.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
 .recap-sub { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
 .recap-delta { flex: none; font-size: 13px; font-weight: 700; color: var(--text-mute); }
 .recap-delta.up { color: var(--ok); }

@@ -55,7 +55,21 @@ const withLimit = (name, p) => {
   const limit = new Promise((_, rej) => { timer = setTimeout(async () => rej(new Error(`no result after ${CHECK_LIMIT_MS / 1000} s (stuck)\n     ${await stuckReport()}`)), CHECK_LIMIT_MS); });
   return Promise.race([p, limit]).finally(() => clearTimeout(timer));
 };
-const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); });
+// One failed check must not take the ones after it down: the page of the language run is put back to a plain start (open sheet gone,
+// draft cleared the way the app does it, Today loaded) before the next check starts. It never throws and never waits more than 15 s.
+let lastPage = null;
+const recoverPage = async () => {
+  const pg = lastPage; if (!pg || pg.isClosed()) return;
+  await Promise.race([
+    (async () => {
+      await pg.evaluate(async () => { document.querySelector('.sheet')?.remove?.(); const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }).catch(() => {});
+      await pg.goto(pg.url().split('#')[0] + '#/', { timeout: 10000 }).catch(() => {});
+      await pg.waitForLoadState('load', { timeout: 5000 }).catch(() => {});
+    })(),
+    new Promise((res) => setTimeout(res, 15000)),
+  ]).catch(() => {});
+};
+const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
 // Settings (simplify round, 17.12): rest alerts, morning reminder, pause, simple mode, stretches and more options are rows that open a sheet
 // The store has three tabs (0 boosts, 1 look, 2 titles and sounds); the tab is remembered while the app is open, so a check picks it each time
@@ -119,6 +133,13 @@ async function onboard(page, lang, shotPrefix) {
 }
 
 async function startEmpty(page) {
+  // a slow runner can be mid-navigation here (a sheet still closing, a reload not finished): wait for the Today screen, and if it
+  // does not come, load it once more instead of failing the check and everything after it
+  if (!await page.waitForSelector('.choose-other', { timeout: 12000 }).catch(() => null)) {
+    await page.evaluate(() => document.querySelector('.sheet')?.remove?.()).catch(() => {});
+    await page.goto(page.url().split('#')[0] + '#/workout').catch(() => {});
+    await page.waitForLoadState('load').catch(() => {});
+  }
   await page.waitForSelector('.choose-other');
   await page.click('.choose-other');
   await page.waitForSelector('.sheet .row');
@@ -179,6 +200,7 @@ for (const lang of ['he', 'en']) {
   const account = await installFakeSupabase(ctx);
   await ctx.route(/supabase\.co\/rest\/v1\/rpc\/(submit_exercise_request|my_exercise_requests)/, reqFake.handle);
   const page = watch(await ctx.newPage());
+  lastPage = page;
   page.on('console', (m) => m.type() === 'error' && errors.push(`${lang}: ${m.text()}`));
   page.on('pageerror', (e) => errors.push(`${lang}: ${e.message}`));
 
@@ -1185,7 +1207,7 @@ for (const lang of ['he', 'en']) {
       const { dbPut } = await import('./src/ui/db.js');
       await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Weight test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: entryId, exerciseId: 'barbell-bench-press-medium-grip', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }] });
     }, { entryId, rid });
-    await page.reload();
+    await reloadPage(page);
     await page.goto(`${base}#/routine/${rid}`);
     await page.waitForSelector(`#rw-${entryId}`);
     await page.fill(`#rw-${entryId}`, '62.5');
@@ -1198,6 +1220,8 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-routine-weight.png`, fullPage: true, timeout: 6000 }).catch(() => {});
     await page.locator('main .btn-primary').first().click();
     await page.waitForSelector('.set-row');
+    // the row shows before its planned weight is filled in: wait for the value (a slow runner read it empty)
+    await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '62.5', null, { timeout: 8000 }).catch(() => {});
     assert.equal(await page.locator('.set-row .set-input').first().inputValue(), '62.5');
     await page.evaluate(async () => { const { dbDelete, dbAll } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); for (const r of await dbAll('routines')) if (r.id === 'r-weight-test') await dbDelete('routines', r.id); localStorage.removeItem('dg.draft'); });
     await page.goto(`${base}#/workout`); await page.reload();
@@ -1269,6 +1293,40 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary, .choose-other');
   });
 
+  await check(`${lang}: pick a bar or handle: chip, fits-only list, last time follows the bar, tag in history, rank untouched (v1.62)`, async () => {
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'triceps pushdown');
+    await page.waitForSelector('.bar-chip');
+    assert.ok((await page.textContent('.bar-chip')).trim().length > 4, 'the chip names the bar');
+    await page.click('.bar-chip');
+    await page.waitForSelector('.sheet .row');
+    const labels = await page.locator('.sheet .row .row-title').allTextContents();
+    assert.ok(labels.length >= 4 && labels.some((x) => /Rope|חבל/.test(x)) && !labels.some((x) => /Olympic|אולימפי/.test(x)), `only cable attachments: ${labels}`);
+    await page.locator('.sheet .row', { hasText: /Rope|חבל/ }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.ok(/Rope|חבל/.test(await page.textContent('.bar-chip')));
+    const saved = await page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.entries[0].bar);
+    assert.equal(saved, 'cb-rope');
+    await logSet(page, 0, 30, 10);
+    await page.screenshot({ path: `${shots}${lang}-bar-chip.png`, timeout: 6000 }).catch(() => {});
+    const best = await page.evaluate(async () => { const s = (await import('./src/ui/store.js')).store; return JSON.stringify(Object.keys(s.bests)); });
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
+    assert.ok(best, 'bests read');
+    // "what do I need": a bar with its own threshold (hex bar deadlift) is a choice in the sheet and asks for a different load
+    await page.evaluate(async () => { const { openNeedSheet } = await import('./src/ui/need.js'); const { data } = await import('./src/ui/data.js'); const { store } = await import('./src/ui/store.js'); store.bests['barbell-deadlift'] = { rating: 500, reps: 5, weight: 150 }; openNeedSheet(data().byId['barbell-deadlift']); delete store.bests['barbell-deadlift']; });
+    await page.waitForSelector('.sheet .chips-wrap');
+    const loadOf = async () => (await page.locator('.sheet .need-load').first().textContent()).match(/[\d.]+/)[0];
+    const stdLoad = Number(await loadOf());
+    await page.locator('.sheet .chips-wrap').first().locator('.chip').nth(1).click();
+    await page.waitForFunction(() => document.querySelectorAll('.sheet .chips-wrap')[0]?.querySelectorAll('.chip')[1]?.getAttribute('aria-pressed') === 'true');
+    const hexLoad = Number(await loadOf());
+    assert.ok(hexLoad > stdLoad, `hex bar needs more weight: ${hexLoad} vs ${stdLoad}`);
+    await page.keyboard.press('Escape'); await page.evaluate(() => document.querySelector('.sheet')?.remove?.());
+    await page.goto(`${base}#/workout`); await page.reload();
+    await page.waitForSelector('main .btn-primary, .choose-other');
+  });
+
   await check(`${lang}: import a Strong file: preview, kg/lb choice, add, run twice adds nothing, delete it again (v1.61)`, async () => {
     const csv = [
       'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE',
@@ -1302,6 +1360,7 @@ for (const lang of ['he', 'en']) {
     await page.locator('.import-out .seg button').filter({ hasText: L(lang, 'פאונד', 'lb') }).first().click();
     await page.waitForSelector('.import-note');
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet')).catch(() => page.evaluate(() => document.querySelector('.sheet')?.remove?.()));
     // clean up: remove the imported workouts again (and the memory of them) so the next checks see a normal phone
     await page.evaluate(async () => { const { store, commitHistory } = await import('./src/ui/store.js'); const ids = store.workouts.filter((x) => x.imported).map((x) => x.id); await commitHistory(store.workouts.filter((x) => !x.imported), ids); const { dbPut } = await import('./src/ui/db.js'); await dbPut('kv', { workouts: [] }, 'deleted'); });
     assert.equal(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length), before);
@@ -1341,7 +1400,7 @@ for (const lang of ['he', 'en']) {
     await page.locator('.sheet .btn-primary').click();
     await page.waitForFunction(() => /20 \+ 20/.test(document.querySelector('.set-plates')?.textContent ?? ''));
     // dumbbells: per hand, no base field
-    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary');
     await startEmpty(page);
@@ -1365,7 +1424,7 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-dumbbells-both.png` });
     await page.evaluate(async () => { const { updateSettings } = await import('./src/ui/storage.js'); await updateSettings({ dumbbellTotal: false }); });
     await page.keyboard.press('Escape');
-    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary');
   });
@@ -1615,122 +1674,6 @@ for (const lang of ['he', 'en']) {
     await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !String(w.id).startsWith('smoke-recap-')); });
     const url = await page.evaluate(async () => { const m = await import('/src/ui/recap.js'); return typeof m.recapScreen; });
     assert.equal(url, 'function');
-  });
-
-  await check(`${lang}: year recap, this year's best, goal for an exercise, monthly backup reminder (Elia 21.12)`, async () => {
-    const T = (he, en) => L(lang, he, en);
-    const BENCH = 'barbell-bench-press-medium-grip';
-    await page.goto(`${base}#/ranks`);
-    await page.evaluate(async (id) => {
-      const { store, todayKey } = await import('/src/ui/store.js');
-      const set = { done: true, weight: 100, reps: 5, type: 'normal', metric: 116.7, oneRM: 116.7 };
-      store.workouts.push({ id: 'smoke-year-1', dateKey: todayKey(), startedMs: Date.now() - 5000, endedMs: Date.now() - 4000, entries: [{ exerciseId: id, sets: [set, set] }], stats: { workingSets: 2, volume: 1000, prs: 1, durationSec: 3600 } });
-    }, BENCH);
-    // the year in numbers jumps in by itself in its one week (31 Dec to 6 Jan); no screen to dig for
-    await page.goto(`${base}#/workout`);
-    await page.waitForSelector('.today-bell');
-    const year = await page.evaluate(async () => (await import('/src/ui/store.js')).todayKey().slice(0, 4));
-    assert.equal(await page.evaluate(async () => (await import('/src/ui/year-story.js')).storyYear()), null, 'outside its week: nothing to show');
-    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
-    await page.waitForSelector('.sheet .year-story', { timeout: 8000 });
-    assert.equal(await page.locator('.recap-month').count(), 12, 'twelve months');
-    assert.ok(await page.locator('.recap-month.on').count() >= 1, 'this month is filled');
-    assert.equal(await page.locator('.year-story .recap-grid .stat').count(), 4, 'the two big numbers above and four tiles below');
-    assert.equal(await page.locator('.year-story [data-stat="workouts"]').count(), 1, 'workouts shown once');
-    assert.match(await page.textContent('.year-story .recap-grid [data-stat="heaviest"] .stat-v'), /^\d[\d.,]*\s/, 'the heaviest set shows a weight (other checks may have done heavier ones)');
-    await page.waitForTimeout(1300); // the numbers count up, the sheet settles
-    await page.screenshot({ path: `${shots}${lang}-year-story.png` });
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('.year-story .btn-block')]); // headless Chromium cannot share files, so the picture downloads
-    assert.match(dl.suggestedFilename(), /year/, 'the year picture');
-    await dl.saveAs(`${shots}${lang}-year-card.png`);
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.sheet'));
-    // it opens by itself only once, and the bell card opens it again during the week
-    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
-    await page.waitForTimeout(3200);
-    assert.equal(await page.locator('.sheet').count(), 0, 'not a second time');
-    assert.equal(await page.evaluate(async (y) => !!(await import("/src/ui/year-story.js")).yearCard(() => {}, `${y}-12-31`), year), true, 'the bell card is there during the week');
-    assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).yearCard(() => {}, `${y}-06-15`), year), null, 'and gone outside it');
-    // the preview link (demo only) shows the bell card and opens the pop-up on any day; it must not use up the real once-only pop-up
-    await page.evaluate(async () => { const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); });
-    await page.goto(`${base}#/year-preview`);
-    await page.waitForSelector('.year-card');
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: `${shots}${lang}-year-preview.png` });
-    await page.click('.year-card .btn');
-    await page.waitForSelector('.sheet .year-story');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.sheet'));
-    assert.equal(await page.evaluate(async () => await (await import('/src/ui/db.js')).dbGet('kv', 'yearseen')), undefined, 'the preview does not mark the real pop-up as seen');
-    // the recap screen is only the weeks again
-    await page.goto(`${base}#/recap`);
-    await page.waitForSelector('.recap-week');
-    assert.equal(await page.locator('.seg button').count(), 2, 'this week, last week');
-    // this year's best on the exercise page, and a goal
-    await page.goto(`${base}#/exercise/${BENCH}`);
-    await page.waitForSelector('[data-year-best]');
-    assert.ok((await page.textContent('[data-year-best]')).includes(year), "this year's best names the year");
-    await page.getByRole('button', { name: T('קבע יעד', 'Set a goal') }).click();
-    await page.waitForSelector('.sheet input');
-    await page.click('.sheet .btn-primary'); // empty: refused, the sheet stays
-    assert.equal(await page.locator('.sheet').count(), 1, 'an empty goal is not saved');
-    await page.fill('.sheet input', '200');
-    await page.click('.sheet .btn-primary');
-    await page.waitForSelector('.goal-row');
-    assert.ok((await page.textContent('.goal-row')).includes('200'), 'the goal is shown');
-    assert.equal(await page.locator('.goal-bar i').evaluate((el) => el.style.width), '58%', '116.7 of 200');
-    await page.waitForTimeout(600); // the sheet closing
-    await page.screenshot({ path: `${shots}${lang}-goal.png`, fullPage: true });
-    // a goal the best already reached: celebrated once, shown as reached
-    await page.click('.goal-row');
-    await page.fill('.sheet input', '100');
-    await page.click('.sheet .btn-primary');
-    await page.waitForSelector('.goal-row.reached');
-    await page.evaluate(async () => { const { saveGoal } = await import('/src/ui/store.js'); await saveGoal('barbell-bench-press-medium-grip', null); });
-    // two other screens in between: going straight "back" would show the screen kept alive from before
-    await page.goto(`${base}#/ranks`);
-    await page.waitForSelector('.screen');
-    await page.goto(`${base}#/exercise/plank`);
-    await page.waitForSelector('.best-host');
-    await page.goto(`${base}#/exercise/${BENCH}`);
-    await page.getByRole('button', { name: T('קבע יעד', 'Set a goal') }).waitFor({ timeout: 8000 }); // back to "Set a goal": the removed goal is gone
-    assert.equal(await page.locator('.goal-row').count(), 0);
-    // the bell offers a backup after 4 weeks without one, only on a phone without an account
-    await page.evaluate(async () => { const { updateSettings } = await import('/src/ui/storage.js'); await updateSettings({ lastExportAt: Date.now() - 40 * 86400000, reminderSnoozedUntil: null }); });
-    await page.goto(`${base}#/workout`);
-    await page.waitForSelector('.today-bell');
-    await page.click('.today-bell');
-    await page.waitForSelector('.sheet .bell-list');
-    assert.equal(await page.locator('.sheet .backup-due').count(), 0, 'signed in: the account holds the data, no backup card');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.sheet'));
-    const session = await page.evaluate(async () => { const { dbGet, dbDelete } = await import('/src/ui/db.js'); const v = await dbGet('kv', 'session'); await dbDelete('kv', 'session'); return v; });
-    await reloadPage(page);
-    await page.waitForSelector('.tabbar');
-    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); if (!store.workouts.length) store.workouts.push({ id: 'smoke-year-2', dateKey: '2026-01-02', startedMs: Date.parse('2026-01-02T10:00:00Z'), endedMs: Date.parse('2026-01-02T11:00:00Z'), entries: [], stats: {} }); });
-    await page.goto(`${base}#/workout`);
-    await page.waitForSelector('.today-bell');
-    await page.click('.today-bell');
-    await page.waitForSelector('.sheet .backup-due');
-    await page.getByRole('button', { name: T('הזכר לי בעוד שבוע', 'Remind me in a week') }).click();
-    await page.waitForFunction(() => !document.querySelector('.sheet'));
-    const snooze = await page.evaluate(async () => (await import('/src/ui/storage.js')).getSettings().reminderSnoozedUntil);
-    assert.ok(snooze > Date.now() + 6 * 86400000, 'snoozed for a week');
-    await page.click('.today-bell');
-    await page.waitForSelector('.sheet .bell-list');
-    assert.equal(await page.locator('.sheet .backup-due').count(), 0, 'snoozed: no card');
-    await page.keyboard.press('Escape');
-    // put the phone back as it was: signed in, no reminder state, none of the test workouts
-    await page.evaluate(async (v) => {
-      const { updateSettings } = await import('/src/ui/storage.js');
-      await updateSettings({ lastExportAt: null, reminderSnoozedUntil: null });
-      const { dbPut } = await import('/src/ui/db.js'); if (v) await dbPut('kv', v, 'session');
-      const { store } = await import('/src/ui/store.js');
-      store.workouts = store.workouts.filter((w) => !String(w.id).startsWith('smoke-year-'));
-    }, session);
-    await reloadPage(page);
-    await page.waitForSelector('.tabbar');
-    assert.equal(await page.locator('.signin-banner').count(), 0, 'signed in again');
   });
 
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {

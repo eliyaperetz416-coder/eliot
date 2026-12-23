@@ -12,11 +12,6 @@ import { planText } from './schedule.js';
 import { questsCard, streakCard } from './game-ui.js';
 import { newsCard, newsUnseen, markNewsSeen, pendingList } from './whats-new.js';
 import { update, applyUpdate } from './update-state.js';
-import { signedOutNow } from './auth.js';
-import { getSettings, updateSettings } from './storage.js';
-import { exportBackup } from './backup.js';
-import { exportDue } from '../core/backup.mjs';
-import { yearCard, storyUnseen } from './year-story.js';
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
@@ -74,30 +69,17 @@ function crewCard(close) {
     h('b', { text: t('crew.unread.card', { n: crew.unread }) }), h('span', { class: 'row-sub', text: t('crew.unread.open') }));
 }
 
-/** OUR DESIGN (Elia 21.12): a phone without an account keeps its workouts only here, so after 4 weeks without a backup the bell offers one. */
-const backupDue = () => signedOutNow() && exportDue({ lastExportAt: getSettings().lastExportAt, workouts: store.workouts, snoozedUntil: getSettings().reminderSnoozedUntil, now: Date.now() });
-
-function backupCard(close) {
-  if (!backupDue()) return null;
-  return h('section', { class: 'card card-accent backup-due' },
-    h('b', { text: t('backup.due.title') }),
-    h('span', { class: 'row-sub', text: t('backup.due.body') }),
-    h('div', { class: 'btn-pair' },
-      button({ label: t('backup.due.save'), icon: 'download', onClick: async () => { if ((await exportBackup()) !== 'cancelled') { close(); rerender(); } } }),
-      button({ label: t('backup.due.later'), variant: 'secondary', onClick: async () => { await updateSettings({ reminderSnoozedUntil: Date.now() + 7 * 86400000 }); close(); rerender(); } })));
-}
-
 /** How many things wait behind the bell (the dot on it). */
 export function bellCount() {
   const key = todayKey();
-  return (update.ready ? 1 : 0) + (newsUnseen() ? 1 : 0) + (backupDue() ? 1 : 0) + (storyUnseen() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
+  return (update.ready ? 1 : 0) + (newsUnseen() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
     + planFor(store.schedule, key).filter((e) => e.kind !== 'workout' && e.kind !== 'rest' && !isDone(store.schedule, key, e.id)).length;
 }
 
 export function openBellSheet() {
   let sh = null;
   const close = () => sh?.close();
-  const items = [updateCard(), newsUnseen() ? newsCard(close) : null, yearCard(close), backupCard(close), crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
+  const items = [updateCard(), newsUnseen() ? newsCard(close) : null, crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
   sh = openSheet({ title: t('today.bell'), content: h('div', { class: 'stack bell-list' },
     items.length ? items : h('p', { class: 'row-sub center', text: t('today.bell.empty') })) });
   markNewsSeen(); // v1.56: the card itself lists what changed, so opening the bell is seeing it
