@@ -133,6 +133,13 @@ async function onboard(page, lang, shotPrefix) {
 }
 
 async function startEmpty(page) {
+  // a slow runner can be mid-navigation here (a sheet still closing, a reload not finished): wait for the Today screen, and if it
+  // does not come, load it once more instead of failing the check and everything after it
+  if (!await page.waitForSelector('.choose-other', { timeout: 12000 }).catch(() => null)) {
+    await page.evaluate(() => document.querySelector('.sheet')?.remove?.()).catch(() => {});
+    await page.goto(page.url().split('#')[0] + '#/workout').catch(() => {});
+    await page.waitForLoadState('load').catch(() => {});
+  }
   await page.waitForSelector('.choose-other');
   await page.click('.choose-other');
   await page.waitForSelector('.sheet .row');
@@ -1213,6 +1220,8 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-routine-weight.png`, fullPage: true, timeout: 6000 }).catch(() => {});
     await page.locator('main .btn-primary').first().click();
     await page.waitForSelector('.set-row');
+    // the row shows before its planned weight is filled in: wait for the value (a slow runner read it empty)
+    await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '62.5', null, { timeout: 8000 }).catch(() => {});
     assert.equal(await page.locator('.set-row .set-input').first().inputValue(), '62.5');
     await page.evaluate(async () => { const { dbDelete, dbAll } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); for (const r of await dbAll('routines')) if (r.id === 'r-weight-test') await dbDelete('routines', r.id); localStorage.removeItem('dg.draft'); });
     await page.goto(`${base}#/workout`); await page.reload();
@@ -1302,7 +1311,7 @@ for (const lang of ['he', 'en']) {
     await logSet(page, 0, 30, 10);
     await page.screenshot({ path: `${shots}${lang}-bar-chip.png`, timeout: 6000 }).catch(() => {});
     const best = await page.evaluate(async () => { const s = (await import('./src/ui/store.js')).store; return JSON.stringify(Object.keys(s.bests)); });
-    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
     assert.ok(best, 'bests read');
     // "what do I need": a bar with its own threshold (hex bar deadlift) is a choice in the sheet and asks for a different load
     await page.evaluate(async () => { const { openNeedSheet } = await import('./src/ui/need.js'); const { data } = await import('./src/ui/data.js'); const { store } = await import('./src/ui/store.js'); store.bests['barbell-deadlift'] = { rating: 500, reps: 5, weight: 150 }; openNeedSheet(data().byId['barbell-deadlift']); delete store.bests['barbell-deadlift']; });
@@ -1351,6 +1360,7 @@ for (const lang of ['he', 'en']) {
     await page.locator('.import-out .seg button').filter({ hasText: L(lang, 'פאונד', 'lb') }).first().click();
     await page.waitForSelector('.import-note');
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet')).catch(() => page.evaluate(() => document.querySelector('.sheet')?.remove?.()));
     // clean up: remove the imported workouts again (and the memory of them) so the next checks see a normal phone
     await page.evaluate(async () => { const { store, commitHistory } = await import('./src/ui/store.js'); const ids = store.workouts.filter((x) => x.imported).map((x) => x.id); await commitHistory(store.workouts.filter((x) => !x.imported), ids); const { dbPut } = await import('./src/ui/db.js'); await dbPut('kv', { workouts: [] }, 'deleted'); });
     assert.equal(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length), before);
@@ -1390,7 +1400,7 @@ for (const lang of ['he', 'en']) {
     await page.locator('.sheet .btn-primary').click();
     await page.waitForFunction(() => /20 \+ 20/.test(document.querySelector('.set-plates')?.textContent ?? ''));
     // dumbbells: per hand, no base field
-    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary');
     await startEmpty(page);
@@ -1414,7 +1424,7 @@ for (const lang of ['he', 'en']) {
     await page.screenshot({ path: `${shots}${lang}-dumbbells-both.png` });
     await page.evaluate(async () => { const { updateSettings } = await import('./src/ui/storage.js'); await updateSettings({ dumbbellTotal: false }); });
     await page.keyboard.press('Escape');
-    await page.evaluate(async () => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); localStorage.removeItem('dg.draft'); });
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }); // not a raw delete: the page would write its in-memory draft back when it unloads (pagehide)
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary');
   });
@@ -1428,7 +1438,9 @@ for (const lang of ['he', 'en']) {
       await page.waitForSelector('.set-row, main .btn-primary');
       await page.locator('main .btn-primary').first().click();
       await page.waitForSelector('.set-row');
-      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), String(await readW()), 'starts with the planned weight');
+      const planned = String(await readW());
+      await page.waitForFunction((w) => document.querySelector('.set-row .set-input')?.value === w, planned, { timeout: 8000 }).catch(() => {}); // filled in a moment after the row shows
+      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), planned, 'starts with the planned weight');
       const row = page.locator('.ent-card .set-row').first();
       await row.locator('.set-input').nth(0).fill(String(kg));
       await row.locator('.set-input').nth(1).fill('5');
