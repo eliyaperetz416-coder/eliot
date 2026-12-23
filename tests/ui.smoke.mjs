@@ -630,6 +630,25 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.live-head', { state: 'detached' });
   });
 
+  await check(`${lang}: the exercise picker puts what you trained lately first (23.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    if (!(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length))) await postThree(page);
+    await page.goto(`${base}#/workout`);
+    const last = await page.evaluate(async () => {
+      const { store } = await import('./src/ui/store.js'); const { data } = await import('./src/ui/data.js'); const { getLanguage } = await import('./src/core/i18n.mjs');
+      const w = [...store.workouts].sort((a, b) => (b.startedMs ?? 0) - (a.startedMs ?? 0))[0];
+      const ex = data().byId[w.entries[0].exerciseId]; return getLanguage() === 'he' ? ex.nameHe : ex.nameEn;
+    });
+    await startEmpty(page);
+    assert.equal((await page.locator('.picker .pick-row .row-title').first().textContent()).trim(), last, 'the exercise of the latest workout is first');
+    await page.fill('.picker .search-input', 'squat'); await page.waitForTimeout(350);
+    assert.ok(await page.locator('.picker .pick-row').count() > 1, 'a search still lists everything that matches');
+    await page.keyboard.press('Escape');
+    await page.click('.live-head .btn'); await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.live-head', { state: 'detached' });
+  });
+
   await check(`${lang}: ranks tab with data (map, groups, table, need sheet, recovery), progress, card, exercise best`, async () => {
     await postThree(page);
     await page.goto(`${base}#/ranks`);
