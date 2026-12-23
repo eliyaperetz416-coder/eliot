@@ -1394,7 +1394,9 @@ for (const lang of ['he', 'en']) {
       await page.waitForSelector('.set-row, main .btn-primary');
       await page.locator('main .btn-primary').first().click();
       await page.waitForSelector('.set-row');
-      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), String(await readW()), 'starts with the planned weight');
+      const planned = String(await readW());
+      await page.waitForFunction((w) => document.querySelector('.set-row .set-input')?.value === w, planned, { timeout: 8000 }).catch(() => {}); // filled in a moment after the row shows
+      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), planned, 'starts with the planned weight');
       const row = page.locator('.ent-card .set-row').first();
       await row.locator('.set-input').nth(0).fill(String(kg));
       await row.locator('.set-input').nth(1).fill('5');
