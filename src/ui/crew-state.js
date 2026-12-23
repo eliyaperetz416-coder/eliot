@@ -77,7 +77,7 @@ export async function fetchView() {
   crew.returnsUsed = Number(v?.me?.returns_used) || 0;
   return v;
 }
-/** The last 8 weekly winners (migration 051). An old server, a slow network or anything odd gives an empty list: the crown is only a bonus. */
+/** The last 8 weekly winners (migration 052). An old server, a slow network or anything odd gives an empty list: the crown is only a bonus. */
 export async function fetchWinners() {
   try { return cleanWinners(await rpc('crew_winners', { p_token: tok() })); } catch { return []; }
 }
