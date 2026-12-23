@@ -242,3 +242,17 @@ test('a draft from a saved workout: wrong bars are dropped, "standard" is kept, 
   applyLastBars(d, b.workouts, byId);
   assert.deepEqual(d.entries.map((e) => e.bar), [null, 'fw-swiss', 'fw-swiss', undefined]);
 });
+
+test('a weight lifted with one bar never raises a saved exercise set to another bar (weight follows the exercise, per bar)', async () => {
+  const R = await import('../src/core/routines.mjs');
+  const mk = (bar) => ({ id: 'r' + String(bar), name: 'x', updatedMs: 1, entries: [{ exerciseId: 'cable-triceps-pushdown', sets: 3, repsMin: 8, repsMax: 12, restSec: 90, weight: 20, ...(bar === undefined ? {} : { bar }) }] });
+  const rope = mk('cb-rope'), vbar = mk('cb-v-triceps'), std = mk(null), last = mk(undefined);
+  const done = (w) => ({ type: 'normal', done: true, weight: w, reps: 10 });
+  const workout = { routineId: null, entries: [{ exerciseId: 'cable-triceps-pushdown', bar: 'cb-rope', sets: [done(30)] }] };
+  const out = R.bumpAllPlannedWeights([rope, vbar, std, last], workout, { now: 5 });
+  const hit = out.map((d) => d.routine.id).sort();
+  assert.deepEqual(hit, ['rcb-rope', 'rundefined'].sort()); // only the rope entry and the "as last time" entry rise
+  assert.equal(rope.entries[0].weight, 30);
+  assert.equal(vbar.entries[0].weight, 20); // other bar untouched
+  assert.equal(std.entries[0].weight, 20);  // standard bar untouched
+});
