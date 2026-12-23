@@ -349,6 +349,7 @@
   "live.addExercise": "Add exercise",
   "live.addSet": "Add set",
   "live.maxSets": "That is the most sets for one exercise",
+  "live.fillSet": "Fill in the weight and reps first",
   "live.maxExercises": "That is the most exercises for one workout",
   "live.notes": "Workout notes",
   "live.namePlaceholder": "Workout name",

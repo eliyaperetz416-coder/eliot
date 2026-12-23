@@ -150,8 +150,8 @@ export function liveScreen() {
     cells.push(numInput({ value: repsShown(ex, s.reps), placeholder: p?.reps != null ? repsShown(ex, p.reps) : '', integer: !L.minutes, label: t(L.repsLabel), onInput: (v) => setNum('reps', v), onChange: () => s.done && refreshDone() }));
     if (!L.weight) cells.splice(1, 0, h('span'));
     const vBtn = h('button', { class: `set-v${done ? ' on' : ''}`, type: 'button', 'aria-pressed': String(done), 'aria-label': t('set.done'), onclick: () => toggle(entry, ex, s, p) }, icon('check'));
-    const row = h('div', { class: `set-row${done ? ' done' : ''}${L.weight ? '' : ' no-weight'}` }, cells, vBtn);
     const key = `${entry.id}:${s.idx}`;
+    const row = h('div', { class: `set-row${done ? ' done' : ''}${L.weight ? '' : ' no-weight'}`, 'data-set': key }, cells, vBtn);
     const left = flash?.key === key ? flash.until - Date.now() : 0;
     const fb = done && left > 0 ? (s.type !== 'warmup' ? feedbackLine(ex, s) : h('div', { class: 'set-fb muted', text: t('fb.warmup') })) : null;
     if (fb) { fb.classList.add('flash'); setTimeout(() => fb.remove(), left); } // removed in place: a redraw would steal the focus from the next set's input
@@ -171,7 +171,13 @@ export function liveScreen() {
     if (s.reps == null && p?.reps != null) s.reps = p.reps;
     if (L.weight && s.weight == null && p?.weight != null) s.weight = p.weight;
     if (L.weight && s.weight == null && ex.type === 'bodyweight') s.weight = 0;
-    if (!(s.reps > 0) || (L.weight && ex.type !== 'bodyweight' && !(s.weight > 0))) { rerender(); return; }
+    if (!(s.reps > 0) || (L.weight && ex.type !== 'bodyweight' && !(s.weight > 0))) {
+      // OUR DESIGN (23.12): a V on an empty set used to do nothing at all. Now it says what is missing and puts the cursor there.
+      rerender(); showToast({ message: t('live.fillSet') });
+      const box = [...document.querySelectorAll(`[data-set="${entry.id}:${s.idx}"] .set-input`)].find((i) => !i.value);
+      box?.focus();
+      return;
+    }
     unlockAudio();
     const bw = bodyweightKg();
     completeSet({ workout: w, entryId: entry.id, idx: s.idx, now: Date.now(), bodyweightKg: bw, sex: store.profile.sex, workouts: store.workouts, byId });

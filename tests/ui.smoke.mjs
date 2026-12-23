@@ -609,6 +609,27 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary');
   });
 
+  await check(`${lang}: a V on an empty set says what is missing and puts the cursor in the empty box (23.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'Hollow Body');
+    const card = page.locator('.ent-card').first();
+    if (!(await card.locator('.set-row').count())) { await card.locator('.ent-row').click(); await card.locator('.set-row').first().waitFor(); }
+    await card.locator('.set-v').first().click();
+    await page.waitForSelector('.toast');
+    assert.match(await page.textContent('.toast'), /Fill in the weight|מלאו קודם/, 'the message');
+    assert.equal(await page.evaluate(() => { const a = document.activeElement; return a?.classList.contains('set-input') && a.value === ''; }), true, 'the cursor sits in an empty box');
+    assert.equal(await page.locator('.ent-card .set-row.done').count(), 0, 'nothing is ticked');
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Escape');
+    await page.click('.live-head .btn');
+    await page.waitForSelector('.sheet .btn-danger');
+    await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.sheet .btn-danger');
+    await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.live-head', { state: 'detached' });
+  });
+
   await check(`${lang}: ranks tab with data (map, groups, table, need sheet, recovery), progress, card, exercise best`, async () => {
     await postThree(page);
     await page.goto(`${base}#/ranks`);
