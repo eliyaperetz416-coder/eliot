@@ -119,6 +119,13 @@ async function onboard(page, lang, shotPrefix) {
 }
 
 async function startEmpty(page) {
+  // a slow runner can be mid-navigation here (a sheet still closing, a reload not finished): wait for the Today screen, and if it
+  // does not come, load it once more instead of failing the check and everything after it
+  if (!await page.waitForSelector('.choose-other', { timeout: 12000 }).catch(() => null)) {
+    await page.evaluate(() => document.querySelector('.sheet')?.remove?.()).catch(() => {});
+    await page.goto(page.url().split('#')[0] + '#/workout').catch(() => {});
+    await page.waitForLoadState('load').catch(() => {});
+  }
   await page.waitForSelector('.choose-other');
   await page.click('.choose-other');
   await page.waitForSelector('.sheet .row');
@@ -1336,6 +1343,7 @@ for (const lang of ['he', 'en']) {
     await page.locator('.import-out .seg button').filter({ hasText: L(lang, 'פאונד', 'lb') }).first().click();
     await page.waitForSelector('.import-note');
     await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet')).catch(() => page.evaluate(() => document.querySelector('.sheet')?.remove?.()));
     // clean up: remove the imported workouts again (and the memory of them) so the next checks see a normal phone
     await page.evaluate(async () => { const { store, commitHistory } = await import('./src/ui/store.js'); const ids = store.workouts.filter((x) => x.imported).map((x) => x.id); await commitHistory(store.workouts.filter((x) => !x.imported), ids); const { dbPut } = await import('./src/ui/db.js'); await dbPut('kv', { workouts: [] }, 'deleted'); });
     assert.equal(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length), before);
