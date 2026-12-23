@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.61.7",
+  "he": [
+   "עדכון שקט: הצוות שלנו מצא ותיקן בעיות אבטחה, וגם שיפר את השרת. המשקל של כל תרגיל נשמר עכשיו בכל האימונים השמורים שלכם. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
+  ],
+  "en": [
+   "A quiet update: our team found and fixed security issues, and improved the server too. The weight of each exercise now carries over to all your saved workouts. Your ranks and points stay exactly as they are."
+  ]
+ },
+ {
   "v": "1.61.6",
   "he": [
    "עדכון שקט: הצוות שלנו מצא ותיקן בעיות אבטחה, וגם שיפר את השרת. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
