@@ -112,7 +112,7 @@ test('a new draft remembers the last bar; repeat keeps it; replacing the exercis
   W.replaceExercise(d, d.entries[0].id, byId['barbell-squat']);
   assert.equal(d.entries[0].bar, undefined, 'the Swiss bar is not offered for a squat');
   W.setEntryBar(d, d.entries[0].id, byId['barbell-squat'], 'cb-rope');
-  assert.equal(d.entries[0].bar, undefined);
+  assert.equal(d.entries[0].bar, null, 'a rope on a squat is not a choice: it counts as the standard bar');
 });
 
 test('changing the bar of a posted workout and recalculating moves its records with it', () => {
@@ -181,4 +181,64 @@ test('two bars in one workout: the same exercise added twice, each entry with it
   assert.equal(r.workout.entries.length, 2);
   assert.ok(r.workout.entries.every((e) => e.sets[0].prFirst));
   assert.deepEqual(Object.keys(barBests(r.workouts, byId)).sort(), [BENCH.id, `${BENCH.id}@fw-swiss`].sort());
+});
+
+import * as R from '../src/core/routines.mjs';
+
+test('saved workout: a bar is chosen when building it, opens in the workout, and a change during the workout is saved back', () => {
+  const r = R.newRoutine({ name: 'Arms' });
+  R.addToRoutine(r, [PUSHDOWN]);
+  const e = r.entries[0];
+  assert.equal(e.bar, undefined, 'new entries are "as last time"');
+  R.updateEntry(r, e.id, { weight: 40 });
+  assert.equal(R.setRoutineBar(r, e.id, PUSHDOWN, 'cb-rope'), true);
+  assert.equal(e.bar, 'cb-rope'); assert.equal(e.weight, null, 'the planned weight belonged to the old bar');
+  assert.equal(R.setRoutineBar(r, e.id, PUSHDOWN, 'cb-rope'), false);
+  assert.equal(R.setRoutineBar(r, e.id, PUSHDOWN, 'fw-swiss'), true, 'a bar that does not fit counts as the standard choice');
+  assert.equal(e.bar, null);
+  R.setRoutineBar(r, e.id, PUSHDOWN, 'cb-rope');
+  // start: the draft opens with the saved bar, and "last time" is asked for that bar
+  const asked = [];
+  const draft = R.draftFromEntries(r.entries, { previous: (id, bar) => { asked.push(bar); return []; } });
+  assert.deepEqual(asked, ['cb-rope']);
+  assert.equal(draft.entries[0].bar, 'cb-rope');
+  // mid-workout: switch to the straight bar and tick a set
+  W.setEntryBar(draft, draft.entries[0].id, PUSHDOWN, 'cb-straight');
+  const s = draft.entries[0].sets[0]; Object.assign(s, { weight: 35, reps: 10 });
+  completeSet({ workout: draft, entryId: draft.entries[0].id, idx: 0, now: T0, bodyweightKg: 80, sex: 'm', workouts: [], byId });
+  R.updateEntry(r, e.id, { weight: 30 });
+  assert.deepEqual(R.bumpPlannedWeights(r, draft), [], 'a weight lifted with another bar does not raise the rope entry');
+  const ch = R.syncRoutineBars(r, draft, byId);
+  assert.deepEqual(ch, [{ exerciseId: PUSHDOWN.id, from: 'cb-rope', to: 'cb-straight' }]);
+  assert.equal(r.entries[0].bar, 'cb-straight'); assert.equal(r.entries[0].weight, null);
+  assert.deepEqual(R.syncRoutineBars(r, draft, byId), [], 'nothing more to save');
+});
+
+test('saved workout: "as last time" stays as it is, a bar nobody used is not saved, same bar still raises the weight', () => {
+  const r = R.newRoutine(); R.addToRoutine(r, [PUSHDOWN, BENCH]);
+  R.updateEntry(r, r.entries[0].id, { weight: 30 });
+  const draft = R.draftFromEntries(r.entries, {});
+  W.setEntryBar(draft, draft.entries[0].id, PUSHDOWN, 'cb-rope');
+  Object.assign(draft.entries[0].sets[0], { weight: 40, reps: 10, done: true });
+  assert.equal(R.bumpPlannedWeights(r, draft).length, 1, 'no bar of its own: it matches whatever bar was used');
+  assert.deepEqual(R.syncRoutineBars(r, draft, byId), []);
+  assert.equal(r.entries[0].bar, undefined);
+  // bar chosen in the saved workout but the exercise was not done: unchanged
+  R.setRoutineBar(r, r.entries[1].id, BENCH, 'fw-swiss');
+  W.setEntryBar(draft, draft.entries[1].id, BENCH, 'fw-duffalo');
+  assert.deepEqual(R.syncRoutineBars(r, draft, byId), []);
+  // two entries of one exercise with two bars each find their own
+  R.addToRoutine(r, [BENCH]); R.setRoutineBar(r, r.entries[2].id, BENCH, 'fw-cambered');
+  const d2 = R.draftFromEntries(r.entries.slice(1), {});
+  for (const e of d2.entries) Object.assign(e.sets[0], { weight: 50, reps: 5, done: true });
+  assert.deepEqual(R.syncRoutineBars(r, d2, byId), []);
+  assert.deepEqual(d2.entries.map((e) => e.bar), ['fw-swiss', 'fw-cambered']);
+});
+
+test('a draft from a saved workout: wrong bars are dropped, "standard" is kept, missing ones take the last bar used', () => {
+  const b = workout([{ ex: BENCH, bar: 'fw-swiss', sets: [[60, 8]] }], T0);
+  const d = W.newWorkout({ now: T0 + DAY });
+  d.entries.push({ id: 'a', exerciseId: BENCH.id, bar: null, sets: [] }, { id: 'b', exerciseId: BENCH.id, bar: 'cb-rope', sets: [] }, { id: 'c', exerciseId: BENCH.id, sets: [] }, { id: 'd', exerciseId: byId['plank'].id, bar: 'fw-swiss', sets: [] });
+  applyLastBars(d, b.workouts, byId);
+  assert.deepEqual(d.entries.map((e) => e.bar), [null, 'fw-swiss', 'fw-swiss', undefined]);
 });

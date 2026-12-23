@@ -3,7 +3,8 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
-import { barsFor, barName, entryBar, entryKey, applyLastBars } from '../core/bars.mjs';
+import { entryBar, entryKey, applyLastBars } from '../core/bars.mjs';
+import { barChip } from './bar-picker.js';
 import { completeSet, reopenSet, refreshWorkout, feedbackOf, entryFinished } from '../core/live.mjs';
 import { button, emptyState, exThumb, openSheet, showToast } from './components.js';
 import { data } from './data.js';
@@ -109,26 +110,9 @@ export function liveScreen() {
       h('div', { class: 'section-label', text: t('entry.notes') }), notes);
   }
 
-  /** The bar or handle picker: only the bars that fit this exercise. Picking one never deletes anything: records are kept per bar. */
-  function barSheet(entry, ex) {
-    const list = barsFor(ex);
-    const cur = entryBar(entry, ex);
-    const lang = getLanguage();
-    const std = list.find((b) => b.std);
-    const pick = (bar) => { W.setEntryBar(w, entry.id, ex, bar); sh.close(); refreshDone(); };
-    const row = (label, bar) => h('button', { class: 'row', type: 'button', onclick: () => pick(bar) }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label })), (cur ?? null) === (bar ?? null) ? icon('check') : null);
-    const sh = openSheet({ title: t('bars.title'), content: h('div', { class: 'stack' },
-      h('div', { class: 'list' },
-        std ? row(t('bars.default', { name: barName(std.id, lang) }), null) : row(t('bars.std.none'), null),
-        list.filter((b) => !b.std).map((b) => row(barName(b.id, lang), b.id))),
-      h('p', { class: 'row-sub', text: t('bars.hint') })) });
-  }
-  const barChip = (entry, ex) => {
-    if (!barsFor(ex).length) return null;
-    const cur = entryBar(entry, ex);
-    const std = barsFor(ex).find((b) => b.std);
-    const name = cur ? barName(cur, getLanguage()) : std ? barName(std.id, getLanguage()) : t('bars.none');
-    return h('button', { class: `chip chip-select bar-chip${cur ? ' on' : ''}`, type: 'button', 'aria-label': t('bars.aria', { name }), onclick: () => barSheet(entry, ex) }, `${t('bars.label')}: ${name}`);
+  /** The bar or handle chip: only the bars that fit this exercise. Picking one never deletes anything: records are kept per bar. */
+  const barChipFor = (entry, ex) => {
+    return barChip({ ex, cur: entryBar(entry, ex), onPick: (bar) => { W.setEntryBar(w, entry.id, ex, bar); refreshDone(); } });
   };
 
   function setRow(entry, ex, s, workingNo) {
@@ -228,7 +212,7 @@ export function liveScreen() {
     const wchip = weightChip(ex, rerender);
     const info = h('div', { class: 'target-line' },
       wchip,
-      barChip(entry, ex),
+      barChipFor(entry, ex),
       entry.target ? h('span', { class: 'chip', text: t('target.reps', { min: entry.target.repsMin, max: entry.target.repsMax }) }) : null,
       entry.target?.action ? h('span', { class: `chip target-${entry.target.action}`, text: t(`target.${entry.target.action}`) }) : null,
       h('button', { class: 'chip chip-select rest-chip', type: 'button', 'aria-label': t('entry.rest'), onclick: () => entryMenu(entry, i) }, `${t('entry.rest')} ${formatClock(entry.restSec)}`));

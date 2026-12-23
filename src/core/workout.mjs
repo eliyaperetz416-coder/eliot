@@ -80,7 +80,7 @@ export function replaceExercise(w, entryId, ex) {
 export function setEntryBar(w, entryId, ex, bar) {
   const e = find(w, entryId);
   const b = cleanBar(ex, bar);
-  if (b) e.bar = b; else delete e.bar;
+  e.bar = b; // null = a deliberate "standard bar": a new workout does not fill in the last bar over it
   return b;
 }
 

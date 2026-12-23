@@ -1344,3 +1344,10 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .bonus-more summary { cursor: pointer; color: var(--accent); font-weight: 600; padding-block: 8px; }
 .bonus-more .bonus-row { padding-block: 4px; }
 .wod-tap { cursor: pointer; }
+
+/* Bar pictures (OUR DESIGN, 2026-12-23): small drawings of the bars, in the text colour */
+.bar-ico { display: inline-block; width: 30px; height: 15px; flex: none; vertical-align: middle; margin-inline-end: 6px; }
+.bar-ico-lg { width: 52px; height: 26px; margin-inline-end: 12px; color: var(--text-dim, currentColor); }
+.bar-row { display: flex; align-items: center; }
+.bar-chip .bar-ico { margin-inline-end: 6px; }
+.bar-tag { display: inline-flex; align-items: center; }
