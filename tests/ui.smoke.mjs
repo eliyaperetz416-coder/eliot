@@ -649,6 +649,22 @@ for (const lang of ['he', 'en']) {
     await page.waitForFunction(() => location.hash === '#/history');
   });
 
+  await check(`${lang}: the exercise filter sheet has a Clear filters button that puts every filter back (23.12)`, async () => {
+    await page.goto(`${base}#/exercises`); await page.waitForSelector('.ex-row');
+    const all = await page.locator('.ex-row').count();
+    await page.click('.filter-btn'); await page.waitForSelector('.sheet');
+    assert.equal(await page.locator('.sheet .filter-clear').count(), 0, 'nothing to clear yet');
+    await page.locator('.sheet .chip-select').nth(1).click(); // the first muscle group
+    await page.waitForTimeout(250);
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.ok(await page.locator('.ex-row').count() < all, 'the list got shorter');
+    await page.click('.filter-btn'); await page.waitForSelector('.sheet .filter-clear');
+    await page.click('.sheet .filter-clear');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.waitForTimeout(250);
+    assert.equal(await page.locator('.ex-row').count(), all, 'every exercise is back');
+  });
+
   await check(`${lang}: ranks tab with data (map, groups, table, need sheet, recovery), progress, card, exercise best`, async () => {
     await postThree(page);
     await page.goto(`${base}#/ranks`);
