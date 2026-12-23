@@ -748,8 +748,14 @@
   "privacy.s7.b": "- Progress photos and body measurements (Profile, Photos and measurements) stay only on this phone. They are not sent to the server, not saved in the account copy and not included in the backup file. Photos are shrunk before they are saved. Deleting an entry, or deleting the account or all data in Settings, removes them from the phone.\n- The app asks for the camera or photo library only when you tap to add a photo, and uses only the picture you pick.\n- The weekly recap and the seasons are worked out on the phone from your saved workouts, and nothing new is saved for them. The picture made by \"Share my week\" is created on your phone and goes only where you choose to send it.\n- The switches for Simple mode and for stretches are part of your settings, like the other settings.",
   "numbers.title": "How points work",
   "numbers.intro": "Liftoff publishes only part of how its ranks work. Everything marked as our design is our own estimate and may differ from the original app.",
-  "fin.filled": "{n} sets have weight and reps but you did not tick them with the V.",
-  "fin.markFilled": "Mark {n} filled sets as done and finish",
+  "fin.filled": {
+    "one": "{n} set has weight and reps but you did not tick it with the V.",
+    "other": "{n} sets have weight and reps but you did not tick them with the V."
+  },
+  "fin.markFilled": {
+    "one": "Mark {n} filled set as done and finish",
+    "other": "Mark {n} filled sets as done and finish"
+  },
   "fin.postDoneOnly": "Finish with only the ticked sets",
   "rename.title": "Rename exercise",
   "rename.label": "Exercise name",
@@ -1023,7 +1029,10 @@
   "wod.score.capped": "Time cap · {reps} reps",
   "wod.score.rounds": "{r} rounds",
   "wod.score.roundsReps": "{r} rounds + {n}",
-  "wod.score.reps": "{n} reps",
+  "wod.score.reps": {
+    "one": "{n} rep",
+    "other": "{n} reps"
+  },
   "wod.rx": "RX",
   "wod.scaled": "Scaled",
   "wod.division": "Level",
@@ -1045,7 +1054,10 @@
   "wod.emomMinute": "Minute {m} of {of} · {s}s",
   "wod.emomMinute.say": "Minute {m} of {of}",
   "wod.roundsDone": "Rounds: {n}",
-  "wod.minutes.say": "{n} minutes gone",
+  "wod.minutes.say": {
+    "one": "{n} minute gone",
+    "other": "{n} minutes gone"
+  },
   "wod.result": "Your {name} score",
   "wod.f.min": "Minutes",
   "wod.f.sec": "Seconds",
@@ -1243,7 +1255,10 @@
   "share.button": "Share workout",
   "share.sets": "sets",
   "share.min": "min",
-  "share.count": "{n} exercises",
+  "share.count": {
+    "one": "{n} exercise",
+    "other": "{n} exercises"
+  },
   "share.more": "and {n} more",
   "share.empty": "Add exercises first",
   "share.saved": "List copied and picture saved",
