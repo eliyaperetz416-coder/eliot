@@ -1906,6 +1906,7 @@ for (const lang of ['he', 'en']) {
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
       dan.statsAtMs = null;
       // no connection on the first load: a message and a retry button, not bars that never fill (23.12)
+      const errsBefore = errors.length; // the aborted requests below are expected: they log 'Failed to load resource'
       await ctx.unroute(/supabase\.co\/rest\/v1\/rpc\//);
       await ctx.route(/supabase\.co\/rest\/v1\/rpc\//, (r) => r.abort());
       await page.reload();
@@ -1916,6 +1917,7 @@ for (const lang of ['he', 'en']) {
       await fake.install(ctx);
       await page.locator('.crew-offline button').click();
       await page.waitForSelector('#crew-say');
+      errors.splice(errsBefore);
       await closeAll(page); await page.locator('.crew-gear').click();
       await page.waitForSelector('.sheet .crew-push h2');
       await page.keyboard.press('Escape');
