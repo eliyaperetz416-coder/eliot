@@ -18,7 +18,7 @@ import { store, commitPost, clearDraft, bodyweightKg, saveRoutine, saveMakeup } 
 import { getSettings } from './storage.js';
 import { crew, syncStats, sendMessage } from './crew-state.js';
 import { showToast } from './components.js';
-import { bumpPlannedWeights, missedEntries } from '../core/routines.mjs';
+import { bumpAllPlannedWeights, missedEntries } from '../core/routines.mjs';
 import { skipRest } from './rest-timer.js';
 import { keepAwake } from './wakelock.js';
 import { emblem } from './emblem.js';
@@ -34,13 +34,12 @@ function statTile(label, value) { return h('div', { class: 'stat' }, h('span', {
 
 /** A workout started from a saved workout: raise its planned weights where you lifted more (setting can switch it off). */
 async function updateSavedWorkout(workout) {
-  if (getSettings().autoRoutineWeight === false || !workout.routineId) return null;
-  const r = store.routines.find((x) => x.id === workout.routineId);
-  if (!r) return null;
-  const changes = bumpPlannedWeights(r, workout);
-  if (!changes.length) return null;
-  await saveRoutine(r);
-  return { name: r.name, changes };
+  if (getSettings().autoRoutineWeight === false) return null;
+  // the weight follows the exercise: every saved workout that plans a lower weight for it is raised, not only the one you started from
+  const done = bumpAllPlannedWeights(store.routines, workout);
+  if (!done.length) return null;
+  for (const d of done) await saveRoutine(d.routine);
+  return done.map((d) => ({ name: d.routine.name, changes: d.changes }));
 }
 
 export function openFinishSheet() {
@@ -202,9 +201,9 @@ export function resultScreen() {
   if (s.overallAfter.pending) kids.push(h('p', { class: 'row-sub', text: t('rank.pending', { n: s.overallAfter.remaining }) }));
   if (r.routineUpdate) {
     kids.push(h('div', { class: 'section-label', text: t('res.routine.title') }),
-      h('section', { class: 'card card-accent routine-update' }, h('p', { text: t('res.routine.sub', { name: r.routineUpdate.name || t('routines.untitled') }) }),
-        h('div', { class: 'list', style: 'margin-block-start:8px' }, r.routineUpdate.changes.map((c) => h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[c.exerciseId]) })),
-          h('bdi', { class: 'num', text: `${formatKg(c.from)} → ${formatKg(c.to)} ${t('unit.kg')}` }))))));
+      ...r.routineUpdate.map((u) => h('section', { class: 'card card-accent routine-update' }, h('p', { text: t('res.routine.sub', { name: u.name || t('routines.untitled') }) }),
+        h('div', { class: 'list', style: 'margin-block-start:8px' }, u.changes.map((c) => h('div', { class: 'row' }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(byId[c.exerciseId]) })),
+          h('bdi', { class: 'num', text: `${formatKg(c.from)} → ${formatKg(c.to)} ${t('unit.kg')}` })))))));
   }
   if (s.ratingChanges.length) {
     kids.push(h('div', { class: 'section-label', text: t('res.ratings') }),
