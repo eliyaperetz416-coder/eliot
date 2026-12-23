@@ -1905,6 +1905,17 @@ for (const lang of ['he', 'en']) {
       assert.equal(await page.locator('.crew-row').count(), 2, 'nobody is removed');
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
       dan.statsAtMs = null;
+      // no connection on the first load: a message and a retry button, not bars that never fill (23.12)
+      await ctx.unroute(/supabase\.co\/rest\/v1\/rpc\//);
+      await ctx.route(/supabase\.co\/rest\/v1\/rpc\//, (r) => r.abort());
+      await page.reload();
+      await page.waitForSelector('.crew-offline');
+      assert.equal(await page.locator('.crew-offline button').count(), 1, 'a retry button');
+      assert.equal(await page.locator('.skel-list').count(), 0, 'no endless loading bars');
+      await ctx.unroute(/supabase\.co\/rest\/v1\/rpc\//);
+      await fake.install(ctx);
+      await page.locator('.crew-offline button').click();
+      await page.waitForSelector('#crew-say');
       await closeAll(page); await page.locator('.crew-gear').click();
       await page.waitForSelector('.sheet .crew-push h2');
       await page.keyboard.press('Escape');
