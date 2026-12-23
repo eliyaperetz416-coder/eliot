@@ -1386,6 +1386,7 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: planned weight goes up by itself after a heavier workout (and can be switched off)`, async () => {
+    // OUR DESIGN: a saved workout never starts below the last lift of its exercise, so this check uses an exercise no other check lifts (earlier checks leave a bench history that would start higher)
     const T = (he, en) => L(lang, he, en);
     const rid = 'r-auto-test', eid = 'e-auto-test';
     const readW = () => page.evaluate(async (rid) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid)).entries[0].weight; }, rid);
@@ -1396,7 +1397,7 @@ for (const lang of ['he', 'en']) {
       await page.waitForSelector('.set-row');
       const planned = String(await readW());
       await page.waitForFunction((w) => document.querySelector('.set-row .set-input')?.value === w, planned, { timeout: 8000 }).catch(() => {}); // filled in a moment after the row shows
-      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), planned, 'starts with the planned weight');
+      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), planned, `starts with the planned weight (got ${await page.locator('.set-row .set-input').first().inputValue()}, planned ${planned}, rows ${await page.locator('.set-row').count()}, url ${page.url()})`);
       const row = page.locator('.ent-card .set-row').first();
       await row.locator('.set-input').nth(0).fill(String(kg));
       await row.locator('.set-input').nth(1).fill('5');
@@ -1410,14 +1411,14 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/workout`);
     await page.evaluate(async ({ rid, eid }) => {
       const { dbPut } = await import('./src/ui/db.js');
-      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Auto test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: eid, exerciseId: 'barbell-bench-press-medium-grip', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 40, notes: '' }] });
+      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Auto test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: eid, exerciseId: 'wide-grip-lat-pulldown', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 40, notes: '' }] });
     }, { rid, eid });
     // a second saved workout with the same exercise and a lower planned weight: the weight follows the exercise
     const rid2 = 'r-auto-test-2';
     const readW2 = () => page.evaluate(async (rid2) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid2)).entries[0].weight; }, rid2);
     await page.evaluate(async (rid2) => {
       const { dbPut } = await import('./src/ui/db.js');
-      await dbPut('routines', { id: rid2, schemaVersion: 1, name: 'Auto test 2', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: 'e-auto-test-2', exerciseId: 'barbell-bench-press-medium-grip', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 30, notes: '' }] });
+      await dbPut('routines', { id: rid2, schemaVersion: 1, name: 'Auto test 2', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: 'e-auto-test-2', exerciseId: 'wide-grip-lat-pulldown', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 30, notes: '' }] });
     }, rid2);
     await page.reload();
     await lift(45);
