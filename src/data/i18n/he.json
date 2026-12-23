@@ -353,6 +353,7 @@
   "live.addExercise": "הוספת תרגיל",
   "live.addSet": "הוספת סט",
   "live.maxSets": "זה המספר המקסימלי של סטים לתרגיל אחד",
+  "live.fillSet": "מלאו קודם משקל וחזרות",
   "live.maxExercises": "זה המספר המקסימלי של תרגילים לאימון אחד",
   "live.notes": "הערות לאימון",
   "live.namePlaceholder": "שם האימון",
