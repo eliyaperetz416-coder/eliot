@@ -73,6 +73,7 @@ async function write(uid, data, expected, meta) {
 }
 
 let applying = false;
+let refusedVersion = null; // the server version of a copy this phone refused (see once)
 /** Replaces this phone's data with `data` unless something changed since the decision; then reloads. -> 'applied' | 'changed' */
 async function applyLocal(data, version, hashAtDecision) {
   if (store.draft || snapshotHash(await collectData()) !== hashAtDecision) return 'changed';
@@ -114,6 +115,7 @@ async function once(fromChange) {
   if (newerApp(appVersion, APP_VERSION)) return 'old-app';
   const action = decideSync({ remoteVersion: rv, syncedVersion: meta.syncedVersion, localDirty, localHasData: hasLocalData(local) });
   if (action === 'none') return 'ok';
+  if (action !== 'push' && rv != null && rv === refusedVersion) return 'rejected'; // 2026-12-23: this exact copy was already refused; no new download or retry until it changes
   if (action === 'push') {
     const w = await write(uid, local, rv, meta);
     if (w === 'conflict' || (w === 'invalid-local' && await repairOnce())) return 'again';
@@ -124,14 +126,19 @@ async function once(fromChange) {
   if (store.draft) return 'waiting'; // pull and merge replace the phone's data: never during a workout
   const remote = await remoteFull(uid);
   if (!remote) return 'again';
-  if (remote === 'unreadable') return 'rejected'; // never replace the phone's data with a copy it cannot open
-  if (!validData(remote.data)) return 'rejected'; // never replace the phone's data with something that is not ours
-  if (action === 'pull') return (await applyLocal(remote.data, remote.version, hash)) === 'changed' ? 'again' : 'ok';
+  if (remote === 'unreadable') { refusedVersion = rv ?? null; return 'rejected'; } // never replace the phone's data with a copy it cannot open
+  if (!validData(remote.data)) { refusedVersion = rv ?? null; return 'rejected'; } // never replace the phone's data with something that is not ours
+  // Security nightly 2026-12-23 (OUR DESIGN): a copy that passes every check but cannot be stored (IndexedDB throws) is a refused copy, not "offline"; it is remembered so the phone does not retry it for ever
+  const apply = async (data, version) => {
+    try { return await applyLocal(data, version, hash); } catch { applying = false; refusedVersion = rv ?? null; return 'rejected'; }
+  };
+  if (action === 'pull') { const a = await apply(remote.data, remote.version); return a === 'changed' ? 'again' : a === 'rejected' ? a : 'ok'; }
   const merged = mergeData(local, remote.data);
   const w = await write(uid, merged, remote.version, meta);
   if (w === 'conflict' || (w === 'invalid-local' && await repairOnce())) return 'again';
   if (typeof w === 'string') return w;
-  return (await applyLocal(merged, w.version, hash)) === 'changed' ? 'again' : 'ok';
+  const a = await apply(merged, w.version);
+  return a === 'changed' ? 'again' : a === 'rejected' ? a : 'ok';
 }
 
 let running = null, rerun = false, timer = null, started = false;
