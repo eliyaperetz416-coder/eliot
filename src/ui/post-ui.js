@@ -183,6 +183,8 @@ function prList(s, byId) {
 export function resultScreen() {
   const r = lastResult;
   const byId = data().byId;
+  // OUR DESIGN (23.12): the result lives in memory only. After a reload there is nothing to show, but the workout was saved: go to the history instead of an empty page.
+  if (!r && store.workouts.length) { setTimeout(() => { if (location.hash === '#/result') location.replace('#/history'); }, 0); return h('main', { class: 'screen' }); }
   if (!r) return h('main', { class: 'screen' }, emptyState({ icon: 'workout', title: t('res.none'), body: '' }), button({ label: t('res.done'), block: true, onClick: () => { location.hash = '#/workout'; } }));
   const { summary: s } = r;
   // Design round 6 (OUR DESIGN, Elia: "a summary with numbers that count up and the records stand out"): one lit card on
