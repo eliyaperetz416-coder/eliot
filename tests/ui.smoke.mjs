@@ -1620,7 +1620,7 @@ for (const lang of ['he', 'en']) {
     assert.ok(await page.locator('.cal-cell.today').count() === 1);
     assert.ok(await page.locator('.cal-next').isDisabled(), 'cannot go past the current month');
     assert.ok(await page.locator('.cal-prev').isDisabled(), 'cannot go before the first workout month');
-    await on.first().click();
+    await on.first().click({ timeout: 8000 }).catch(async (e) => { console.log('DBG', e.message.slice(0, 1800)); console.log('DBG2', await page.evaluate(() => { const c = document.querySelector('.cal-cell.on'); const r = c.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return `hash ${location.hash} rect ${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)} top ${t?.tagName}.${t?.className} overlays ${[...document.querySelectorAll('.sheet,.toast,.sheet-backdrop,.screen')].map((x) => x.className).join(';')} anims ${document.getAnimations().length}`; })); throw e; });
     await page.waitForSelector('.sheet .row');
     await page.locator('.sheet .row').first().click({ timeout: 8000 }).catch(async (e) => { console.log('DBG', e.message.slice(0, 1500), await page.evaluate(() => [...document.querySelectorAll('.sheet,.toast,.sheet-backdrop')].map((x) => x.className + ' | ' + x.textContent.slice(0, 80)).join(' ;; '))); await page.screenshot({ path: '/tmp/cal.png' }); throw e; });
     await page.waitForFunction(() => location.hash.startsWith('#/history/'));
