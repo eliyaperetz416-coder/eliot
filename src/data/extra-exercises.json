@@ -761,6 +761,45 @@
     "push-jerk": [
       "push jerks",
       "פוש ג'רק"
+    ],
+    "barbell-squat": [
+      "סקווט",
+      "סקווטים",
+      "back squat"
+    ],
+    "romanian-deadlift": [
+      "rdl",
+      "רומני"
+    ],
+    "standing-military-press": [
+      "ohp",
+      "overhead press"
+    ],
+    "butterfly": [
+      "pec deck",
+      "פק דק"
+    ],
+    "split-squat-with-dumbbells": [
+      "bulgarian",
+      "בולגרי",
+      "סקווט בולגרי"
+    ],
+    "dumbbell-lunges": [
+      "לאנג'",
+      "לאנג'ים",
+      "lunge"
+    ],
+    "barbell-shrug": [
+      "טרפז",
+      "traps"
+    ],
+    "dumbbell-shrug": [
+      "טרפז",
+      "traps"
+    ],
+    "barbell-ab-rollout": [
+      "ab wheel",
+      "גלגל בטן"
     ]
   }
 }

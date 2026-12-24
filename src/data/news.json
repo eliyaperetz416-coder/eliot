@@ -2,10 +2,10 @@
  {
   "v": "1.61.7",
   "he": [
-   "עדכון שקט: הצוות שלנו מצא ותיקן בעיות אבטחה, וגם שיפר את השרת. המשקל של כל תרגיל נשמר עכשיו בכל האימונים השמורים שלכם. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
+   "עדכון שקט: הצוות שלנו מצא ותיקן בעיות אבטחה, וגם שיפר את השרת. המשקל של כל תרגיל נשמר עכשיו בכל האימונים השמורים שלכם. אפשר לבחור באיזה מוט או ידית עושים כל תרגיל (חבל, מוט EZ, מוט משושה ועוד), ואפילו לשמור אותו באימון שבנית. לכל מוט שיא משלו. ועוד שיפורים קטנים: חיפוש טוב יותר בעברית, הבוחר מציג קודם מה שאימנתם לאחרונה, הודעה כשלוחצים V על סט ריק, ושאלה לפני התנתקות. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
   ],
   "en": [
-   "A quiet update: our team found and fixed security issues, and improved the server too. The weight of each exercise now carries over to all your saved workouts. Your ranks and points stay exactly as they are."
+   "A quiet update: our team found and fixed security issues, and improved the server too. The weight of each exercise now carries over to all your saved workouts. You can pick the bar or handle for each exercise (rope, EZ bar, hex bar and more) and save it in the workouts you build. Each bar keeps its own records. Plus small improvements: better Hebrew search, the picker shows what you trained lately first, a hint when you tap V on an empty set, and a question before signing out. Your ranks and points stay exactly as they are."
   ]
  },
  {

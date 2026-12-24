@@ -7,7 +7,7 @@
 --     Fullwidth, mathematical (U+1D400-1D7FF) and circled letters were already folded to ASCII by NFKD.
 --  2. nick_key calls nick_fold right after the NFKD step. Names already stored are not recomputed; only new joins and renames use the stricter key.
 --  3. daily_cleanup also deletes app_private.rate_hits windows older than 2 days (the table only ever grew); the 047 audit cap is kept.
---  4. update_stats refuses an argument over 4096 bytes (bad_stats) and update_plan over 100000 bytes (bad_plan) before any loop runs.
+--  4. update_stats refuses an argument over 8192 bytes (bad_stats) and update_plan over 100000 bytes (bad_plan) before any loop runs.
 --     Largest real payloads measured in the lab: stats about 2 KB (8 recent sets, all numbers at their maximum), plan about 64 KB
 --     (7 days x 4 workouts x 20 exercises with 40-character ids, which is more than the app can produce in practice).
 -- Backward compatible, safe to run twice, rebuilt from the live definitions with exact-one-match guards.
@@ -50,7 +50,7 @@ declare
   f constant regprocedure := 'public.update_stats(text, jsonb)'::regprocedure;
   def text := pg_get_functiondef(f);
   hook constant text := E'begin\n  m := app_private.member_of(p_token);';
-  add constant text := E'begin\n  -- OUR DESIGN 051: a real stats object is about 2 KB; refuse a big argument before any loop runs\n  if pg_column_size(p_stats) > 4096 then raise exception ''bad_stats''; end if;\n  m := app_private.member_of(p_token);';
+  add constant text := E'begin\n  -- OUR DESIGN 051: a real stats object is about 2 KB; refuse a big argument before any loop runs\n  if pg_column_size(p_stats) > 8192 then raise exception ''bad_stats''; end if;\n  m := app_private.member_of(p_token);';
 begin
   if position('OUR DESIGN 051' in def) > 0 then return; end if;
   if (length(def) - length(replace(def, hook, ''))) / length(hook) <> 1 then raise exception 'update_stats: begin hook not found'; end if;

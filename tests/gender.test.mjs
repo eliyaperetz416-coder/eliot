@@ -22,7 +22,7 @@ test('man: masculine; woman: feminine; English never changes', () => {
   setLanguage('he');
   setGender('m'); assert.equal(t('home.start'), he['home.start']);
   setGender('f'); assert.equal(t('home.start'), hef['home.start']);
-  assert.equal(t('cmp.next', { kg: 5, name: 'X' }), 'עוד 5 ק"ג ותגיעי לX');
+  assert.equal(t('cmp.next', { kg: 5, name: 'X' }), 'עוד 5 ק״ג ותגיעי לX');
   assert.equal(t('app.name'), he['app.name']); // no override: the shared text
   setLanguage('en'); assert.equal(t('home.start'), en['home.start']);
   setGender('m'); setLanguage('he');
