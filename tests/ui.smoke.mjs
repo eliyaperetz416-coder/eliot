@@ -1220,6 +1220,8 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: a WOD extends the streak on Today like a regular workout, and it stays after a reload (v1.51.1)`, async () => {
+    // settle first: the previous check can leave a navigation in flight (CI: 'Execution context was destroyed' / 'Not attached to an active page' here, he only)
+    await page.goto(`${base}#/`); await page.waitForLoadState('load'); await page.waitForSelector('.today-top .today-stat', { timeout: 15000 }); await page.waitForTimeout(500);
     const flame = () => page.locator('.today-top a.today-stat[href="#/calendar"] .display').textContent();
     const saved = await page.evaluate(async () => {
       const { store } = await import('./src/ui/store.js'); const { dbPut } = await import('./src/ui/db.js'); const { addDays } = await import('./src/core/streak.mjs');
