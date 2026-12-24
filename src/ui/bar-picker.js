@@ -16,30 +16,35 @@ export function barLabel(ex, cur) {
   return std ? barName(std.id, getLanguage()) : t('bars.none');
 }
 
-/** Opens the sheet. `auto` adds the "as last time" row (saved workouts). `onPick(bar)` gets undefined, null or an id. */
+/** The picture tile of a choice: the bar's picture, or a plain icon when there is none. */
+const thumb = (id, plain, cls = 'bar-thumb') => barIcon(id, cls) ?? h('span', { class: `${cls} bar-thumb-plain`, 'aria-hidden': 'true' }, icon(plain));
+
+/** Opens the sheet: a card with a picture for every bar. `auto` adds "as last time" (saved workouts). `onPick(bar)` gets undefined, null or an id. */
 export function openBarSheet({ ex, cur, auto = false, onPick }) {
   const list = barsFor(ex);
   const std = list.find((b) => b.std);
   const lang = getLanguage();
   let sh;
-  const row = (label, bar, iconId, sub) => h('button', { class: 'row bar-row', type: 'button', onclick: () => { sh.close(); onPick(bar); } },
-    iconId === 'auto' ? h('span', { class: 'bar-ico bar-ico-lg bar-ico-auto' }, icon('refresh')) : iconId ? barIcon(iconId, 'bar-ico bar-ico-lg') : h('span', { class: 'bar-ico bar-ico-lg' }),
-    h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label }), sub ? h('span', { class: 'row-sub', text: sub }) : null),
-    cur === bar ? h('span', { class: 'row-icon bar-check' }, icon('check')) : null);
+  const card = (label, bar, picture, sub, wide = false) => h('button', { class: `bar-row bar-card${wide ? ' bar-wide' : ''}${cur === bar ? ' sel' : ''}`, type: 'button', 'aria-pressed': String(cur === bar), onclick: () => { sh.close(); onPick(bar); } },
+    picture,
+    h('span', { class: 'bar-card-text' }, h('span', { class: 'row-title', text: label }), sub ? h('span', { class: 'row-sub', text: sub }) : null),
+    cur === bar ? h('span', { class: 'bar-check' }, icon('check')) : null);
   sh = openSheet({ title: t('bars.title'), content: h('div', { class: 'stack' },
-    h('div', { class: 'list' },
-      auto ? row(t('bars.auto'), undefined, 'auto', t('bars.auto.hint')) : null,
-      std ? row(t('bars.default', { name: barName(std.id, lang) }), null, std.id) : row(t('bars.std.none'), null, null),
-      list.filter((b) => !b.std).map((b) => row(barName(b.id, lang), b.id, b.id))),
+    h('div', { class: 'bar-grid' },
+      auto ? card(t('bars.auto'), undefined, thumb(null, 'refresh'), t('bars.auto.hint'), true) : null,
+      std ? card(t('bars.default', { name: barName(std.id, lang) }), null, thumb(std.id, 'workout')) : card(t('bars.std.none'), null, thumb(null, 'workout'), null, true),
+      list.filter((b) => !b.std).map((b) => card(barName(b.id, lang), b.id, thumb(b.id, 'workout')))),
     h('p', { class: 'row-sub', text: auto ? t('bars.hint.saved') : t('bars.hint') })) });
   return sh;
 }
 
-/** The chip: a small picture, "Bar: name", tap to change. `cur` as above. */
+/** The button next to an exercise: the picture, "Bar" and its name, tap to change. `cur` as above. */
 export function barChip({ ex, cur, auto = false, extra = '', onPick }) {
   if (!barsFor(ex).length) return null;
   const name = barLabel(ex, cur);
   const id = cur ?? barsFor(ex).find((b) => b.std)?.id ?? null;
-  return h('button', { class: `chip chip-select bar-chip${cur ? ' on' : ''}${extra ? ` ${extra}` : ''}`, type: 'button', 'aria-label': t('bars.aria', { name }), onclick: () => openBarSheet({ ex, cur, auto, onPick }) },
-    cur === undefined ? null : barIcon(id), `${t('bars.label')}: ${name}`);
+  return h('button', { class: `bar-chip${cur ? ' on' : ''}${extra ? ` ${extra}` : ''}`, type: 'button', 'aria-label': t('bars.aria', { name }), onclick: () => openBarSheet({ ex, cur, auto, onPick }) },
+    cur === undefined ? thumb(null, 'refresh') : thumb(id, 'workout'),
+    h('span', { class: 'bar-chip-text' }, h('span', { class: 'bar-chip-label', text: t('bars.label') }), h('span', { class: 'bar-chip-name', text: name })),
+    icon('chevron', 'chev'));
 }

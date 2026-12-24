@@ -10,6 +10,7 @@ import { openNoteSheet } from './exercise-note.js';
 import { e1rmSeries } from '../core/charts.mjs';
 import { tierFor } from '../core/ranks.mjs';
 import { barsFor, barName } from '../core/bars.mjs';
+import { barIcon } from './bar-icons.js';
 import { barBests } from '../core/post.mjs';
 import { openNeedSheet } from './need.js';
 import { button } from './components.js';
@@ -190,7 +191,7 @@ function barBestsBlock(ex) {
     ...rows.map(([, b]) => {
       const tr = tierFor(b.rating);
       const name = b.bar ? barName(b.bar, getLanguage()) : std ? barName(std.id, getLanguage()) : t('bars.none');
-      return h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: name }), h('bdi', { class: 'num', dir: 'ltr', text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` }));
+      return h('div', { class: 'ex-last bar-best' }, barIcon(b.bar ?? std?.id, 'bar-thumb bar-thumb-sm'), h('span', { class: 'row-sub', text: name }), h('bdi', { class: 'num', dir: 'ltr', text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` }));
     }));
 }
 
