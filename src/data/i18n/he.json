@@ -376,7 +376,7 @@
   "settype.normal": "רגיל",
   "settype.normal.hint": "נספר בדרגות ובשיאים",
   "settype.warmup": "חימום",
-  "settype.warmup.hint": "לא נספר בדרגות, בשיאים ובנפח",
+  "settype.warmup.hint": "לא נספר בדרגות, בשיאים ובנפח. המנוחה אחריו: 30 שניות",
   "settype.drop": "דרופ סט",
   "settype.drop.hint": "משקל נמוך מיד אחרי סט קשה. נספר כמו סט רגיל",
   "settype.failure": "עד כשל",
