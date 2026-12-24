@@ -1,10 +1,6 @@
 // Saved workouts ("routines"), folders, templates and starting a workout from them. Pure.
 import { uid, newWorkout, newSet, cleanSupersets } from './workout.mjs';
 import { defaultRestSec, clampRest } from './timer.mjs';
-<<<<<<< HEAD
-=======
-import { cleanBar, barsFor, entryBar } from './bars.mjs';
->>>>>>> c248c1c (History: do a workout again, or save it to My workouts)
 
 export const ROUTINE_VERSION = 1;
 export const DEFAULT_ENTRY = Object.freeze({ sets: 3, repsMin: 8, repsMax: 12 });
@@ -226,7 +222,6 @@ const repeatable = (workout, byId) => workout.entries.filter((e) => e.sets.lengt
  */
 export function entriesFromWorkout(workout, byId) {
   return repeatable(workout, byId).map((e) => {
-    const ex = byId[e.exerciseId];
     const work = e.sets.filter((s) => s.type !== 'warmup');
     const reps = work.map((s) => s.reps).filter((r) => r > 0);
     return {
@@ -234,7 +229,6 @@ export function entriesFromWorkout(workout, byId) {
       repsMin: reps.length ? Math.min(...reps) : DEFAULT_ENTRY.repsMin, repsMax: reps.length ? Math.max(...reps) : DEFAULT_ENTRY.repsMax,
       restSec: e.restSec, weight: null, notes: '',
       warmups: cleanWarmups(e.sets.filter((s) => s.type === 'warmup').map((s) => ({ weight: null, reps: s.reps || warmupRepsFor(50) }))),
-      ...(barsFor(ex).length ? { bar: entryBar(e, ex) } : {}),
     };
   });
 }
