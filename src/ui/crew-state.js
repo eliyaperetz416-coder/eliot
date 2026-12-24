@@ -5,7 +5,7 @@ import { ensureSubscription } from './push.js';
 import { store, todayKey, saveGame } from './store.js';
 import { showToast } from './components.js';
 import { t } from '../core/i18n.mjs';
-import { statsFromState, planPayload, unreadCount, errorKey } from '../core/crew.mjs';
+import { statsFromState, planPayload, unreadCount, errorKey, cleanWinners } from '../core/crew.mjs';
 import { view } from '../core/streak.mjs';
 import { getSettings } from './storage.js';
 import { data } from './data.js';
@@ -76,6 +76,10 @@ export async function fetchView() {
   v = await rpc('my_group', { p_token: tok() });
   crew.returnsUsed = Number(v?.me?.returns_used) || 0;
   return v;
+}
+/** The last 8 weekly winners (migration 052). An old server, a slow network or anything odd gives an empty list: the crown is only a bonus. */
+export async function fetchWinners() {
+  try { return cleanWinners(await rpc('crew_winners', { p_token: tok() })); } catch { return []; }
 }
 export const fetchMessages = (after = 0, limit = 60) => rpc('get_messages', { p_token: tok(), p_after: after, p_limit: limit });
 export const sendMessage = (kind, body) => rpc('post_message', { p_token: tok(), p_kind: kind, p_body: body });

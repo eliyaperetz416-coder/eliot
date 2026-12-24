@@ -144,3 +144,31 @@ test('idleDays: 7 or more days since the friend last shared numbers; unknown or 
   for (const bad of [null, {}, m(null), m('soon'), m(12345)]) assert.equal(idleDays(bad, '2026-12-16'), 0);
   assert.equal(idleDays(m('2026-12-01'), 'bad'), 0);
 });
+
+import { cleanWinners, lastWinner } from '../src/core/crew.mjs';
+test('weekly winners (Elia 22.12): the server list is cleaned, the crown goes to last week\'s winner only', () => {
+  const rows = [
+    { week: '2026-12-14', id: 'a', nickname: 'Dana', volume: 12000.4 },
+    { week: '2026-12-07', id: 'b', nickname: '  Eli  ', volume: 9000 },
+    { week: '2026-12-15', id: 'c', nickname: 'NotMonday', volume: 100 },   // not a Monday
+    { week: '2026-12-01', id: 'd', nickname: 'Zero', volume: 0 },          // no volume
+    { week: '2026-11-30', id: 'e', nickname: 'Huge', volume: 9e9 },        // not believable
+    { week: '2026-11-23', id: 5, nickname: 'NumId', volume: 10 },          // id must be text
+    { week: '2026-11-16', id: 'f', nickname: '', volume: 10 },             // no name
+    null, 'x', 7,
+  ];
+  const c = cleanWinners(rows);
+  assert.deepEqual(c.map((w) => w.nickname), ['Dana', 'Eli']);
+  assert.equal(c[0].volume, 12000);
+  assert.deepEqual(cleanWinners('nope'), []);
+  assert.deepEqual(cleanWinners(null), []);
+  assert.equal(cleanWinners(Array.from({ length: 30 }, (_, i) => ({ week: '2026-12-14', id: `m${i}`, nickname: `n${i}`, volume: 5 }))).length, 8, 'at most 8 rows');
+  assert.equal(cleanWinners([{ week: '2026-12-14', id: 'a', nickname: 'x'.repeat(80), volume: 5 }])[0].nickname.length, 24, 'a long name is cut');
+  // today is Wednesday 23 Dec: this week began Mon 21 Dec, so last week is the one that began Mon 14 Dec
+  assert.equal(lastWinner(c, '2026-12-23').nickname, 'Dana');
+  assert.equal(lastWinner(c, '2026-12-21').nickname, 'Dana', 'Monday itself');
+  assert.equal(lastWinner(c, '2026-12-27').nickname, 'Dana', 'Sunday, the last day of that week');
+  assert.equal(lastWinner(c, '2026-12-28'), null, 'the week after, the crown is gone (Eli won the week before)');
+  assert.equal(lastWinner([], '2026-12-23'), null);
+  assert.equal(lastWinner(undefined, '2026-12-23'), null);
+});

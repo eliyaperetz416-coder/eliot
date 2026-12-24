@@ -109,6 +109,29 @@ export function weeklyLeader(members, todayKey) {
   return { id: top.id, nickname: top.nickname, volume: Math.round(top.stats.weekVolume), daysLeft: dayNumber(end) - dayNumber(todayKey) + 1, racers: racers.length };
 }
 
+/**
+ * OUR DESIGN (Elia 22.12, "crown + list of winners"): the server keeps each finished week's winner (migration 052, the last 8 weeks).
+ * Whatever it sends is cleaned here: at most 8 rows, a real Monday date, a short name, a sane volume. Anything else is dropped.
+ */
+export function cleanWinners(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const w of list.slice(0, 8)) {
+    const week = String(w?.week ?? '');
+    const volume = Math.round(Number(w?.volume));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || weekStart(week) !== week || !(volume > 0 && volume <= 500000) || typeof w?.id !== 'string') continue;
+    const nickname = validNick(safeText(w.nickname, 24));
+    if (nickname) out.push({ week, id: w.id.slice(0, 64), nickname, volume });
+  }
+  return out;
+}
+
+/** The winner of the week that just ended (the crown shows for the whole week after it), or null. */
+export function lastWinner(winners, todayKey) {
+  const prev = new Date((dayNumber(weekStart(todayKey)) - 7) * 86400000).toISOString().slice(0, 10);
+  return (winners ?? []).find((w) => w.week === prev) ?? null;
+}
+
 /** How many whole days a member has gone without sharing new numbers (their app sends them whenever it opens). 0 under IDLE_DAYS, or when unknown. */
 export const IDLE_DAYS = 7;
 export function idleDays(member, todayKey) {

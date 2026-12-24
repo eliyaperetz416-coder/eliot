@@ -3,10 +3,10 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { button, exThumb, list, listRow, openSheet, segmented, showToast } from './components.js';
-import { crew, createCrew, joinCrew, leaveCrew, fetchView, fetchMessages, sendMessage, markSeen, syncStats, syncPlan, onCrew, pushStatus, enablePush, disablePush, kickMember, makeLeader, renameGroup, newInviteCode, syncGroupInfo, fetchPlanDetail } from './crew-state.js';
+import { crew, createCrew, joinCrew, leaveCrew, fetchView, fetchWinners, fetchMessages, sendMessage, markSeen, syncStats, syncPlan, onCrew, pushStatus, enablePush, disablePush, kickMember, makeLeader, renameGroup, newInviteCode, syncGroupInfo, fetchPlanDetail } from './crew-state.js';
 import { data } from './data.js';
 import { newRoutine, routineEntry } from '../core/routines.mjs';
-import { sortBoard, weeklyLeader, idleDays, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, safeText, MAX_MESSAGE } from '../core/crew.mjs';
+import { sortBoard, weeklyLeader, lastWinner, idleDays, SORTS, errorKey, normalizeCode, validNick, inviteText, planRows, safeText, MAX_MESSAGE } from '../core/crew.mjs';
 import { ACTIVITIES } from '../core/schedule.mjs';
 import { getSettings, updateSettings } from './storage.js';
 import { saveRoutine, todayKey } from './store.js';
@@ -16,7 +16,7 @@ import { TIER_COLORS } from '../core/ranks.mjs';
 const tierHex = (tier) => (typeof tier === 'string' && Object.hasOwn(TIER_COLORS, tier) ? TIER_COLORS[tier] : null);
 import { tierInk } from '../core/themes.mjs';
 import { shareViaWhatsApp } from './share.js';
-import { formatDateTime, formatNum } from './format.js';
+import { formatDate, formatDateTime, formatNum } from './format.js';
 
 const PERMANENT_HOURS = 876000;
 const signed = (n) => (n > 0 ? `+${n}` : String(n));
@@ -41,7 +41,7 @@ function confirmSheet({ title, body, label, danger = false, announce = true, onG
 export function crewScreen() {
   const root = h('main', { class: 'screen crew' });
   let sort = 'rating', boardRender = null;
-  let view = null, loadFailed = false, messages = [], timer = null, busy = false, formMode = 'join';
+  let view = null, winners = [], loadFailed = false, messages = [], timer = null, busy = false, formMode = 'join';
   const off = onCrew(() => { if (!crew.local) draw(); });
 
   /* ---------- not in a crew ---------- */
@@ -80,18 +80,37 @@ export function crewScreen() {
   const metric = { rating: (s) => (s.rating != null ? formatNum(s.rating, 0) : '–'), level: (s) => t('game.level', { n: s.level ?? 1 }), week: (s) => `${formatNum(s.weekVolume ?? 0, 0)} ${t('unit.kg')}`, streak: (s) => t('game.streakDays', { n: s.streak ?? 0 }) };
 
   /** The weekly challenge (OUR DESIGN, Elia 15.12): who leads the volume race since Monday. Never allowed to break the board. */
+  const iso = (x) => `\u2068${x}\u2069`; // keeps a Latin nickname from scrambling the order of a Hebrew line
   function weekCard() {
     try {
       const w = weeklyLeader(view.members, todayKey());
-      if (!w) return null;
+      const last = lastWinner(winners, todayKey());
+      if (!w && !last) return null;
+      const lastLine = last ? h('div', { class: 'crew-week-last', 'data-winner': last.nickname },
+        icon('crown'), h('span', { text: last.id === crew.local.memberId ? t('crew.week.lastYou', { kg: iso(formatNum(last.volume, 0)) }) : t('crew.week.last', { name: iso(last.nickname), kg: iso(formatNum(last.volume, 0)) }) })) : null;
+      const winnersRow = winners.length ? h('button', { class: 'crew-winners-open', type: 'button', onclick: openWinners }, t('crew.winners.open'), icon('chevron', 'chev')) : null;
+      if (!w) return h('section', { class: 'card crew-week' }, h('div', { class: 'crew-week-head' }, icon('trophy'), h('div', { class: 'row-title', text: t('crew.week.title') })), lastLine, winnersRow);
       const mine = w.id === crew.local.memberId, kg = formatNum(w.volume, 0);
       return h('section', { class: 'card crew-week', 'data-leader': w.nickname },
         h('div', { class: 'crew-week-head' }, icon('trophy'), h('div', { class: 'row-title', text: t('crew.week.title') })),
         h('div', { class: 'crew-week-line', text: mine ? t('crew.week.you', { kg }) : t('crew.week.leads', { name: w.nickname, kg }) }),
         h('div', { class: 'row-sub', text: t('crew.week.left', { n: w.daysLeft }) }),
+        lastLine,
+        winnersRow,
         h('div', { class: 'row-sub', text: t('crew.week.note') }));
     } catch { return null; }
   }
+
+  /** The last 8 weekly winners (OUR DESIGN, Elia 22.12): week, name, volume. A crown is all they get, it is worth nothing in the game. */
+  function openWinners() {
+    const monday = (k) => formatDate(Date.parse(`${k}T12:00:00Z`), { day: 'numeric', month: 'short', timeZone: 'UTC' });
+    openSheet({ title: t('crew.winners.title'), content: h('div', { class: 'stack crew-winners' },
+      list(winners.map((x) => listRow({ title: x.id === crew.local.memberId ? `${x.nickname} · ${t('crew.you')}` : x.nickname, sub: t('crew.winners.week', { date: monday(x.week) }), icon: 'crown', end: h('bdi', { class: 'num', text: `${formatNum(x.volume, 0)} ${t('unit.kg')}` }) }))),
+      h('p', { class: 'row-sub', text: t('crew.winners.note') })) });
+  }
+
+  /** The crown sits next to last week's winner for one week. */
+  const crownOf = (m) => { const l = lastWinner(winners, todayKey()); return l && l.id === m.id ? h('span', { class: 'crew-crown', role: 'img', 'aria-label': t('crew.crown') }, icon('crown')) : null; };
 
   function boardView() {
     const members = sortBoard(view.members, sort);
@@ -105,7 +124,7 @@ export function crewScreen() {
         return h('button', { class: `row crew-row${mine ? ' me' : ''}${idle ? ' crew-idle' : ''}`, type: 'button', 'data-nick': m.nickname, onclick: () => friendSheet(m, mine) },
           h('span', { class: 'crew-pos display num', text: String(i + 1) }),
           h('span', { class: 'row-main' },
-            h('span', { class: 'row-title' }, mine ? `${m.nickname} · ${t('crew.you')}` : m.nickname, m.leader ? leaderChip() : null),
+            h('span', { class: 'row-title' }, mine ? `${m.nickname} · ${t('crew.you')}` : m.nickname, crownOf(m), m.leader ? leaderChip() : null),
             h('span', { class: 'row-sub' }, s.tier ? h('span', { style: `color:${tierInk(tierHex(s.tier), document.documentElement.dataset.theme)}`, text: tierLabel(s) }) : t('crew.unranked'), ` · ${t('game.level', { n: s.level ?? 1 })} · `, h('bdi', { class: 'num', text: `${formatNum(s.weekVolume ?? 0, 0)} ${t('unit.kg')}` })),
             idle ? h('span', { class: 'row-sub crew-idle-note', text: t('crew.idle', { n: idle }) }) : null),
           h('span', { class: 'crew-val display num' }, h('bdi', { text: metric[sort](s) })));
@@ -256,7 +275,7 @@ export function crewScreen() {
 
   function leave() {
     const body = h('div', { class: 'stack' }, h('p', { text: t('crew.leave.body') }),
-      button({ label: t('crew.leave.go'), variant: 'danger', block: true, onClick: async () => { try { await leaveCrew(); clearInterval(timer); timer = null; view = null; messages = []; sh.close(); showToast({ message: t('crew.left') }); draw(); } catch (e) { showToast({ message: errText(e) }); } } }),
+      button({ label: t('crew.leave.go'), variant: 'danger', block: true, onClick: async () => { try { await leaveCrew(); clearInterval(timer); timer = null; view = null; winners = []; messages = []; sh.close(); showToast({ message: t('crew.left') }); draw(); } catch (e) { showToast({ message: errText(e) }); } } }),
       button({ label: t('common.cancel'), variant: 'ghost', block: true, onClick: () => sh.close() }));
     const sh = openSheet({ title: t('crew.leave'), content: body });
   }
@@ -329,8 +348,10 @@ export function crewScreen() {
     try {
       const lastId = messages.length ? messages[messages.length - 1].id : 0;
       const fresh = await fetchMessages(lastId, lastId ? 100 : 60);
-      const [v] = await Promise.all([fetchView()]);
-      const changed = fresh.length || JSON.stringify(v.members) !== JSON.stringify(view?.members) || JSON.stringify(v.group) !== JSON.stringify(view?.group) || !!v.me?.leader !== !!view?.me?.leader;
+      const [v, wins] = await Promise.all([fetchView(), fetchWinners()]);
+      const winnersChanged = JSON.stringify(wins) !== JSON.stringify(winners);
+      winners = wins;
+      const changed = winnersChanged || fresh.length || JSON.stringify(v.members) !== JSON.stringify(view?.members) || JSON.stringify(v.group) !== JSON.stringify(view?.group) || !!v.me?.leader !== !!view?.me?.leader;
       await syncGroupInfo(v.group);
       loadFailed = false;
       view = v; messages = [...messages, ...fresh];

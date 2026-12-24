@@ -5,10 +5,10 @@ import { button, list, listRow, openSheet, segmented, showToast, backLink, miniS
 import { activePause, canStartPause, startPause, endPause, pausesUsed, PAUSE_MAX_DAYS, PAUSE_MAX_PER_YEAR } from '../core/pause.mjs';
 import { formatDate } from './format.js';
 import { getSettings, updateSettings } from './storage.js';
-import { GAME_PARTS } from '../core/settings.mjs';
+import { GAME_PARTS, shouldAskUpdatePush } from '../core/settings.mjs';
 import { exportBackup, resetAll } from './backup.js';
 import { openImportSheet } from './import-history.js';
-import { recompute, todayKey } from './store.js';
+import { recompute, todayKey, store } from './store.js';
 import { APP_VERSION } from '../version.js';
 import { retireLink } from './link-state.js';
 import { getSession, signOut, authFetch, startGoogleSignIn } from './auth.js';
@@ -16,7 +16,7 @@ import { signedInWithin, REAUTH_S } from '../core/pkce.mjs';
 import { syncNow, syncState, onSync } from './sync.js';
 import { usageOf, WARN_AT } from '../core/sync.mjs';
 import { dbGet, dbPut, dbDelete } from './db.js';
-import { enablePush, setRestPush, saveAccountPush, cancelRestAlarm } from './push.js';
+import { enablePush, setRestPush, saveAccountPush, cancelRestAlarm, syncUpdatePush } from './push.js';
 import { morningMessages, cleanCustom, CASES, TITLE_MAX, BODY_MAX, WORKOUT_TOKENS } from '../core/morning.mjs';
 import { crew, leaveCrew, enablePush as enableCrewPush, disablePush as disableCrewPush } from './crew-state.js';
 
@@ -248,7 +248,7 @@ export function settingsScreen({ onLanguage }) {
  * when that notification can really arrive on this phone: allowed in the phone's own settings, and not switched off. */
 function notifyState() {
   const allowed = typeof Notification !== 'undefined' && Notification.permission === 'granted', s = getSettings();
-  return { rest: allowed && s.restPush !== false, morning: allowed && s.morningReminder !== false, ...(crew.local ? { crew: allowed && !!crew.local.push } : {}) };
+  return { rest: allowed && s.restPush !== false, morning: allowed && s.morningReminder !== false, ...(crew.local ? { crew: allowed && !!crew.local.push } : {}), updates: allowed && s.updatePush === true };
 }
 /** Switches the given kinds on or off, here and on the server. -> null, or the key of the message to show. */
 async function setNotify(kinds, on) {
@@ -262,6 +262,10 @@ async function setNotify(kinds, on) {
     await updateSettings(patch);
     if (patch.restPush === false) cancelRestAlarm(); // a rest already running sends nothing either
     ok = await saveAccountPush();
+  }
+  if (kinds.includes('updates')) {
+    await updateSettings({ updatePush: on });
+    ok = (await syncUpdatePush()) && ok;
   }
   if (kinds.includes('crew') && crew.local) {
     if (on) { try { await enableCrewPush(); } catch { ok = false; } } else ok = (await disableCrewPush()) && ok;
@@ -282,6 +286,26 @@ function notifyBody(refresh) {
     row(t('set.notify.all'), Object.values(state).some(Boolean), kinds),
     ...kinds.map((k) => row(t(`set.notify.${k}`), state[k], [k])),
   ];
+}
+
+/** Asked once, on an app start, to people whose notifications are already on (OUR DESIGN, Elia 24.12: a message for a new version goes only
+ *  to those who said yes). Showing it counts as asked: closing it without an answer means no, and the window has the switch. */
+export async function maybeAskUpdatePush() {
+  const signedIn = !!(await getSession().catch(() => null));
+  const { updates: _, ...kinds } = notifyState();
+  const busy = !!store.draft || !!document.querySelector('.overlay') || !(location.hash === '' || location.hash.startsWith('#/workout'));
+  const permission = typeof Notification !== 'undefined' ? Notification.permission : 'default';
+  if (!shouldAskUpdatePush({ signedIn, permission, choice: getSettings().updatePush, kinds, busy })) return;
+  await updateSettings({ updatePush: false });
+  const yes = async () => {
+    sheet.close();
+    const msg = await setNotify(['updates'], true);
+    if (msg) showToast({ message: t(msg), duration: 5000 });
+  };
+  const sheet = openSheet({ title: t('update.ask.title'), content: h('div', { class: 'stack' },
+    h('p', { class: 'row-sub', text: t('update.ask.body') }),
+    button({ label: t('update.ask.yes'), block: true, onClick: yes }),
+    button({ label: t('update.ask.no'), variant: 'secondary', block: true, onClick: () => sheet.close() })) });
 }
 
 /** A settings row opens one small sheet (OUR DESIGN, Elia 17.12: a shorter Settings screen). build(refresh) -> the sheet's children; refresh redraws the sheet and the screen behind it. */

@@ -2013,6 +2013,27 @@ for (const lang of ['he', 'en']) {
       assert.equal(await page.locator('.crew-row').count(), 2, 'nobody is removed');
       await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
       dan.statsAtMs = null;
+      // the weekly winner (Elia 22.12, migration 052): a crown next to last week's winner and a list of the last winners
+      {
+        const grp = [...fake.groups.values()][0];
+        assert.equal(await page.locator('.crew-crown').count(), 0, 'no crown before a winner exists');
+        const prevWeek = await page.evaluate(async () => { const { weekStart } = await import('./src/core/crew.mjs'); const { todayKey } = await import('./src/ui/store.js'); const d = new Date(Date.parse(`${weekStart(todayKey())}T12:00:00Z`) - 7 * 86400000); return d.toISOString().slice(0, 10); });
+        const older = new Date(Date.parse(`${prevWeek}T12:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10);
+        grp.winners = [{ week: older, id: grp.members[0].id, nickname: 'Elia', volume: 4100 }, { week: prevWeek, id: dan.id, nickname: 'Dan', volume: 12345 }, { week: '2026-13-45', id: 'x', nickname: 'Bad', volume: 5 }];
+        await page.reload(); await page.waitForSelector('#crew-say'); await openBoard(page); await page.waitForSelector('.sheet .crew-board');
+        assert.equal(await page.locator('.crew-row[data-nick="Dan"] .crew-crown').count(), 1, 'the crown sits next to last week\'s winner');
+        assert.equal(await page.locator('.crew-crown').count(), 1, 'only one crown');
+        assert.match(await page.textContent('.crew-week-last'), /Dan/, 'the winner line');
+        assert.match(await page.textContent('.crew-week-last'), /12,?345/, 'with the volume');
+        await page.screenshot({ path: `${shots}${lang}-crew-winner.png` });
+        await page.locator('.crew-winners-open').click();
+        await page.waitForSelector('.crew-winners .row');
+        assert.equal(await page.locator('.crew-winners .row').count(), 2, 'the list holds the two real winners, the broken row is dropped');
+        assert.match(await page.textContent('.crew-winners .row'), /Dan/, 'newest first');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+        await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+        grp.winners = [];
+      }
       // no connection on the first load: a message and a retry button, not bars that never fill (23.12)
       const errsBefore = errors.length; // the aborted requests below are expected: they log 'Failed to load resource'
       await ctx.unroute(/supabase\.co\/rest\/v1\/rpc\//);
@@ -3091,6 +3112,38 @@ await check('accounts: the notifications window switches each notification off, 
   await p.waitForTimeout(500);
   assert.equal(last('morning_on'), true);
   assert.equal(last('rest_enabled'), false, 'rest stays off');
+  await c.close();
+});
+
+await check('accounts: a one-time question about messages for new versions: only a yes is sent to the server, and it is never asked again (24.12)', async () => {
+  const c = await phone(); const acct = await installFakeSupabase(c);
+  await c.addInitScript(() => {
+    const fakeSub = { endpoint: 'https://push.example/this-phone', toJSON: () => ({ endpoint: 'https://push.example/this-phone', keys: { p256dh: 'x', auth: 'y' } }) };
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    Notification.requestPermission = async () => 'granted';
+    Object.defineProperty(navigator.serviceWorker, 'ready', { configurable: true, value: Promise.resolve({ pushManager: { getSubscription: async () => fakeSub } }) });
+  });
+  const p = await c.newPage();
+  await onboard(p, 'he');
+  await p.reload();
+  await p.locator('.sheet', { hasText: 'לקבל הודעה על עדכון חדש?' }).waitFor({ timeout: 15000 });
+  await p.screenshot({ path: `${shots}he-update-ask.png` });
+  assert.equal(acct.pushes.some((x) => x?.update_lang), false, 'nothing before a yes');
+  await p.locator('.sheet button', { hasText: 'כן, שלחו לי' }).click();
+  await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().updatePush === true);
+  await p.waitForTimeout(600);
+  assert.equal(acct.pushes.filter((x) => x && 'update_lang' in x).at(-1).update_lang, 'he');
+  await p.reload();
+  await p.waitForTimeout(5500);
+  assert.equal(await p.locator('.sheet').count(), 0, 'not asked again');
+  await p.evaluate(() => { location.hash = '#/settings'; });
+  await p.locator('.row', { hasText: 'התראות' }).first().click();
+  const sw = p.locator('.sheet [data-notify="updates"] button');
+  assert.equal(await sw.nth(0).getAttribute('aria-pressed'), 'true');
+  await sw.nth(1).click();
+  await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().updatePush === false);
+  await p.waitForTimeout(600);
+  assert.equal(acct.pushes.filter((x) => x && 'update_lang' in x).at(-1).update_lang, null);
   await c.close();
 });
 
