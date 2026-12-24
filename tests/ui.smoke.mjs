@@ -709,6 +709,32 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/workout`);
   });
 
+  await check(`${lang}: a dot on the first tab while a workout is open and you are elsewhere (24.12)`, async () => {
+    const dot = page.locator('.tab[href="#/workout"] .tab-dot');
+    await page.goto(`${base}#/workout`);
+    await page.goto(`${base}#/profile`);
+    await page.waitForSelector('.tabbar');
+    assert.equal(await dot.count(), 0, 'no open workout, no dot');
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    assert.equal(await dot.count(), 0, 'on the workout itself: no dot');
+    await page.goto(`${base}#/profile`);
+    await dot.waitFor();
+    assert.match(await page.getAttribute('.tab[href="#/workout"]', 'aria-label'), new RegExp(L(lang, 'יש אימון פתוח', 'still open')), 'and a screen reader hears why');
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${shots}${lang}-open-dot.png` });
+    await page.click('.tab[href="#/workout"]');
+    await page.waitForSelector('.live-head');
+    assert.equal(await dot.count(), 0);
+    await page.goto(`${base}#/profile`);
+    await dot.waitFor();
+    await page.evaluate(async () => (await import('./src/ui/store.js')).clearDraft());
+    await dot.waitFor({ state: 'detached' });
+    await page.goto(`${base}#/workout`);
+  });
+
   await check(`${lang}: the exercise picker puts what you trained lately first (23.12)`, async () => {
     await page.goto(`${base}#/workout`);
     if (!(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length))) await postThree(page);
