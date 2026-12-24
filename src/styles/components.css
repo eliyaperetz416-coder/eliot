@@ -110,7 +110,6 @@ button.row:active { background: var(--surface-2); }
 .chip-secondary { background: rgb(255 138 61 / .14); border-color: rgb(255 138 61 / .5); color: #ffb685; }
 button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; font-size: 14px; }
 .chip-removable svg { width: 14px; height: 14px; }
-.bar-chip.on { border-color: var(--accent); color: var(--accent); font-weight: 600; } /* OUR DESIGN: a non-standard bar is picked */
 .chip-select[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
 .chips-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .chips-wrap { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -569,7 +568,7 @@ a.btn { text-decoration: none; }
 .live-progress { white-space: nowrap; }
 .ent-card .chip, .ent-card .chip-select { min-height: 36px; padding: 4px 10px; font-size: 13px; }
 .ent-card .weight-line { padding-block-end: var(--s-1); }
-.ent-card .target-line { padding-block: var(--s-1) var(--s-3); }
+.ent-card .target-line { padding-block: var(--s-1) var(--s-3); align-items: center; }
 
 /* Consistency bonus (OUR DESIGN) */
 .bonus-card { display: grid; gap: 4px; margin-block-start: var(--s-3); }
@@ -1346,11 +1345,33 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .wod-tap { cursor: pointer; }
 
 /* Bar pictures (OUR DESIGN, 2026-12-23): small drawings of the bars, in the text colour */
-.bar-ico { display: inline-block; width: 30px; height: 15px; flex: none; vertical-align: middle; margin-inline-end: 6px; }
-.bar-ico-lg { width: 52px; height: 26px; margin-inline-end: 12px; color: var(--text-dim, currentColor); }
-.bar-row { display: flex; align-items: center; }
-.bar-chip .bar-ico { margin-inline-end: 6px; }
-.bar-tag { display: inline-flex; align-items: center; }
-.bar-ico-auto { display: inline-grid; place-items: center; }
-.bar-ico-auto svg { width: 20px; height: 20px; }
-.bar-check svg { width: 20px; height: 20px; color: var(--accent); }
+/* OUR DESIGN (2026-12-24): bars and handles are shown as pictures on a small lit stage. */
+.bar-thumb { display: grid; place-items: center; flex: none; width: 76px; height: 52px; border-radius: var(--r-md); overflow: hidden; background: radial-gradient(ellipse 75% 70% at 50% 42%, rgb(255 236 204 / .17), rgb(255 236 204 / .04) 75%, transparent), rgb(0 0 0 / .28); color: var(--text-dim); }
+.bar-thumb img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.bar-thumb-plain svg { width: 22px; height: 22px; }
+.bar-chip { display: inline-flex; align-items: center; gap: var(--s-3); max-width: 100%; min-height: 64px; padding: 5px; padding-inline-end: var(--s-3); border-radius: var(--r-lg); background: var(--surface-3); border: 1px solid var(--line); color: var(--text); text-align: start; cursor: pointer; }
+.bar-chip:active { transform: scale(.98); }
+.bar-chip.on { border-color: rgb(var(--accent-rgb) / .55); }
+.bar-chip-text { display: grid; min-width: 0; line-height: 1.25; }
+.bar-chip-label { font-size: 11px; color: var(--text-mute); }
+.bar-chip-name { font-size: 14px; font-weight: 700; }
+.bar-chip.on .bar-chip-name { color: var(--accent); }
+.bar-chip .chev { width: 16px; height: 16px; flex: none; color: var(--text-mute); }
+.bar-tag { min-height: 48px; }
+.bar-tag .bar-thumb { width: 56px; height: 38px; }
+.bar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.bar-card { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--s-2); padding: 6px 6px var(--s-2); border-radius: var(--r-lg); background: var(--surface-3); border: 1.5px solid var(--line); color: var(--text); text-align: center; cursor: pointer; }
+.bar-card:active { transform: scale(.98); }
+.bar-card.sel { border-color: var(--accent); background: rgb(var(--accent-rgb) / .12); }
+.bar-card .bar-thumb { width: 100%; height: auto; aspect-ratio: 3 / 2; }
+.bar-card-text { display: grid; gap: 2px; padding-inline: var(--s-1); line-height: 1.3; }
+.bar-card .row-title { font-size: 14px; font-weight: 600; }
+.bar-wide { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: var(--s-3); padding: 6px; text-align: start; }
+.bar-wide .bar-thumb { width: 76px; height: 52px; aspect-ratio: auto; }
+.bar-wide .bar-card-text { flex: 1; }
+.bar-check { position: absolute; top: 9px; inset-inline-end: 9px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
+.bar-check svg { width: 16px; height: 16px; }
+.bar-wide .bar-check { position: static; flex: none; margin-inline-end: var(--s-2); }
+.bar-thumb-sm { width: 52px; height: 36px; }
+.bar-best { display: flex; align-items: center; gap: var(--s-2); }
+.bar-best bdi { margin-inline-start: auto; }

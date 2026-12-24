@@ -13,6 +13,7 @@ const files = [
   ...walk(join(root, 'src')).map((p) => relative(root, p)),
   ...walk(join(root, 'assets/fonts')).filter((p) => p.endsWith('.woff2')).map((p) => relative(root, p)),
   ...walk(join(root, 'assets/icons')).map((p) => relative(root, p)),
+  ...walk(join(root, 'assets/bars')).filter((p) => p.endsWith('.webp')).map((p) => relative(root, p)),
 ].sort();
 
 const hash = createHash('sha256');

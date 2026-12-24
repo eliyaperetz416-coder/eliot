@@ -19,7 +19,7 @@ import { weightChip, openWeightSheet } from './weight-info.js';
 import { plateBase, platesPerSide, handFactor, shownKg, storedKg } from '../core/load.mjs';
 import { getSettings } from './storage.js';
 import { formatDuration, formatKg } from './format.js';
-import { formatClock } from '../core/timer.mjs';
+import { formatClock, restAfter } from '../core/timer.mjs';
 
 const nameOf = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
 const LETTER = { warmup: 'W', drop: 'D', failure: 'F' };
@@ -74,12 +74,24 @@ export function liveScreen() {
 
   function refreshDone() { refreshWorkout(w, store.workouts, byId); save(); rerender(); }
 
+  // "Undo" after a delete (OUR DESIGN, 24.12): one at a time, only the last delete, and only while this workout is still the open one
+  let undoToast = null;
+  function offerUndo(message, undo, after) {
+    undoToast?.remove();
+    undoToast = showToast({ message, actionLabel: t('common.undo'), duration: 6000, onAction: () => {
+      if (store.draft !== w || !undo()) return;
+      after?.();
+      refreshDone();
+      if (!root.isConnected) window.dispatchEvent(new HashChangeEvent('hashchange')); // you left and came back: draw the screen you see now
+    } });
+  }
+
   function typeSheet(entry, s) {
     const sh = openSheet({ title: t('settype.title'), content: h('div', { class: 'list' },
       W.SET_TYPES.map((type) => h('button', { class: 'row', type: 'button', onclick: () => { W.setType(w, entry.id, s.idx, type); sh.close(); if (s.done) refreshDone(); else { save(); rerender(); } } },
         h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t(`settype.${type}`) }), h('span', { class: 'row-sub', text: t(`settype.${type}.hint`) })),
         s.type === type ? icon('check') : null)),
-      h('button', { class: 'row danger-row', type: 'button', onclick: () => { W.removeSet(w, entry.id, s.idx); sh.close(); refreshDone(); } }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t('log.set.delete') })))) });
+      h('button', { class: 'row danger-row', type: 'button', onclick: () => { const undo = W.removeSetUndoable(w, entry.id, s.idx); sh.close(); refreshDone(); offerUndo(t('undo.set'), undo); } }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t('log.set.delete') })))) });
   }
 
   function entryMenu(entry, i) {
@@ -105,7 +117,7 @@ export function liveScreen() {
         i < w.entries.length - 1 ? act(t('entry.down'), 'chevron', () => { W.moveEntry(w, entry.id, 1); save(); rerender(); }) : null,
         linked ? act(t('entry.unsuperset'), 'close', () => { W.unlinkSuperset(w, entry.id); save(); rerender(); })
           : (i < w.entries.length - 1 ? act(t('entry.superset'), 'bolt', () => { W.linkSuperset(w, entry.id); save(); rerender(); }) : null),
-        act(t('entry.remove'), 'trash', () => { W.removeEntry(w, entry.id); refreshDone(); }, 'danger-row')),
+        act(t('entry.remove'), 'trash', () => { const undo = W.removeEntryUndoable(w, entry.id); refreshDone(); offerUndo(t('undo.entry', { name: nameOf(ex) }), undo, () => { openId = entry.id; }); }, 'danger-row')),
       h('div', { class: 'section-label', text: t('exnote.title') }), noteBox(ex, rerender),
       h('div', { class: 'section-label', text: t('entry.notes') }), notes);
   }
@@ -179,7 +191,7 @@ export function liveScreen() {
     if (!midSuperset) {
       const more = entry.sets.some((x) => !x.done);
       const nextEx = more ? ex : (next ? byId[next.exerciseId] : null);
-      startRestTimer(entry.restSec, nextEx ? nameOf(nextEx) : '');
+      startRestTimer(restAfter(entry, s), nextEx ? nameOf(nextEx) : '');
     }
     save(); rerender();
   }
