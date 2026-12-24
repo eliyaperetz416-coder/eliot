@@ -2,10 +2,10 @@
  {
   "v": "1.61.7",
   "he": [
-   "עדכון שקט: הצוות שלנו מצא ותיקן בעיות אבטחה, וגם שיפר את השרת. המשקל של כל תרגיל נשמר עכשיו בכל האימונים השמורים שלכם. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
+   "המשקל של כל תרגיל עובר עכשיו בין כל האימונים השמורים שלכם. הוספנו גם שיפורים קטנים בחיפוש ובאימון, ותיקנו בעיות אבטחה. הדרגות והנקודות שלכם נשארות בדיוק כמו שהן."
   ],
   "en": [
-   "A quiet update: our team found and fixed security issues, and improved the server too. The weight of each exercise now carries over to all your saved workouts. Your ranks and points stay exactly as they are."
+   "The weight of each exercise now carries over between all your saved workouts. We also added small improvements to search and to the workout, and fixed security issues. Your ranks and points stay exactly as they are."
   ]
  },
  {
