@@ -1613,6 +1613,7 @@ for (const lang of ['he', 'en']) {
     if (ONLY) await postThree(page);
     await page.goto(`${base}#/calendar`);
     await page.waitForSelector('.cal-grid');
+    await page.evaluate(() => document.getElementById('overlay-root')?.replaceChildren()); // a rank-up celebration left by the check before would cover the days
     await page.screenshot({ path: `${shots}${lang}-calendar.png`, fullPage: true });
     assert.equal(await page.locator('.cal-head span').count(), 7);
     const on = page.locator('.cal-cell.on');
