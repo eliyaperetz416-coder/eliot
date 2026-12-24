@@ -1,5 +1,6 @@
 // "Which number do I type?" Hint chip, explanation sheet and the optional bar / machine base weight.
 import { h } from './dom.js';
+import { icon } from './icons.js';
 import { t } from '../core/i18n.mjs';
 import { button, numberField, openSheet, segmented, showToast } from './components.js';
 import { getSettings, updateSettings } from './storage.js';
@@ -9,13 +10,16 @@ import { formatKg } from './format.js';
 
 export const weightHint = (ex) => { const m = weightMode(ex); return m ? t(m === 'perhand' && getSettings().dumbbellTotal ? 'weight.mode.perhandTotal' : `weight.mode.${m}`) : ''; };
 
-/** Small tappable line under the exercise name. null for exercises where it makes no sense (holds, cardio, bodyweight). */
+/** The "weight" square under the exercise name: a short word on which number to type, tap for the explanation. null for exercises where it makes no sense (holds, cardio, bodyweight). */
 export function weightChip(ex, onChange) {
   const m = weightMode(ex);
   if (!m || m === 'added') return null;
   const pb = plateBase(ex, baseOf(ex.id));
-  const label = pb != null ? t(`weight.chip.base.${m}`, { n: formatKg(pb) }) : t(m === 'perhand' && getSettings().dumbbellTotal ? 'weight.chip.perhandTotal' : `weight.chip.${m}`);
-  return h('button', { class: 'chip chip-select weight-chip', type: 'button', onclick: () => openWeightSheet(ex, onChange) }, label);
+  const both = m === 'perhand' && getSettings().dumbbellTotal;
+  const short = pb != null ? t(`weight.short.base.${m}`, { n: formatKg(pb) }) : t(both ? 'weight.short.perhandTotal' : `weight.short.${m}`);
+  const full = pb != null ? t(`weight.chip.base.${m}`, { n: formatKg(pb) }) : t(both ? 'weight.chip.perhandTotal' : `weight.chip.${m}`);
+  return h('button', { class: 'ent-fact weight-chip', type: 'button', 'aria-label': `${t('weight.sheet.title')} ${full}`, onclick: () => openWeightSheet(ex, onChange) },
+    h('span', { class: 'ent-fact-label' }, t('weight.fact.label'), icon('info')), h('span', { class: 'ent-fact-value', text: short }));
 }
 
 export function openWeightSheet(ex, onDone) {
