@@ -372,7 +372,7 @@
   "settype.normal": "Normal",
   "settype.normal.hint": "Counts toward ratings and records",
   "settype.warmup": "Warm-up",
-  "settype.warmup.hint": "Never counts toward ratings, records or volume",
+  "settype.warmup.hint": "Never counts toward ratings, records or volume. Rest after it: 30 seconds",
   "settype.drop": "Drop set",
   "settype.drop.hint": "Lower weight right after a hard set. Counts like a normal set",
   "settype.failure": "To failure",
