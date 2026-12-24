@@ -4,7 +4,8 @@ import { authFetch, getSession } from './auth.js';
 import { vapidKey } from './crew-api.js';
 import { getSettings } from './storage.js';
 import { base64UrlToBytes } from '../core/crew.mjs';
-import { t } from '../core/i18n.mjs';
+import { t, getLanguage } from '../core/i18n.mjs';
+import { updatePushLang } from '../core/settings.mjs';
 import { morningMessages, minuteOf } from '../core/morning.mjs';
 import { store } from './store.js';
 import { planText } from './schedule.js';
@@ -50,6 +51,25 @@ export async function syncMorning() {
   } catch { /* offline: next change or next start */ }
 }
 
+let lastUpdatePush = null;
+/** "A new version is out" messages: the server keeps only the language to write in, or nothing (migration 054).
+ *  -> false only when the server could not be reached. */
+export async function syncUpdatePush() {
+  const choice = getSettings().updatePush;
+  if (typeof choice !== 'boolean') return true;
+  const s = await getSession().catch(() => null);
+  if (!s) return false;
+  const update_lang = updatePushLang(choice, getLanguage());
+  const key = `${s.user.id}:${update_lang}`;
+  if (key === lastUpdatePush) return true;
+  try {
+    const r = await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}`, { method: 'PATCH', body: JSON.stringify({ update_lang }) });
+    if (r.ok) lastUpdatePush = key;
+    // 400: the server does not have the column yet (the demo, before the database change): the choice stays on the phone
+    return r.ok || r.status === 400;
+  } catch { return false; }
+}
+
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
 /** The phone's push subscription (asks for permission first). Throws 'unsupported' or 'denied'. */
@@ -69,6 +89,7 @@ export async function enablePush() {
   if (!s) return 'offline';
   try {
     const r = await authFetch('/rest/v1/user_push?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: s.user.id, sub: sub.toJSON(), rest_enabled: getSettings().restPush !== false, updated_at: new Date().toISOString(), ...morningFields() }) });
+    lastUpdatePush = null; // the row may be new: say again whether update messages are wanted
     return r.ok ? 'on' : 'offline';
   } catch { return 'offline'; }
 }
@@ -104,7 +125,12 @@ export async function pauseAccountPush() {
     const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
     if (!sub) return;
     const r = await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}&sub->>endpoint=eq.${encodeURIComponent(sub.endpoint)}&select=user_id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ morning_on: false, rest_enabled: false }) }, 5000);
-    if (r.ok && (await r.json()).length) await authFetch(`/rest/v1/rest_alarms?user_id=eq.${s.user.id}`, { method: 'DELETE' }, 5000);
+    if (r.ok && (await r.json()).length) {
+      await authFetch(`/rest/v1/rest_alarms?user_id=eq.${s.user.id}`, { method: 'DELETE' }, 5000);
+      // a signed-out phone gets no "new version" message either. A separate request: before the database change the column does not exist and it fails alone.
+      await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}`, { method: 'PATCH', body: JSON.stringify({ update_lang: null }) }, 5000);
+      lastUpdatePush = '';
+    }
   } catch { /* offline: sign-out goes on */ }
 }
 

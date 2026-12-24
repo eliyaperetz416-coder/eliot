@@ -54,6 +54,16 @@ export function migrateSettings(raw) {
   if (s.lang != null && !['he', 'en'].includes(s.lang)) { s = { ...s }; delete s.lang; }
   // Only true / false are kept for the four "show" switches (a bad backup cannot put anything else there).
   for (const k of [...GAME_PARTS, 'stretchAfter']) if (typeof s[k] !== 'boolean') { s = { ...s }; delete s[k]; }
+  // updatePush: true / false once the person answered; missing = never asked
+  if (typeof s.updatePush !== 'boolean') { s = { ...s }; delete s.updatePush; }
   s = { ...s, pauses: cleanPauses(s.pauses) }; // a bad or changed backup cannot add days
   return { ...DEFAULT_SETTINGS, ...s };
 }
+
+// A phone notification when a new version of the app is out (OUR DESIGN, Elia 24.12): only for those who said yes.
+/** Ask the one-time question? Only signed in, with notifications already allowed and on, never answered, and nothing else going on. */
+export function shouldAskUpdatePush({ signedIn, permission, choice, kinds, busy }) {
+  return !!signedIn && permission === 'granted' && typeof choice !== 'boolean' && Object.values(kinds).some(Boolean) && !busy;
+}
+/** What the server keeps: the language to write the message in, or null (no message). */
+export const updatePushLang = (choice, lang) => (choice === true ? (lang === 'he' ? 'he' : 'en') : null);
