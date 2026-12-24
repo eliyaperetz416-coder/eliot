@@ -184,6 +184,9 @@
   "common.back": "חזרה",
   "common.cancel": "ביטול",
   "common.delete": "מחיקה",
+  "common.undo": "בטל",
+  "undo.set": "הסט נמחק",
+  "undo.entry": "התרגיל {name} הוסר",
   "common.save": "שמירה",
   "common.sets": {
     "one": "סט אחד",
