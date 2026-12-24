@@ -623,6 +623,34 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.live-head', { state: 'detached' });
   });
 
+  await check(`${lang}: a deleted set or exercise comes back with Undo (24.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'barbell bench press');
+    await logSet(page, 0, 100, 5);
+    const rows = page.locator('.ent-card').first().locator('.set-row');
+    const before = await rows.count();
+    await rows.first().locator('.set-num').click();
+    await page.click('.sheet .danger-row');
+    await page.waitForFunction((n) => document.querySelectorAll('.ent-card .set-row').length === n - 1, before);
+    await page.locator('.toast .btn').last().click();
+    await page.waitForFunction((n) => document.querySelectorAll('.ent-card .set-row').length === n, before);
+    assert.equal(await rows.first().locator('.set-input').first().inputValue(), '100', 'the set is back with its numbers');
+    assert.equal(await page.locator('.ent-card .set-row.done').count(), 1, 'and still ticked');
+    await page.click('.live-actions .btn-secondary');
+    await addExercise(page, 'barbell squat');
+    const ids = () => page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.entries.map((e) => e.exerciseId));
+    const two = await ids();
+    await page.locator('.ent-card').first().locator('.ent-row').click(); // open the first exercise again, then its menu
+    await page.locator('.ent-card').first().locator('.rest-chip').click();
+    await page.click('.sheet .danger-row');
+    await page.waitForFunction(() => document.querySelectorAll('.ent-card').length === 1);
+    await page.locator('.toast .btn').last().click();
+    await page.waitForFunction(() => document.querySelectorAll('.ent-card').length === 2);
+    assert.deepEqual(await ids(), two, 'the exercise is back in its place');
+    await page.evaluate(async () => { const s = await import('./src/ui/store.js'); (await import('./src/ui/rest-timer.js')).skipRest(); await s.clearDraft(); });
+  });
+
   await check(`${lang}: the exercise picker puts what you trained lately first (23.12)`, async () => {
     await page.goto(`${base}#/workout`);
     if (!(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length))) await postThree(page);

@@ -88,6 +88,35 @@ export function removeSet(w, entryId, idx) {
   renumber(e);
 }
 
+/**
+ * Delete with a way back (OUR DESIGN, 24.12): each of these removes at once, like before, and returns an undo function.
+ * Undo puts back only what was deleted (everything else you changed meanwhile stays) and answers false when it no longer fits.
+ */
+export function removeSetUndoable(w, entryId, idx) {
+  const gone = find(w, entryId).sets[idx];
+  removeSet(w, entryId, idx);
+  return () => {
+    const e = w.entries.find((x) => x.id === entryId);
+    if (!gone || !e || e.sets.includes(gone) || e.sets.length >= MAX_SETS_PER_ENTRY) return false;
+    e.sets.splice(Math.min(idx, e.sets.length), 0, gone);
+    renumber(e);
+    return true;
+  };
+}
+export function removeEntryUndoable(w, entryId) {
+  const at = w.entries.findIndex((x) => x.id === entryId);
+  const gone = find(w, entryId), group = gone.supersetGroup;
+  const mates = group ? w.entries.filter((x) => x !== gone && x.supersetGroup === group).map((x) => x.id) : [];
+  removeEntry(w, entryId);
+  return () => {
+    if (w.entries.some((x) => x.id === gone.id) || w.entries.length >= MAX_ENTRIES_PER_WORKOUT) return false;
+    w.entries.splice(Math.min(at, w.entries.length), 0, gone);
+    for (const x of w.entries) if (mates.includes(x.id) && !x.supersetGroup) x.supersetGroup = group; // the superset is linked again
+    cleanSupersets(w);
+    return true;
+  };
+}
+
 export function setType(w, entryId, idx, type) {
   if (!SET_TYPES.includes(type)) throw new Error(`bad set type ${type}`);
   find(w, entryId).sets[idx].type = type;
