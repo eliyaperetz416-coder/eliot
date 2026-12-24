@@ -1,6 +1,10 @@
 // Saved workouts ("routines"), folders, templates and starting a workout from them. Pure.
-import { uid, newWorkout, newSet } from './workout.mjs';
+import { uid, newWorkout, newSet, cleanSupersets } from './workout.mjs';
 import { defaultRestSec, clampRest } from './timer.mjs';
+<<<<<<< HEAD
+=======
+import { cleanBar, barsFor, entryBar } from './bars.mjs';
+>>>>>>> c248c1c (History: do a workout again, or save it to My workouts)
 
 export const ROUTINE_VERSION = 1;
 export const DEFAULT_ENTRY = Object.freeze({ sets: 3, repsMin: 8, repsMax: 12 });
@@ -212,4 +216,45 @@ export function missedEntries(workout) {
     });
   }
   return out;
+}
+
+/* ---------- from History (OUR DESIGN, 24.12): "do it again" and "save as saved workout" ---------- */
+const repeatable = (workout, byId) => workout.entries.filter((e) => e.sets.length && byId[e.exerciseId]);
+/**
+ * A finished workout as planned entries: the same exercises in the same order, with the same number of sets, warm-ups, bar and rest.
+ * No planned weight, so it always follows what you lifted last (on that bar). Warm-up weights are automatic.
+ */
+export function entriesFromWorkout(workout, byId) {
+  return repeatable(workout, byId).map((e) => {
+    const ex = byId[e.exerciseId];
+    const work = e.sets.filter((s) => s.type !== 'warmup');
+    const reps = work.map((s) => s.reps).filter((r) => r > 0);
+    return {
+      exerciseId: e.exerciseId, sets: work.length || 1,
+      repsMin: reps.length ? Math.min(...reps) : DEFAULT_ENTRY.repsMin, repsMax: reps.length ? Math.max(...reps) : DEFAULT_ENTRY.repsMax,
+      restSec: e.restSec, weight: null, notes: '',
+      warmups: cleanWarmups(e.sets.filter((s) => s.type === 'warmup').map((s) => ({ weight: null, reps: s.reps || warmupRepsFor(50) }))),
+      ...(barsFor(ex).length ? { bar: entryBar(e, ex) } : {}),
+    };
+  });
+}
+/** The saved workout made from a finished one. Supersets are not kept: a saved workout has none. */
+export function routineFromWorkout(workout, byId, { name = '', now = Date.now() } = {}) {
+  const r = newRoutine({ name, now });
+  r.entries = entriesFromWorkout(workout, byId).map((e) => routineEntry(byId[e.exerciseId], e));
+  return r;
+}
+/** A live draft that does a finished workout again, with its supersets and its drop / failure sets. */
+export function againDraft(workout, byId, opts = {}) {
+  const src = repeatable(workout, byId);
+  const w = draftFromEntries(entriesFromWorkout(workout, byId), { name: workout.name ?? '', ...opts });
+  const groups = new Map();
+  w.entries.forEach((e, i) => {
+    const types = src[i].sets.filter((s) => s.type !== 'warmup').map((s) => s.type);
+    e.sets.filter((s) => s.type !== 'warmup').forEach((s, k) => { if (types[k]) s.type = types[k]; });
+    const g = src[i].supersetGroup;
+    if (g) { if (!groups.has(g)) groups.set(g, uid()); e.supersetGroup = groups.get(g); }
+  });
+  cleanSupersets(w);
+  return w;
 }

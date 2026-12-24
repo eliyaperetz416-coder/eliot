@@ -633,6 +633,8 @@ for (const lang of ['he', 'en']) {
     await rows.first().locator('.set-num').click();
     await page.click('.sheet .danger-row');
     await page.waitForFunction((n) => document.querySelectorAll('.ent-card .set-row').length === n - 1, before);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: `${shots}${lang}-undo.png` });
     await page.locator('.toast .btn').last().click();
     await page.waitForFunction((n) => document.querySelectorAll('.ent-card .set-row').length === n, before);
     assert.equal(await rows.first().locator('.set-input').first().inputValue(), '100', 'the set is back with its numbers');
@@ -666,6 +668,38 @@ for (const lang of ['he', 'en']) {
     await logSet(page, 0, 100, 5, 1);
     assert.equal(await rest(), await page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.entries[0].restSec), 'full rest after a working set');
     await page.evaluate(async () => { const s = await import('./src/ui/store.js'); (await import('./src/ui/rest-timer.js')).skipRest(); await s.clearDraft(); });
+  });
+
+  await check(`${lang}: from History a workout is done again, or kept as a saved workout (24.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    if (!(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length))) await postThree(page);
+    const src = await page.evaluate(async () => {
+      const { store } = await import('./src/ui/store.js');
+      const w = [...store.workouts].reverse().find((x) => !x.wod);
+      return { id: w.id, ex: w.entries.map((e) => e.exerciseId), sets: w.entries.map((e) => e.sets.length), routines: store.routines.length };
+    });
+    await page.goto(`${base}#/history/${src.id}`);
+    await page.waitForSelector('.hist-actions');
+    await page.waitForTimeout(900); // the screen slides in: the picture is taken once it has landed
+    await page.screenshot({ path: `${shots}${lang}-history-again.png` });
+    await page.locator('.hist-actions .btn').nth(1).click();
+    await page.waitForSelector('.toast .btn');
+    const saved = await page.evaluate(async () => { const { store } = await import('./src/ui/store.js'); const r = store.routines.at(-1); return { id: r.id, n: store.routines.length, ex: r.entries.map((e) => e.exerciseId) }; });
+    assert.equal(saved.n, src.routines + 1);
+    assert.deepEqual(saved.ex, src.ex, 'the same exercises, in order');
+    assert.equal(await page.locator('.hist-actions .btn').nth(1).isDisabled(), true, 'one tap, one saved workout');
+    await page.locator('.hist-actions .btn').nth(0).click();
+    await page.waitForSelector('.live-head');
+    const draft = () => page.evaluate(async () => { const d = (await import('./src/ui/store.js')).store.draft; return { id: d.id, ex: d.entries.map((e) => e.exerciseId), sets: d.entries.map((e) => e.sets.length), done: d.entries.flatMap((e) => e.sets).filter((s) => s.done).length }; });
+    const d = await draft();
+    assert.deepEqual([d.ex, d.sets, d.done], [src.ex, src.sets, 0], 'the same workout, nothing ticked yet');
+    // with a workout open, "again" never replaces it
+    await page.goto(`${base}#/history/${src.id}`);
+    await page.locator('.hist-actions .btn').nth(0).click();
+    await page.locator('.toast', { hasText: L(lang, 'כבר אימון פתוח', 'already open') }).waitFor();
+    assert.equal((await draft()).id, d.id);
+    await page.evaluate(async (rid) => { const s = await import('./src/ui/store.js'); await s.clearDraft(); await s.deleteRoutine(rid); }, saved.id);
+    await page.goto(`${base}#/workout`);
   });
 
   await check(`${lang}: the exercise picker puts what you trained lately first (23.12)`, async () => {

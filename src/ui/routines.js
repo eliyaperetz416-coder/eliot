@@ -53,6 +53,21 @@ export function startFromRoutine(r) {
   begin(R.draftFromEntries(r.entries, { name: r.name, routineId: r.id, previous: prev }));
 }
 
+/** History > "do it again" (OUR DESIGN, 24.12). An open workout is never replaced. */
+export function startAgain(workout) {
+  if (store.draft) { showToast({ message: t('hist.again.open'), actionLabel: t('hist.again.go'), duration: 6000, onAction: () => go('#/workout') }); return; }
+  const previous = (id, bar) => previousPerformance(store.workouts, id, Infinity, bar);
+  begin(R.againDraft(workout, data().byId, { previous }));
+}
+/** History > "save as saved workout" (OUR DESIGN, 24.12). Returns false when there is nothing to save. */
+export async function saveAsRoutine(workout, name) {
+  const r = R.routineFromWorkout(workout, data().byId, { name });
+  if (!r.entries.length) return false;
+  await saveRoutine(r);
+  showToast({ message: t('hist.asroutine.done'), actionLabel: t('hist.asroutine.open'), duration: 6000, onAction: () => go(`#/routine/${r.id}`) });
+  return true;
+}
+
 /** Working sets of earlier sessions of an exercise, newest first. */
 export function historyOf(exerciseId, limit = 3) {
   const out = [];
