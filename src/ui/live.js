@@ -227,13 +227,15 @@ export function liveScreen() {
     const rows = entry.sets.map((s) => { if (s.type !== 'warmup') workingNo++; return setRow(entry, ex, s, workingNo); });
     const working = entry.sets.filter((x) => x.type !== 'warmup');
     const allDone = working.length > 0 && working.every((x) => x.done);
-    const wchip = weightChip(ex, rerender);
-    const info = h('div', { class: 'target-line' },
-      wchip,
+    // OUR DESIGN (2026-12-24): one box under the name. The bar on top, then equal squares: reps, rest, which weight to type.
+    const fact = (label, value) => [h('span', { class: 'ent-fact-label', text: label }), h('span', { class: 'ent-fact-value', dir: 'auto', text: value })];
+    const info = h('div', { class: 'target-line ent-setup' },
       barChipFor(entry, ex),
-      entry.target ? h('span', { class: 'chip', text: t('target.reps', { min: entry.target.repsMin, max: entry.target.repsMax }) }) : null,
-      entry.target?.action ? h('span', { class: `chip target-${entry.target.action}`, text: t(`target.${entry.target.action}`) }) : null,
-      h('button', { class: 'chip chip-select rest-chip', type: 'button', 'aria-label': t('entry.rest'), onclick: () => entryMenu(entry, i) }, `${t('entry.rest')} ${formatClock(entry.restSec)}`));
+      h('div', { class: 'ent-facts' },
+        entry.target ? h('span', { class: 'ent-fact' }, fact(t('col.reps'), `${entry.target.repsMin}-${entry.target.repsMax}`)) : null,
+        h('button', { class: 'ent-fact rest-chip', type: 'button', onclick: () => entryMenu(entry, i) }, fact(t('entry.rest'), formatClock(entry.restSec))),
+        weightChip(ex, rerender)),
+      entry.target?.action ? h('span', { class: `ent-action target-${entry.target.action}`, text: t(`target.${entry.target.action}`) }) : null);
     return h('section', { class: `card ent-card entry open${inSS ? ' ss' : ''}${ssFirst ? ' ss-first' : ''}${ssLast ? ' ss-last' : ''}${allDone ? ' all-done done' : ''}` },
       ssFirst ? h('div', { class: 'ss-label', text: t('superset.label') }) : null,
       h('header', { class: 'ent-head' },

@@ -1576,7 +1576,7 @@ for (const lang of ['he', 'en']) {
     await startEmpty(page);
     await addExercise(page, 'dumbbell curl');
     const dchip = page.locator('.weight-chip').first();
-    assert.ok((await dchip.textContent()).includes(T('לכל יד', 'per hand')));
+    assert.match(await dchip.textContent(), new RegExp(T('לכל יד', 'per hand'), 'i'));
     await dchip.click();
     await page.waitForSelector('.sheet');
     assert.equal(await page.locator('#wb-input').count(), 0);
