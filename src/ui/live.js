@@ -17,7 +17,7 @@ import { weightChip, openWeightSheet } from './weight-info.js';
 import { plateBase, platesPerSide, handFactor, shownKg, storedKg } from '../core/load.mjs';
 import { getSettings } from './storage.js';
 import { formatDuration, formatKg } from './format.js';
-import { formatClock } from '../core/timer.mjs';
+import { formatClock, restAfter } from '../core/timer.mjs';
 
 const nameOf = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
 const LETTER = { warmup: 'W', drop: 'D', failure: 'F' };
@@ -179,7 +179,7 @@ export function liveScreen() {
     if (!midSuperset) {
       const more = entry.sets.some((x) => !x.done);
       const nextEx = more ? ex : (next ? byId[next.exerciseId] : null);
-      startRestTimer(entry.restSec, nextEx ? nameOf(nextEx) : '');
+      startRestTimer(restAfter(entry, s), nextEx ? nameOf(nextEx) : '');
     }
     save(); rerender();
   }

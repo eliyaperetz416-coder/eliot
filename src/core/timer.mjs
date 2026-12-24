@@ -12,6 +12,10 @@ export function defaultRestSec(ex) {
 }
 export const clampRest = (s) => Math.min(REST_MAX, Math.max(REST_MIN, Math.round(s)));
 
+/** OUR DESIGN (24.12): a warm-up set gets a short rest, not the exercise's full one (a shorter rest you chose stays). */
+export const WARMUP_REST_SEC = 30;
+export const restAfter = (entry, set) => (set?.type === 'warmup' ? Math.min(WARMUP_REST_SEC, entry.restSec) : entry.restSec);
+
 export function startRest(nowMs, seconds) {
   const total = clampRest(seconds);
   return { startedAt: nowMs, endAt: nowMs + total * 1000, total };

@@ -651,6 +651,23 @@ for (const lang of ['he', 'en']) {
     await page.evaluate(async () => { const s = await import('./src/ui/store.js'); (await import('./src/ui/rest-timer.js')).skipRest(); await s.clearDraft(); });
   });
 
+  await check(`${lang}: a warm-up set rests 30 seconds, a working set the full rest (24.12)`, async () => {
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, 'barbell bench press');
+    const rows = page.locator('.ent-card').first().locator('.set-row');
+    await rows.first().waitFor();
+    await rows.first().locator('.set-num').click();
+    await page.locator('.sheet .row', { hasText: L(lang, 'חימום', 'Warm-up') }).click();
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    const rest = () => page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.timer?.total);
+    await logSet(page, 0, 40, 10, 0);
+    assert.equal(await rest(), 30, 'short rest after the warm-up');
+    await logSet(page, 0, 100, 5, 1);
+    assert.equal(await rest(), await page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.entries[0].restSec), 'full rest after a working set');
+    await page.evaluate(async () => { const s = await import('./src/ui/store.js'); (await import('./src/ui/rest-timer.js')).skipRest(); await s.clearDraft(); });
+  });
+
   await check(`${lang}: the exercise picker puts what you trained lately first (23.12)`, async () => {
     await page.goto(`${base}#/workout`);
     if (!(await page.evaluate(async () => (await import('./src/ui/store.js')).store.workouts.length))) await postThree(page);
