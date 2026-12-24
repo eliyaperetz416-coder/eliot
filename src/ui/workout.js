@@ -30,7 +30,7 @@ const nameOf = (ex) => (ex ? (getLanguage() === 'he' ? ex.nameHe : ex.nameEn) : 
 
 export function startWorkout({ repeat } = {}) {
   unlockAudio();
-  const w = repeat ? W.repeatWorkout(repeat) : W.newWorkout();
+  const w = repeat ? W.repeatWorkout(repeat, { byId: data().byId }) : W.newWorkout();
   setDraft(w);
   keepAwake(true);
   if (location.hash === '#/workout') window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = '#/workout';

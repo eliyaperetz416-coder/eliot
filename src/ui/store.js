@@ -5,7 +5,6 @@ import { migrateWorkout, newestDraft } from '../core/draft.mjs';
 import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, repairFolder, customOk, folderOk, cleanRenames, cleanBases } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
-import { cleanGoals, withGoal, markReached, goalOf } from '../core/goals.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
 import { overallRating } from '../core/ranks.mjs';
 import { rankBonus, setWeeklyGoal, setQuestClaims, setPauses } from '../core/bonus.mjs';
@@ -17,7 +16,7 @@ import { markPlanDone } from '../core/generator.mjs';
 import { newGame, migrateGame, evaluateAchievements, applyPost, healStreak } from '../core/gamestate.mjs';
 import { dateKey, clampWorkout } from '../core/workout.mjs';
 
-export const store = { profile: null, bwLog: [], workouts: [], draft: null, bests: {}, overall: { pending: true, remaining: 3, rating: 0 }, routines: [], folders: [], plans: [], custom: [], game: newGame(), requests: [], bases: {}, notes: {}, goals: {}, makeup: null, schedule: { days: {}, done: {} } };
+export const store = { profile: null, bwLog: [], workouts: [], draft: null, bests: {}, overall: { pending: true, remaining: 3, rating: 0 }, routines: [], folders: [], plans: [], custom: [], game: newGame(), requests: [], bases: {}, notes: {}, makeup: null, schedule: { days: {}, done: {} } };
 /** The rating shown to the member (the crew leader's adjustment is gone, migration 016): the real one. */
 export const shownOverall = () => store.overall;
 export const todayKey = () => dateKey(Date.now());
@@ -90,7 +89,6 @@ export async function initStore() {
   store.bases = cleanBases(rawBases);
   if (rawBases != null && JSON.stringify(store.bases) !== JSON.stringify(rawBases)) dbPut('kv', store.bases, 'bases').catch(() => {});
   store.notes = cleanNotes(await dbGet('kv', 'notes').catch(() => null));
-  store.goals = cleanGoals(await dbGet('kv', 'goals').catch(() => null)); // phone only (OUR DESIGN, 21.12): not in the backup or the account copy
   store.makeup = (await dbGet('kv', 'makeup').catch(() => null)) ?? null;
   store.schedule = cleanSchedule(await dbGet('kv', 'schedule').catch(() => null));
   await purgeOldModel();
@@ -343,21 +341,6 @@ export async function saveNote(exerciseId, text) {
   emit();
 }
 export const noteOf = (exerciseId) => (Object.hasOwn(store.notes, exerciseId) && typeof store.notes[exerciseId] === 'string' ? store.notes[exerciseId] : ''); // security 17.12: an id like "constructor" is not a note
-
-/** The goal of an exercise (a number to reach with your best). A null/empty target removes it. Stays on this phone. */
-export async function saveGoal(exerciseId, target) {
-  const next = withGoal(store.goals, exerciseId, target);
-  store.goals = next;
-  await dbPut('kv', next, 'goals');
-  emit();
-}
-export const goalOfExercise = (exerciseId) => goalOf(store.goals, exerciseId);
-/** Marks goals as celebrated so the toast shows once. */
-export async function markGoalsDone(ids) {
-  const next = markReached(store.goals, ids);
-  store.goals = next;
-  await dbPut('kv', next, 'goals');
-}
 
 /* ---------- make-up workout (OUR DESIGN): exercises you did not get to, offered once as a one-time workout ---------- */
 export const MAKEUP_DAYS = 4;

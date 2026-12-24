@@ -3,6 +3,8 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
+import { entryBar, entryKey, applyLastBars } from '../core/bars.mjs';
+import { barChip } from './bar-picker.js';
 import { completeSet, reopenSet, refreshWorkout, feedbackOf, entryFinished } from '../core/live.mjs';
 import { button, emptyState, exThumb, openSheet, showToast } from './components.js';
 import { data } from './data.js';
@@ -17,7 +19,7 @@ import { weightChip, openWeightSheet } from './weight-info.js';
 import { plateBase, platesPerSide, handFactor, shownKg, storedKg } from '../core/load.mjs';
 import { getSettings } from './storage.js';
 import { formatDuration, formatKg } from './format.js';
-import { formatClock } from '../core/timer.mjs';
+import { formatClock, restAfter } from '../core/timer.mjs';
 
 const nameOf = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
 const LETTER = { warmup: 'W', drop: 'D', failure: 'F' };
@@ -60,19 +62,36 @@ export function liveScreen() {
   let openId = null, flash = null;
   const finished = entryFinished;
   const prevCache = new Map();
-  const prevOf = (exId) => { if (!prevCache.has(exId)) prevCache.set(exId, W.previousPerformance(store.workouts, exId)); return prevCache.get(exId); };
+  // "last time" follows the bar you picked: rope numbers are not shown next to a straight bar (OUR DESIGN, 2026-12-22)
+  const prevOf = (entry) => {
+    const key = entryKey(entry, byId[entry.exerciseId]);
+    if (!prevCache.has(key)) prevCache.set(key, W.previousPerformance(store.workouts, entry.exerciseId, Infinity, entryBar(entry, byId[entry.exerciseId])));
+    return prevCache.get(key);
+  };
 
   const save = () => touchDraft();
   const rerender = () => { renderEntries(); };
 
   function refreshDone() { refreshWorkout(w, store.workouts, byId); save(); rerender(); }
 
+  // "Undo" after a delete (OUR DESIGN, 24.12): one at a time, only the last delete, and only while this workout is still the open one
+  let undoToast = null;
+  function offerUndo(message, undo, after) {
+    undoToast?.remove();
+    undoToast = showToast({ message, actionLabel: t('common.undo'), duration: 6000, onAction: () => {
+      if (store.draft !== w || !undo()) return;
+      after?.();
+      refreshDone();
+      if (!root.isConnected) window.dispatchEvent(new HashChangeEvent('hashchange')); // you left and came back: draw the screen you see now
+    } });
+  }
+
   function typeSheet(entry, s) {
     const sh = openSheet({ title: t('settype.title'), content: h('div', { class: 'list' },
       W.SET_TYPES.map((type) => h('button', { class: 'row', type: 'button', onclick: () => { W.setType(w, entry.id, s.idx, type); sh.close(); if (s.done) refreshDone(); else { save(); rerender(); } } },
         h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t(`settype.${type}`) }), h('span', { class: 'row-sub', text: t(`settype.${type}.hint`) })),
         s.type === type ? icon('check') : null)),
-      h('button', { class: 'row danger-row', type: 'button', onclick: () => { W.removeSet(w, entry.id, s.idx); sh.close(); refreshDone(); } }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t('log.set.delete') })))) });
+      h('button', { class: 'row danger-row', type: 'button', onclick: () => { const undo = W.removeSetUndoable(w, entry.id, s.idx); sh.close(); refreshDone(); offerUndo(t('undo.set'), undo); } }, h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: t('log.set.delete') })))) });
   }
 
   function entryMenu(entry, i) {
@@ -98,14 +117,19 @@ export function liveScreen() {
         i < w.entries.length - 1 ? act(t('entry.down'), 'chevron', () => { W.moveEntry(w, entry.id, 1); save(); rerender(); }) : null,
         linked ? act(t('entry.unsuperset'), 'close', () => { W.unlinkSuperset(w, entry.id); save(); rerender(); })
           : (i < w.entries.length - 1 ? act(t('entry.superset'), 'bolt', () => { W.linkSuperset(w, entry.id); save(); rerender(); }) : null),
-        act(t('entry.remove'), 'trash', () => { W.removeEntry(w, entry.id); refreshDone(); }, 'danger-row')),
+        act(t('entry.remove'), 'trash', () => { const undo = W.removeEntryUndoable(w, entry.id); refreshDone(); offerUndo(t('undo.entry', { name: nameOf(ex) }), undo, () => { openId = entry.id; }); }, 'danger-row')),
       h('div', { class: 'section-label', text: t('exnote.title') }), noteBox(ex, rerender),
       h('div', { class: 'section-label', text: t('entry.notes') }), notes);
   }
 
+  /** The bar or handle chip: only the bars that fit this exercise. Picking one never deletes anything: records are kept per bar. */
+  const barChipFor = (entry, ex) => {
+    return barChip({ ex, cur: entryBar(entry, ex), onPick: (bar) => { W.setEntryBar(w, entry.id, ex, bar); refreshDone(); } });
+  };
+
   function setRow(entry, ex, s, workingNo) {
     const L = layoutOf(ex);
-    const p = prevOf(ex.id)[s.idx];
+    const p = prevOf(entry)[s.idx];
     const factor = handFactor(ex, getSettings().dumbbellTotal); // dumbbells: type both together, stored per hand
     const pb = plateBase(ex, baseOf(ex.id));
     const platesEl = h('div', { class: 'set-plates row-sub num', 'aria-live': 'polite' });
@@ -122,8 +146,8 @@ export function liveScreen() {
     cells.push(numInput({ value: repsShown(ex, s.reps), placeholder: p?.reps != null ? repsShown(ex, p.reps) : '', integer: !L.minutes, label: t(L.repsLabel), onInput: (v) => setNum('reps', v), onChange: () => s.done && refreshDone() }));
     if (!L.weight) cells.splice(1, 0, h('span'));
     const vBtn = h('button', { class: `set-v${done ? ' on' : ''}`, type: 'button', 'aria-pressed': String(done), 'aria-label': t('set.done'), onclick: () => toggle(entry, ex, s, p) }, icon('check'));
-    const row = h('div', { class: `set-row${done ? ' done' : ''}${L.weight ? '' : ' no-weight'}` }, cells, vBtn);
     const key = `${entry.id}:${s.idx}`;
+    const row = h('div', { class: `set-row${done ? ' done' : ''}${L.weight ? '' : ' no-weight'}`, 'data-set': key }, cells, vBtn);
     const left = flash?.key === key ? flash.until - Date.now() : 0;
     const fb = done && left > 0 ? (s.type !== 'warmup' ? feedbackLine(ex, s) : h('div', { class: 'set-fb muted', text: t('fb.warmup') })) : null;
     if (fb) { fb.classList.add('flash'); setTimeout(() => fb.remove(), left); } // removed in place: a redraw would steal the focus from the next set's input
@@ -143,7 +167,13 @@ export function liveScreen() {
     if (s.reps == null && p?.reps != null) s.reps = p.reps;
     if (L.weight && s.weight == null && p?.weight != null) s.weight = p.weight;
     if (L.weight && s.weight == null && ex.type === 'bodyweight') s.weight = 0;
-    if (!(s.reps > 0) || (L.weight && ex.type !== 'bodyweight' && !(s.weight > 0))) { rerender(); return; }
+    if (!(s.reps > 0) || (L.weight && ex.type !== 'bodyweight' && !(s.weight > 0))) {
+      // OUR DESIGN (23.12): a V on an empty set used to do nothing at all. Now it says what is missing and puts the cursor there.
+      rerender(); showToast({ message: t('live.fillSet') });
+      const box = [...document.querySelectorAll(`[data-set="${entry.id}:${s.idx}"] .set-input`)].find((i) => !i.value);
+      box?.focus();
+      return;
+    }
     unlockAudio();
     const bw = bodyweightKg();
     completeSet({ workout: w, entryId: entry.id, idx: s.idx, now: Date.now(), bodyweightKg: bw, sex: store.profile.sex, workouts: store.workouts, byId });
@@ -161,7 +191,7 @@ export function liveScreen() {
     if (!midSuperset) {
       const more = entry.sets.some((x) => !x.done);
       const nextEx = more ? ex : (next ? byId[next.exerciseId] : null);
-      startRestTimer(entry.restSec, nextEx ? nameOf(nextEx) : '');
+      startRestTimer(restAfter(entry, s), nextEx ? nameOf(nextEx) : '');
     }
     save(); rerender();
   }
@@ -200,6 +230,7 @@ export function liveScreen() {
     const wchip = weightChip(ex, rerender);
     const info = h('div', { class: 'target-line' },
       wchip,
+      barChipFor(entry, ex),
       entry.target ? h('span', { class: 'chip', text: t('target.reps', { min: entry.target.repsMin, max: entry.target.repsMax }) }) : null,
       entry.target?.action ? h('span', { class: `chip target-${entry.target.action}`, text: t(`target.${entry.target.action}`) }) : null,
       h('button', { class: 'chip chip-select rest-chip', type: 'button', 'aria-label': t('entry.rest'), onclick: () => entryMenu(entry, i) }, `${t('entry.rest')} ${formatClock(entry.restSec)}`));

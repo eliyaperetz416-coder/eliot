@@ -96,7 +96,8 @@ export const repairRoutine = (r) => (isObj(r) && typeof r.id === 'string' && obj
 export const repairPlan = (p) => (isObj(p) && typeof p.id === 'string' && objList(p.days) && Array.isArray(p.done) && p.days.every((d) => objList(d.entries))
   ? { ...p, ...(p.name != null ? { name: capText(p.name, NAME_MAX) } : {}),
     days: p.days.slice(0, MAX_PLAN_DAYS).map((d) => ({ ...d, ...(d.name != null ? { name: capText(d.name, NAME_MAX) } : {}), ...(d.nameKey != null ? { nameKey: capText(d.nameKey, NAME_MAX) } : {}), entries: repairList(d.entries) })),
-    done: p.done.filter((x) => typeof x === 'string').slice(0, MAX_PLAN_DAYS) } : null);
+    done: p.done.filter((x) => typeof x === 'string').slice(0, MAX_PLAN_DAYS),
+    warnings: (Array.isArray(p.warnings) ? p.warnings : []).filter((x) => typeof x === 'string').map((x) => x.slice(0, 100)).slice(0, 50) } : null);
 export const repairFolder = (f) => (isObj(f) && typeof f.id === 'string' ? { ...f, name: capText(f.name, NAME_MAX) } : f);
 export const profileNameOk = (n) => n == null || (typeof n === 'string' && n.length <= 40);
 /** A saved workout (routine) the screens can read: an id, a list of entries, sane texts and numbers. */
@@ -105,7 +106,8 @@ export const routineOk = (r) => isObj(r) && typeof r.id === 'string' && objList(
 /** A plan the screens can read: an id, days that each have a list of entries, and a list of done day ids. */
 export const planOk = (p) => isObj(p) && typeof p.id === 'string' && textOk(p.name, NAME_MAX) && objList(p.days) && p.days.length <= MAX_PLAN_DAYS
   && p.days.every((d) => textOk(d.name, NAME_MAX) && textOk(d.nameKey, NAME_MAX) && objList(d.entries) && d.entries.length <= MAX_ROUTINE_ENTRIES && d.entries.every((e) => entryOk(e) && entryTextOk(e)))
-  && Array.isArray(p.done) && p.done.length <= MAX_PLAN_DAYS && p.done.every((x) => typeof x === 'string');
+  && Array.isArray(p.done) && p.done.length <= MAX_PLAN_DAYS && p.done.every((x) => typeof x === 'string')
+  && (p.warnings == null || (Array.isArray(p.warnings) && p.warnings.length <= 50 && p.warnings.every((x) => typeof x === 'string' && x.length <= 100))); // 2026-12-23 (OUR DESIGN): warnings is a short list of texts when present (an older plan has none: the plan screen and repairPlan cope)
 
 const strList = (v) => v == null || (Array.isArray(v) && v.every((x) => typeof x === 'string'));
 const optStr = (v) => v == null || typeof v === 'string';
@@ -152,14 +154,37 @@ export function cleanBases(raw) {
   return out;
 }
 
+/**
+ * Security nightly 2026-12-23 (OUR DESIGN): free-form parts of a copy (game, schedule, profile, requests, crew, model...) were never looked at, so 20,000 levels
+ * of nesting reached IndexedDB and threw for ever. A copy nests at most MAX_DEPTH levels (real data about 8) and holds only plain objects and lists
+ * (checked without recursion, so the check itself cannot overflow the stack).
+ */
+export const MAX_DEPTH = 12;
+export function depthOk(root, max = MAX_DEPTH) {
+  const stack = [[root, 1]];
+  while (stack.length) {
+    const [v, dep] = stack.pop();
+    if (v == null || typeof v !== 'object') continue;
+    if (dep > max) return false;
+    if (!Array.isArray(v)) { const pr = Object.getPrototypeOf(v); if (pr !== Object.prototype && pr !== null) { if (v instanceof Blob || v instanceof ArrayBuffer || ArrayBuffer.isView(v)) continue; return false; } }
+    for (const x of Array.isArray(v) ? v : Object.values(v)) if (x && typeof x === 'object') stack.push([x, dep + 1]);
+  }
+  return true;
+}
+
+/** The bar or handle of an exercise is a short text (or none); a long string must not ride along in a copy (security nightly 2026-12-24). */
+export const barTextOk = (b) => b == null || (typeof b === 'string' && b.length <= 40);
+
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
+  if (!depthOk(d)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
   for (const k of ARRAYS) if (d[k] != null && !Array.isArray(d[k])) return false;
   // Security nightly 2026-12-17 (OUR DESIGN): only the byte size was capped, so ~100,000 tiny workouts fit and froze History for good.
   // Counts far above any real account (about 1,000 workouts) are refused. Generous, so no real account is ever turned away.
   for (const [k, n] of Object.entries(MAX_COUNTS)) if ((d[k]?.length ?? 0) > n) return false;
   if ((d.deleted?.workouts?.length ?? 0) > 600) return false;
+  for (const k of ['workouts', 'routines']) for (const w of Array.isArray(d[k]) ? d[k] : []) for (const e of Array.isArray(w?.entries) ? w.entries : []) if (e && !barTextOk(e.bar)) return false;
   for (const k of ['blobs', 'renames', 'bases']) if (d[k] && Object.keys(d[k]).length > 2000) return false;
   if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.notes) || !obj(d.model)) return false;
   if (!renamesOk(d.renames) || !basesOk(d.bases)) return false;

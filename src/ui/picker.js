@@ -6,6 +6,7 @@ import { searchExercises } from '../core/search.mjs';
 import { button, openSheet } from './components.js';
 import { data } from './data.js';
 import { openMissingSheet } from './missing.js';
+import { store } from './store.js';
 
 const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quads', 'hamstrings', 'glutes', 'calves', 'abs', 'other'];
 const nameOf = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
@@ -26,9 +27,14 @@ export function openExercisePicker({ title, multi = true, ids = null, onPick }) 
       update();
     } }, t(`group.${g}`))));
 
+  // OUR DESIGN (23.12): with an empty search and no muscle chip, what you trained lately comes first (the rest stays in the usual order)
+  const lastUsed = new Map();
+  for (const wk of store.workouts ?? []) for (const e of wk.entries ?? []) lastUsed.set(e.exerciseId, Math.max(lastUsed.get(e.exerciseId) ?? 0, wk.startedMs ?? 0));
+
   function update() {
     let items = ids ? ids.map((id) => data().byId[id]).filter(Boolean) : data().exercises;
     if (group) items = items.filter((e) => e.muscleGroup === group);
+    else if (!ids && !q.trim() && lastUsed.size) items = [...items].sort((a, b) => (lastUsed.get(b.id) ?? 0) - (lastUsed.get(a.id) ?? 0));
     items = searchExercises(items, q, (ex) => { const f = data().families[ex.family]; return [ex.nameEn, ex.nameHe, t(`equipment.${ex.equipment}`), f?.nameEn, f?.nameHe, ...(ex.aliases ?? [])]; }).slice(0, 80);
     list.replaceChildren(...items.map((ex) => {
       const on = chosen.has(ex.id);

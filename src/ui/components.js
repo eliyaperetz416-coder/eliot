@@ -81,7 +81,7 @@ export function tabBar({ tabs, current, from = -1, badges = {} }) {
   return h('nav', { class: 'tabbar', 'aria-label': t('nav.label') }, pill,
     tabs.map((tab) => h('a', { // icon only (E5): the name is for screen readers; the open tab has a small dot under it
       class: 'tab', href: `#/${tab.id}`, 'aria-current': tab.id === current ? 'page' : null,
-      'aria-label': badges[tab.id] ? `${t(`tab.${tab.id}`)}, ${t('crew.unread.label')}` : t(`tab.${tab.id}`),
+      'aria-label': badges[tab.id] ? `${t(`tab.${tab.id}`)}, ${t(badges[tab.id])}` : t(`tab.${tab.id}`), // the dot says why (a new message, or a workout still open: OUR DESIGN, 24.12)
     }, icon(tab.icon), badges[tab.id] ? h('i', { class: 'tab-dot', 'aria-hidden': 'true' }) : null, h('i', { class: 'tab-on', 'aria-hidden': 'true' }))));
 }
 

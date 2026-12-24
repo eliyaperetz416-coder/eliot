@@ -5,12 +5,13 @@ import { searchExercises } from '../core/search.mjs';
 import { emptyState, exThumb, openSheet, segmented } from './components.js';
 import { loadData, data } from './data.js';
 import { muscleMap } from './muscle-map.js';
-import { store, noteOf, todayKey } from './store.js';
+import { store, noteOf } from './store.js';
 import { openNoteSheet } from './exercise-note.js';
 import { e1rmSeries } from '../core/charts.mjs';
-import { yearBest } from '../core/year.mjs';
-import { goalRow, announceGoals } from './goals.js';
 import { tierFor } from '../core/ranks.mjs';
+import { barsFor, barName } from '../core/bars.mjs';
+import { barIcon } from './bar-icons.js';
+import { barBests } from '../core/post.mjs';
 import { openNeedSheet } from './need.js';
 import { button } from './components.js';
 import { openMissingSheet } from './missing.js';
@@ -94,6 +95,8 @@ export function exercisesScreen() {
       h('div', { class: 'section-label', text: t('exercises.filter.type') }),
       segmented({ label: t('exercises.filter.type'), value: state.ranked, onChange: (v) => { state.ranked = v; s.close(); update(); exercisesFilterReopen(); },
         options: [{ value: 'all', label: t('exercises.filter.all') }, { value: 'ranked', label: t('exercises.filter.ranked') }, { value: 'unranked', label: t('exercises.filter.unranked') }] }));
+    // OUR DESIGN (23.12): the text for this existed but nothing used it. One tap puts every filter back.
+    if (activeFilters() > 0) body.append(h('button', { class: 'btn btn-ghost btn-block filter-clear', type: 'button', onclick: () => { state.group = null; state.equipment = null; state.ranked = 'all'; state.mine = false; update(); s.close(); } }, t('exercises.filter.clear')));
     const s = openSheet({ title: t('exercises.filters'), content: body });
     Object.assign(sheet, s);
     function exercisesFilterReopen() { /* keep sheet closed after choosing ranking; groups/equipment toggle in place */ }
@@ -177,16 +180,22 @@ function lastSession(ex) {
   return null;
 }
 
-/** The card is redrawn in place when a goal changes. */
-function bestCard(ex) {
-  const host = h('div', { class: 'best-host' });
-  const draw = () => host.replaceChildren(bestInner(ex, draw));
-  draw();
-  announceGoals(); // a goal your best has reached since the last visit (a toast, once)
-  return host;
+/** Best set per bar or handle, shown only when more than one bucket has a record (OUR DESIGN, 2026-12-22). */
+function barBestsBlock(ex) {
+  if (!ex.ranked || !barsFor(ex).length) return null;
+  const all = barBests(store.workouts, data().byId);
+  const rows = Object.entries(all).filter(([k]) => k === ex.id || k.startsWith(`${ex.id}@`)).sort((a, b) => b[1].rating - a[1].rating);
+  if (rows.length < 2) return null;
+  const std = barsFor(ex).find((x) => x.std);
+  return h('div', { class: 'stack bar-bests' }, h('div', { class: 'section-label', text: t('bars.best.title') }),
+    ...rows.map(([, b]) => {
+      const tr = tierFor(b.rating);
+      const name = b.bar ? barName(b.bar, getLanguage()) : std ? barName(std.id, getLanguage()) : t('bars.none');
+      return h('div', { class: 'ex-last bar-best' }, barIcon(b.bar ?? std?.id, 'bar-thumb bar-thumb-sm'), h('span', { class: 'row-sub', text: name }), h('bdi', { class: 'num', dir: 'ltr', text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` }));
+    }));
 }
 
-function bestInner(ex, redrawBest) {
+function bestCard(ex) {
   const series = e1rmSeries(store.workouts, ex.id, data().byId);
   if (!series.length) return h('section', { class: 'card' }, h('p', { text: t('exercise.best.empty') }));
   const best = Math.max(...series.map((p) => p.v));
@@ -195,10 +204,8 @@ function bestInner(ex, redrawBest) {
   const kids = [h('div', { class: 'bw-now display num', text: `${formatNum(best, 1)}${unit}` }),
     h('p', { class: 'row-sub', text: ex.ranked && ex.type !== 'time' && ex.type !== 'cardio' ? t('exercise.best.e1rm') : t('exercise.best.metric') })];
   kids.push(progressMini(series, unit)); // OUR DESIGN (round 6): removable mini chart, delete this line + progressMini() + its CSS block
-  const yr = todayKey().slice(0, 4), yb = yearBest(store.workouts, ex.id, Number(yr), data().byId); // OUR DESIGN (Elia 21.12): this year's best next to the all-time best
-  if (yb != null) kids.push(h('p', { class: 'row-sub', 'data-year-best': yr, text: t('exercise.yearBest', { y: yr, n: `${formatNum(yb, 1)}${unit}` }) }));
-  kids.push(goalRow(ex, best, unit, redrawBest)); // OUR DESIGN (Elia 21.12): a goal for this exercise, compared with the best above
   if (b) { const tr = tierFor(b.rating); kids.push(h('p', { text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` })); }
+  kids.push(barBestsBlock(ex));
   const last = lastSession(ex);
   if (last) kids.push(h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: t('exercise.last', { date: formatDate(last.when) }) }), h('bdi', { class: 'num', dir: 'ltr', text: last.text })));
   kids.push(h('div', { class: 'stack', style: 'padding-block-start:8px' },

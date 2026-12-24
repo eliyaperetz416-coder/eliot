@@ -5,8 +5,11 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
 import { wodHistoryDetail, wodHistoryLine } from './wods.js';
 import { tierFor } from '../core/ranks.mjs';
+import { entryBar, cleanBar } from '../core/bars.mjs';
+import { barChip } from './bar-picker.js';
 import { button, emptyState, openSheet, showToast } from './components.js';
 import { data } from './data.js';
+import { startAgain, saveAsRoutine } from './routines.js';
 import { store, commitHistory } from './store.js';
 import { formatDate, formatDateTime, formatDuration, formatKg, formatNum } from './format.js';
 
@@ -67,9 +70,16 @@ export function historyDetailScreen(id) {
     return h('div', { class: 'set-wrap' }, h('div', { class: `hist-set${showW ? '' : ' no-weight'}` }, cells), info.length ? h('div', { class: 'set-fb' }, info.join(' · ')) : null);
   }
 
+  /** The bar this exercise was done with: a small tag, and a tap changes it (a wrong pick is fixed here; ratings and records are recalculated on save). */
+  function barTag(entry) {
+    const ex = byId[entry.exerciseId];
+    return barChip({ ex, cur: entryBar(entry, ex), extra: 'bar-tag', onPick: (bar) => { const b = cleanBar(ex, bar); entry.bar = b; mark(); draw(); } });
+  }
+
   function draw() {
     body.replaceChildren(...w.entries.filter((e) => e.sets.length).map((entry) => h('section', { class: 'card ent-card' },
       h('a', { class: 'ent-name', href: `#/exercise/${entry.exerciseId}` }, nameOf(byId[entry.exerciseId])),
+      barTag(entry),
       entry.sets.map((s) => setLine(entry, s)))));
     if (!w.entries.some((e) => e.sets.length)) body.replaceChildren(h('p', { class: 'row-sub', text: t('hist.nosets') }));
   }
@@ -83,12 +93,19 @@ export function historyDetailScreen(id) {
         location.hash = '#/history';
       } }), button({ label: t('common.cancel'), variant: 'secondary', block: true, onClick: () => sh.close() })) });
   } });
+  // OUR DESIGN (24.12): an old workout can be done again, or kept as one of your saved workouts
+  const again = button({ label: t('hist.again'), variant: 'secondary', icon: 'refresh', block: true, onClick: () => startAgain(w) });
+  const keep = button({ label: t('hist.asroutine'), variant: 'secondary', icon: 'workout', block: true, onClick: async () => {
+    keep.disabled = true; // one saved workout per visit, not one per tap
+    if (!(await saveAsRoutine(w, orig.name || t('hist.asroutine.name', { date: formatDate(orig.startedMs) })))) keep.disabled = false;
+  } });
   const stats = orig.stats ?? {};
   return h('main', { class: 'screen' },
     h('a', { class: 'back-link', href: '#/history' }, icon('chevron', 'chev back-chev'), t('hist.title')),
     h('h1', { class: 'ex-title', text: orig.name || formatDate(orig.startedMs) }),
     h('p', { class: 'ex-title-alt num', text: `${formatDateTime(orig.startedMs)} · ${formatDuration(stats.durationSec ?? 0)} · ${formatNum(stats.volume ?? 0, 0)} ${t('unit.kg')}` }),
     orig.notes ? h('p', { class: 'ent-notes', text: orig.notes }) : null,
+    h('div', { class: 'stack hist-actions', style: 'padding-block-end:12px' }, again, keep),
     body, h('p', { class: 'row-sub', text: t('hist.recalc') }),
     h('div', { class: 'stack', style: 'padding-block-start:12px' }, save, del));
 }
