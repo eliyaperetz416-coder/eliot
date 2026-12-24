@@ -50,7 +50,7 @@ export async function enablePush() {
   const s = await getSession();
   if (!s) return 'offline';
   try {
-    const r = await authFetch('/rest/v1/user_push?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: s.user.id, sub: sub.toJSON(), rest_enabled: true, updated_at: new Date().toISOString(), ...morningFields() }) });
+    const r = await authFetch('/rest/v1/user_push?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: s.user.id, sub: sub.toJSON(), rest_enabled: getSettings().restPush !== false, updated_at: new Date().toISOString(), ...morningFields() }) });
     return r.ok ? 'on' : 'offline';
   } catch { return 'offline'; }
 }
@@ -62,13 +62,25 @@ export async function setRestPush(on) {
   try { await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}`, { method: 'PATCH', body: JSON.stringify({ rest_enabled: !!on }) }); } catch { /* offline: the setting still stops new reminders */ }
 }
 
+/** Writes the account's two switches (end of rest, morning reminder) on the server now. -> true when the server took them. */
+export async function saveAccountPush() {
+  const s = await getSession().catch(() => null);
+  if (!s) return false;
+  const f = morningFields();
+  try {
+    const r = await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}`, { method: 'PATCH', body: JSON.stringify({ rest_enabled: getSettings().restPush !== false, ...f }) });
+    if (r.ok) lastMorning = JSON.stringify(f);
+    return r.ok;
+  } catch { return false; }
+}
+
 /** The account keeps one push address. The phone you train on claims it when a rest starts (no question asked: only when
  *  notifications are already allowed here), so the reminder reaches the phone in your hand, not the one that enabled it last. */
 async function claimPushRow(s) {
   if (!pushSupported() || Notification.permission !== 'granted') return;
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
   if (!sub) return;
-  await authFetch('/rest/v1/user_push?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: s.user.id, sub: sub.toJSON(), rest_enabled: true, updated_at: new Date().toISOString(), ...morningFields() }) });
+  await authFetch('/rest/v1/user_push?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ user_id: s.user.id, sub: sub.toJSON(), rest_enabled: getSettings().restPush !== false, updated_at: new Date().toISOString(), ...morningFields() }) });
 }
 
 // Reminder requests go out one after another, in the order they were made: a slow "schedule" must never land after the

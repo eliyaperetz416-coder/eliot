@@ -16,9 +16,9 @@ import { signedInWithin, REAUTH_S } from '../core/pkce.mjs';
 import { syncNow, syncState, onSync } from './sync.js';
 import { usageOf, WARN_AT } from '../core/sync.mjs';
 import { dbGet, dbPut, dbDelete } from './db.js';
-import { enablePush, setRestPush } from './push.js';
+import { enablePush, setRestPush, saveAccountPush, cancelRestAlarm } from './push.js';
 import { morningMessages, cleanCustom, CASES, TITLE_MAX, BODY_MAX, WORKOUT_TOKENS } from '../core/morning.mjs';
-import { crew, leaveCrew, enablePush as enableCrewPush } from './crew-state.js';
+import { crew, leaveCrew, enablePush as enableCrewPush, disablePush as disableCrewPush } from './crew-state.js';
 
 /**
  * Your own words for the morning reminder (v1.52, a friend's request). Three messages: a training day, a rest day and a day
@@ -220,11 +220,7 @@ export function settingsScreen({ onLanguage }) {
 
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([
-        listRow({ title: t('set.perm.notify'), icon: 'bolt', end: t(typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'set.yes' : 'set.no'), onClick: async () => { // the row shows whether notifications are on (23.12)
-          const r = await enablePush();
-          if (r === 'on' && crew.local) { try { await enableCrewPush(); } catch { /* the crew switch stays in the crew settings */ } }
-          showToast({ message: t(r === 'on' ? 'set.perm.on' : r === 'denied' ? 'set.perm.denied' : r === 'unsupported' ? 'set.perm.unsupported' : 'set.delete.failed'), duration: 5000 });
-        } }),
+        listRow({ title: t('set.notify'), icon: 'bolt', end: t(Object.values(notifyState()).some(Boolean) ? 'set.yes' : 'set.no'), onClick: () => settingsSheet(t('set.notify'), notifyBody, draw) }),
         listRow({ title: t('set.download'), icon: 'download', onClick: async () => {
           try { const r = await exportBackup(); if (r !== 'cancelled') showToast({ message: t('set.download.done') }); } catch { showToast({ message: t('set.download.failed') }); }
         } }),
@@ -247,6 +243,46 @@ export function settingsScreen({ onLanguage }) {
   return root;
 }
 
+
+/* One window for every notification (OUR DESIGN, Elia 24.12: there was no way to switch them off in Settings). A switch says "yes" only
+ * when that notification can really arrive on this phone: allowed in the phone's own settings, and not switched off. */
+function notifyState() {
+  const allowed = typeof Notification !== 'undefined' && Notification.permission === 'granted', s = getSettings();
+  return { rest: allowed && s.restPush !== false, morning: allowed && s.morningReminder !== false, ...(crew.local ? { crew: allowed && !!crew.local.push } : {}) };
+}
+/** Switches the given kinds on or off, here and on the server. -> null, or the key of the message to show. */
+async function setNotify(kinds, on) {
+  if (on) {
+    const r = await enablePush(); // asks for permission the first time
+    if (r !== 'on') return r === 'denied' ? 'set.perm.denied' : r === 'unsupported' ? 'set.perm.unsupported' : 'set.notify.offline';
+  }
+  let ok = true;
+  const patch = { ...(kinds.includes('rest') ? { restPush: on } : {}), ...(kinds.includes('morning') ? { morningReminder: on } : {}) };
+  if (Object.keys(patch).length) {
+    await updateSettings(patch);
+    if (patch.restPush === false) cancelRestAlarm(); // a rest already running sends nothing either
+    ok = await saveAccountPush();
+  }
+  if (kinds.includes('crew') && crew.local) {
+    if (on) { try { await enableCrewPush(); } catch { ok = false; } } else ok = (await disableCrewPush()) && ok;
+  }
+  return ok ? null : 'set.notify.offline';
+}
+let notifyBusy = false;
+function notifyBody(refresh) {
+  const state = notifyState(), kinds = Object.keys(state);
+  const row = (label, value, which) => h('div', { class: 'field', 'data-notify': which.length > 1 ? 'all' : which[0] }, h('label', { text: label }),
+    segmented({ label, value: value ? 'yes' : 'no', options: [{ value: 'yes', label: t('set.yes') }, { value: 'no', label: t('set.no') }], onChange: async (v) => {
+      if (notifyBusy) { refresh(); return; }
+      notifyBusy = true;
+      try { const msg = await setNotify(which, v === 'yes'); if (msg) showToast({ message: t(msg), duration: 5000 }); }
+      finally { notifyBusy = false; refresh(); }
+    } }));
+  return [
+    row(t('set.notify.all'), Object.values(state).some(Boolean), kinds),
+    ...kinds.map((k) => row(t(`set.notify.${k}`), state[k], [k])),
+  ];
+}
 
 /** A settings row opens one small sheet (OUR DESIGN, Elia 17.12: a shorter Settings screen). build(refresh) -> the sheet's children; refresh redraws the sheet and the screen behind it. */
 function settingsSheet(title, build, redrawScreen) {
