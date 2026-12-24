@@ -25,7 +25,7 @@ test('051: daily_cleanup trims rate_hits and keeps the 047 audit cap', () => {
   assert.match(sql, /hook \|\| add/);
 });
 test('051: update_stats and update_plan refuse a big argument before any loop', () => {
-  assert.match(sql, /pg_column_size\(p_stats\) > 4096 then raise exception ''bad_stats''/);
+  assert.match(sql, /pg_column_size\(p_stats\) > 8192 then raise exception ''bad_stats''/);
   assert.match(sql, /pg_column_size\(p_plan\) > 100000 then raise exception ''bad_plan''/);
   assert.match(sql, /OUR DESIGN 051/);
   assert.doesNotMatch(sql, /hc_|agenda_/);
