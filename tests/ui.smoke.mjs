@@ -1622,7 +1622,7 @@ for (const lang of ['he', 'en']) {
     assert.ok(await page.locator('.cal-prev').isDisabled(), 'cannot go before the first workout month');
     await on.first().click();
     await page.waitForSelector('.sheet .row');
-    await page.locator('.sheet .row').first().click();
+    await page.locator('.sheet .row').first().click({ timeout: 8000 }).catch(async (e) => { console.log('DBG', e.message.slice(0, 1500), await page.evaluate(() => [...document.querySelectorAll('.sheet,.toast,.sheet-backdrop')].map((x) => x.className + ' | ' + x.textContent.slice(0, 80)).join(' ;; '))); await page.screenshot({ path: '/tmp/cal.png' }); throw e; });
     await page.waitForFunction(() => location.hash.startsWith('#/history/'));
     await page.goto(`${base}#/profile`);
     await page.getByText(T('לוח אימונים', 'Training calendar')).first().click();
