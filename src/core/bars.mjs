@@ -166,11 +166,21 @@ export function barBestsFrom(workouts, byId, isWorking) {
   return bests;
 }
 
-/** A fresh draft remembers the bar you used last time for each exercise (so rope stays rope). Mutates and returns the workout. */
+/**
+ * A fresh draft: a bar already on an entry (from the saved workout) is checked against the exercise (a wrong one is dropped); an entry with no bar
+ * at all takes the bar you used last time for that exercise (so rope stays rope). `bar: null` is a deliberate "standard bar" and is kept. Mutates and returns the workout.
+ */
 export function applyLastBars(w, workouts, byId) {
   for (const e of w.entries ?? []) {
     const ex = byId[e.exerciseId];
-    if (!ex || e.bar || barsFor(ex).length === 0) continue;
+    if (!ex) continue;
+    if (e.bar !== undefined) {
+      if (e.bar === null || barsFor(ex).length === 0) { if (barsFor(ex).length === 0) delete e.bar; continue; }
+      const clean = cleanBar(ex, e.bar);
+      if (clean) e.bar = clean; else if (barById(e.bar)?.std) e.bar = null; else delete e.bar;
+      if (e.bar !== undefined) continue;
+    }
+    if (barsFor(ex).length === 0) continue;
     const bar = lastBarOf(workouts, ex);
     if (bar) e.bar = bar;
   }

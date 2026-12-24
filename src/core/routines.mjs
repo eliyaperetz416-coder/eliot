@@ -1,6 +1,7 @@
 // Saved workouts ("routines"), folders, templates and starting a workout from them. Pure.
 import { uid, newWorkout, newSet } from './workout.mjs';
 import { defaultRestSec, clampRest } from './timer.mjs';
+import { cleanBar } from './bars.mjs';
 
 export const ROUTINE_VERSION = 1;
 export const DEFAULT_ENTRY = Object.freeze({ sets: 3, repsMin: 8, repsMax: 12 });
@@ -18,6 +19,8 @@ function fitEntry(e) {
   e.repsMax = Math.max(e.repsMin, n(e.repsMax, 1, 60, DEFAULT_ENTRY.repsMax));
   e.restSec = clampRest(Number.isFinite(e.restSec) ? e.restSec : 90);
   e.weight = cleanWeight(e.weight);
+  // the bar of a saved exercise (OUR DESIGN, 2026-12-23): missing = "as last time", null = the standard bar, else a bar id (checked against the exercise when used)
+  if (e.bar !== undefined && e.bar !== null && (typeof e.bar !== 'string' || e.bar.length > 40)) delete e.bar;
   return e;
 }
 export function routineEntry(ex, patch = {}) {
@@ -86,6 +89,21 @@ export function updateEntry(r, entryId, patch, now = Date.now()) {
   r.updatedMs = now;
   return e;
 }
+/**
+ * Pick the bar or handle of a saved exercise (OUR DESIGN, 2026-12-23). `bar`: undefined = "as last time", null or a standard bar = the standard one,
+ * else the bar id when it fits the exercise. The planned weight belongs to the bar, so a changed bar clears it (it then follows what you lifted last time on that bar).
+ * Returns true when the choice changed.
+ */
+export function setRoutineBar(r, entryId, ex, bar, now = Date.now()) {
+  const e = r.entries.find((x) => x.id === entryId);
+  if (!e) throw new Error('entry not found');
+  const next = bar === undefined ? undefined : cleanBar(ex, bar);
+  if (e.bar === next || (next === undefined && e.bar === undefined)) return false;
+  if (next === undefined) delete e.bar; else e.bar = next;
+  e.weight = null;
+  r.updatedMs = now;
+  return true;
+}
 export function removeEntry(r, entryId, now = Date.now()) { r.entries = r.entries.filter((e) => e.id !== entryId); r.updatedMs = now; }
 export function moveEntry(r, entryId, dir, now = Date.now()) {
   const i = r.entries.findIndex((e) => e.id === entryId), j = i + dir;
@@ -117,17 +135,28 @@ export function groupByFolder(folders, routines) {
 }
 
 /**
+ * The weight follows the EXERCISE, not the saved workout (Elia 2026-12-23, OUR DESIGN): a planned weight never starts lower than
+ * the heaviest working set of the last time this exercise was done, in any workout. Without a planned weight, nothing changes.
+ */
+export function followLast(planned, prev) {
+  if (planned == null) return null;
+  const top = Math.max(0, ...prev.filter((s) => s.type !== 'warmup').map((s) => Number(s.weight) || 0));
+  return top > planned ? cleanWeight(top) : planned;
+}
+
+/**
  * A live-workout draft from planned entries. Prefills weights/reps from the previous performance of each exercise
  * (editable). `suggest(entry)` may return { weight, target } to override (used by generated plans).
  */
 /** Security nightly 2026-12-18 (OUR DESIGN): sets from synced / imported data are clamped to 1..20 before any set is built. */
 const setsCount = (n) => Math.min(20, Math.max(1, Math.round(Number(n)) || 1));
 export function draftFromEntries(entries, { name = '', routineId = null, planDayId = null, now = Date.now(), previous = () => [], suggest = null } = {}) {
+  // `previous(exerciseId, bar)`: bar is undefined for "as last time" (any bar), null for the standard bar, else the bar id
   const w = newWorkout({ now, name, routineId, planDayId });
   for (const e of entries) {
-    const prev = previous(e.exerciseId).filter((s) => s.type !== 'warmup'); // working sets follow last time's working sets, not its warm-ups
+    const prev = previous(e.exerciseId, e.bar).filter((s) => s.type !== 'warmup'); // working sets follow last time's working sets, not its warm-ups
     const sg = suggest?.(e) ?? null;
-    const planned = cleanWeight(e.weight);
+    const planned = followLast(cleanWeight(e.weight), prev);
     const warm = cleanWarmups(e.warmups);
     const pcts = warmupPcts(warm.length);
     // warm-ups first (their automatic weight follows the working weight of the first set)
@@ -139,7 +168,7 @@ export function draftFromEntries(entries, { name = '', routineId = null, planDay
       const reps = sg ? null : p?.reps ?? null;
       return newSet(warmSets.length + i, { weight: weight ?? null, reps: reps ?? null });
     })];
-    const entry = { id: uid(), exerciseId: e.exerciseId, supersetGroup: null, restSec: e.restSec, notes: e.notes ?? '', sets };
+    const entry = { id: uid(), exerciseId: e.exerciseId, ...(e.bar === null || typeof e.bar === 'string' ? { bar: e.bar } : {}), supersetGroup: null, restSec: e.restSec, notes: e.notes ?? '', sets };
     entry.target = { repsMin: e.repsMin, repsMax: e.repsMax, sets: setsCount(e.sets), ...(sg ? { action: sg.action, find: sg.action === 'find' } : {}) };
     w.entries.push(entry);
   }
@@ -152,13 +181,50 @@ export function draftFromEntries(entries, { name = '', routineId = null, planDay
  * (a lighter day does not lower the plan). The new weight is the heaviest working set of that exercise in the workout.
  * Returns the changes: [{ exerciseId, from, to }]. Mutates the routine.
  */
+/**
+ * The workout entry that belongs to a saved entry: same exercise, not matched before. A saved entry with a bar of its own only matches an entry done
+ * with that bar when `strict` (a weight lifted with another bar says nothing about this one). Without a bar of its own it matches the first one.
+ * Not strict (for saving the bar back): the entry of that exercise you actually did sets in, whatever the bar.
+ */
+function matchEntry(saved, workout, used, strict) {
+  const sameEx = (e, i) => !used.has(i) && e.exerciseId === saved.exerciseId;
+  if (saved.bar !== undefined) {
+    const exact = workout.entries.findIndex((e, i) => sameEx(e, i) && (e.bar ?? null) === saved.bar);
+    if (exact >= 0 || strict) return exact;
+    return workout.entries.findIndex((e, i) => sameEx(e, i) && e.sets.some((s) => s.done && s.type !== 'warmup'));
+  }
+  return workout.entries.findIndex((e, i) => sameEx(e, i));
+}
+
+/**
+ * After posting a workout started from a saved workout: a saved exercise that has its own bar takes the bar you finished with (OUR DESIGN, 2026-12-23,
+ * "change it in the middle of the workout and it is saved"). Its planned weight is cleared, because it belonged to the old bar. `byId` is the library.
+ * Returns [{ exerciseId, from, to }] with bar ids (null = standard). Mutates the routine.
+ */
+export function syncRoutineBars(routine, workout, byId, now = Date.now()) {
+  const changes = [];
+  const used = new Set();
+  for (const entry of routine.entries) {
+    if (entry.bar === undefined) continue;
+    const idx = matchEntry(entry, workout, used, false);
+    if (idx < 0) continue;
+    used.add(idx);
+    const we = workout.entries[idx];
+    if (!we.sets.some((s) => s.done && s.type !== 'warmup')) continue;
+    const to = cleanBar(byId[entry.exerciseId], we.bar);
+    if (to !== entry.bar) { changes.push({ exerciseId: entry.exerciseId, from: entry.bar, to }); entry.bar = to; entry.weight = null; }
+  }
+  if (changes.length) routine.updatedMs = now;
+  return changes;
+}
+
 export function bumpPlannedWeights(routine, workout, now = Date.now()) {
   const changes = [];
   const used = new Set();
   for (const entry of routine.entries) {
     const planned = cleanWeight(entry.weight);
     if (planned == null) continue;
-    const idx = workout.entries.findIndex((e, i) => !used.has(i) && e.exerciseId === entry.exerciseId);
+    const idx = matchEntry(entry, workout, used, true);
     if (idx < 0) continue;
     used.add(idx);
     const top = Math.max(0, ...workout.entries[idx].sets.filter((s) => s.done && s.type !== 'warmup' && s.weight > 0).map((s) => s.weight));
@@ -166,6 +232,22 @@ export function bumpPlannedWeights(routine, workout, now = Date.now()) {
   }
   if (changes.length) routine.updatedMs = now;
   return changes;
+}
+
+/**
+ * The same raise in EVERY saved workout that plans a lower weight for an exercise you just lifted (the weight follows the exercise).
+ * `routines` = all saved workouts; `workout` = the posted one. `sameBar(entry)` (optional) says whether a workout entry was done with the
+ * bar the saved workouts open with (a rope weight must not raise a straight-bar plan); entries it refuses are skipped.
+ * Returns [{ routine, changes }] for the saved workouts that changed, the one the workout started from first. Mutates them.
+ */
+export function bumpAllPlannedWeights(routines, workout, { now = Date.now(), sameBar = () => true } = {}) {
+  const eligible = { ...workout, entries: workout.entries.filter((e) => sameBar(e)) };
+  const out = [];
+  for (const r of routines) {
+    const changes = bumpPlannedWeights(r, eligible, now);
+    if (changes.length) out.push({ routine: r, changes });
+  }
+  return out.sort((a, b) => (b.routine.id === workout.routineId) - (a.routine.id === workout.routineId));
 }
 
 /**
@@ -182,7 +264,7 @@ export function missedEntries(workout) {
     out.push({
       exerciseId: e.exerciseId, sets: working.length,
       repsMin: e.target?.repsMin ?? (reps.length ? Math.min(...reps) : 8), repsMax: e.target?.repsMax ?? (reps.length ? Math.max(...reps) : 12),
-      restSec: e.restSec, weight, notes: '',
+      restSec: e.restSec, weight, notes: '', ...(e.bar !== undefined ? { bar: e.bar } : {}),
     });
   }
   return out;

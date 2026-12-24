@@ -45,8 +45,6 @@ export function clampWorkout(w) {
   if (!w || !Array.isArray(w.entries)) return cut;
   if (w.entries.length > MAX_ENTRIES_PER_WORKOUT) { w.entries = w.entries.slice(0, MAX_ENTRIES_PER_WORKOUT); cut = true; }
   for (const e of w.entries) if (Array.isArray(e?.sets) && e.sets.length > MAX_SETS_PER_ENTRY) { e.sets = e.sets.slice(0, MAX_SETS_PER_ENTRY); cut = true; }
-  // 2026-12-23 (OUR DESIGN): an entry's bar is a short text or nothing
-  for (const e of w.entries) if (e && e.bar != null && (typeof e.bar !== 'string' || e.bar.length > 40)) { delete e.bar; cut = true; }
   return cut;
 }
 
@@ -82,7 +80,7 @@ export function replaceExercise(w, entryId, ex) {
 export function setEntryBar(w, entryId, ex, bar) {
   const e = find(w, entryId);
   const b = cleanBar(ex, bar);
-  if (b) e.bar = b; else delete e.bar;
+  e.bar = b; // null = a deliberate "standard bar": a new workout does not fill in the last bar over it
   return b;
 }
 
@@ -190,15 +188,12 @@ export function compactForPost(w) {
   return dropped;
 }
 
-/** 2026-12-23 (OUR DESIGN): a repeated entry keeps its bar only when it is a real bar that fits the exercise (with the library at hand), else only a short id text. */
-const repeatBar = (byId, e) => (byId ? !!cleanBar(byId[e.exerciseId], e.bar) : typeof e.bar === 'string' && e.bar.length > 0 && e.bar.length <= 40);
-
 /** A copy of a posted workout as a fresh draft ("repeat last workout"): same exercises and set targets, nothing done. */
-export function repeatWorkout(src, { now = Date.now(), byId = null } = {}) {
+export function repeatWorkout(src, { now = Date.now() } = {}) {
   const w = newWorkout({ now, name: src.name, routineId: src.routineId });
   const groupMap = new Map();
   for (const e of src.entries) {
-    const ne = { id: uid(), exerciseId: e.exerciseId, ...(repeatBar(byId, e) ? { bar: e.bar } : {}), supersetGroup: null, restSec: e.restSec, notes: '', sets: e.sets.map((s, i) => newSet(i, { type: s.type, weight: s.weight, reps: s.reps })) };
+    const ne = { id: uid(), exerciseId: e.exerciseId, ...(e.bar ? { bar: e.bar } : {}), supersetGroup: null, restSec: e.restSec, notes: '', sets: e.sets.map((s, i) => newSet(i, { type: s.type, weight: s.weight, reps: s.reps })) };
     if (e.supersetGroup) { if (!groupMap.has(e.supersetGroup)) groupMap.set(e.supersetGroup, uid()); ne.supersetGroup = groupMap.get(e.supersetGroup); }
     w.entries.push(ne);
   }

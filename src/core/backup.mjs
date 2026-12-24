@@ -171,19 +171,20 @@ export function depthOk(root, max = MAX_DEPTH) {
   }
   return true;
 }
-/** Security nightly 2026-12-23 (OUR DESIGN): an entry's bar is a short id text (or absent). */
+
+/** The bar or handle of an exercise is a short text (or none); a long string must not ride along in a copy (security nightly 2026-12-24). */
 export const barTextOk = (b) => b == null || (typeof b === 'string' && b.length <= 40);
 
 export function validData(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return false;
   if (!depthOk(d)) return false;
-  for (const w of d.workouts ?? []) for (const e of Array.isArray(w?.entries) ? w.entries : []) if (e && !barTextOk(e.bar)) return false;
   const obj = (v) => v == null || (typeof v === 'object' && !Array.isArray(v));
   for (const k of ARRAYS) if (d[k] != null && !Array.isArray(d[k])) return false;
   // Security nightly 2026-12-17 (OUR DESIGN): only the byte size was capped, so ~100,000 tiny workouts fit and froze History for good.
   // Counts far above any real account (about 1,000 workouts) are refused. Generous, so no real account is ever turned away.
   for (const [k, n] of Object.entries(MAX_COUNTS)) if ((d[k]?.length ?? 0) > n) return false;
   if ((d.deleted?.workouts?.length ?? 0) > 600) return false;
+  for (const k of ['workouts', 'routines']) for (const w of Array.isArray(d[k]) ? d[k] : []) for (const e of Array.isArray(w?.entries) ? w.entries : []) if (e && !barTextOk(e.bar)) return false;
   for (const k of ['blobs', 'renames', 'bases']) if (d[k] && Object.keys(d[k]).length > 2000) return false;
   if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.notes) || !obj(d.model)) return false;
   if (!renamesOk(d.renames) || !basesOk(d.bases)) return false;

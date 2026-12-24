@@ -1227,6 +1227,8 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: a WOD extends the streak on Today like a regular workout, and it stays after a reload (v1.51.1)`, async () => {
+    // settle first: the previous check can leave a navigation in flight (CI: 'Execution context was destroyed' / 'Not attached to an active page' here, he only)
+    await page.goto(`${base}#/`); await page.waitForLoadState('load'); await page.waitForSelector('.today-top .today-stat', { timeout: 15000 }); await page.waitForTimeout(500);
     const flame = () => page.locator('.today-top a.today-stat[href="#/calendar"] .display').textContent();
     const saved = await page.evaluate(async () => {
       const { store } = await import('./src/ui/store.js'); const { dbPut } = await import('./src/ui/db.js'); const { addDays } = await import('./src/core/streak.mjs');
@@ -1493,6 +1495,7 @@ for (const lang of ['he', 'en']) {
   });
 
   await check(`${lang}: planned weight goes up by itself after a heavier workout (and can be switched off)`, async () => {
+    // OUR DESIGN: a saved workout never starts below the last lift of its exercise, so this check uses an exercise no other check lifts (earlier checks leave a bench history that would start higher)
     const T = (he, en) => L(lang, he, en);
     const rid = 'r-auto-test', eid = 'e-auto-test';
     const readW = () => page.evaluate(async (rid) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid)).entries[0].weight; }, rid);
@@ -1501,7 +1504,9 @@ for (const lang of ['he', 'en']) {
       await page.waitForSelector('.set-row, main .btn-primary');
       await page.locator('main .btn-primary').first().click();
       await page.waitForSelector('.set-row');
-      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), String(await readW()), 'starts with the planned weight');
+      const planned = String(await readW());
+      await page.waitForFunction((w) => document.querySelector('.set-row .set-input')?.value === w, planned, { timeout: 8000 }).catch(() => {}); // filled in a moment after the row shows
+      assert.equal(await page.locator('.set-row .set-input').first().inputValue(), planned, `starts with the planned weight (got ${await page.locator('.set-row .set-input').first().inputValue()}, planned ${planned}, rows ${await page.locator('.set-row').count()}, url ${page.url()})`);
       const row = page.locator('.ent-card .set-row').first();
       await row.locator('.set-input').nth(0).fill(String(kg));
       await row.locator('.set-input').nth(1).fill('5');
@@ -1515,11 +1520,19 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/workout`);
     await page.evaluate(async ({ rid, eid }) => {
       const { dbPut } = await import('./src/ui/db.js');
-      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Auto test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: eid, exerciseId: 'barbell-bench-press-medium-grip', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 40, notes: '' }] });
+      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Auto test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: eid, exerciseId: 'wide-grip-lat-pulldown', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 40, notes: '' }] });
     }, { rid, eid });
+    // a second saved workout with the same exercise and a lower planned weight: the weight follows the exercise
+    const rid2 = 'r-auto-test-2';
+    const readW2 = () => page.evaluate(async (rid2) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid2)).entries[0].weight; }, rid2);
+    await page.evaluate(async (rid2) => {
+      const { dbPut } = await import('./src/ui/db.js');
+      await dbPut('routines', { id: rid2, schemaVersion: 1, name: 'Auto test 2', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: 'e-auto-test-2', exerciseId: 'wide-grip-lat-pulldown', sets: 1, repsMin: 5, repsMax: 5, restSec: 90, weight: 30, notes: '' }] });
+    }, rid2);
     await page.reload();
     await lift(45);
     assert.ok(await page.locator('.routine-update').count() > 0, 'result shows the update');
+    assert.equal(await readW2(), 45, 'the other saved workout with the same exercise follows too');
     await page.screenshot({ path: `${shots}${lang}-routine-updated.png`, fullPage: true });
     assert.equal(await readW(), 45);
     await lift(42);                                   // lighter day: nothing changes
@@ -1529,9 +1542,58 @@ for (const lang of ['he', 'en']) {
     await lift(50);                                   // switched off: stays 45
     assert.equal(await page.locator('.routine-update').count(), 0);
     assert.equal(await readW(), 45);
-    await page.evaluate(async () => { const m = await import('./src/ui/storage.js'); await m.updateSettings({ autoRoutineWeight: true }); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', 'r-auto-test'); });
+    await page.evaluate(async () => { const m = await import('./src/ui/storage.js'); await m.updateSettings({ autoRoutineWeight: true }); const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', 'r-auto-test'); await dbDelete('routines', 'r-auto-test-2'); });
     await page.goto(`${base}#/settings`);
     await page.getByRole('button', { name: T('העלאה אוטומטית', 'Raise automatically') }).waitFor();
+  });
+
+  await check(`${lang}: a saved workout keeps the bar: chosen when building, opens with it, a change during the workout is saved back (v1.62)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    const rid = 'r-bar-test';
+    const readEntry = () => page.evaluate(async (rid) => { const { dbGet } = await import('./src/ui/db.js'); return (await dbGet('routines', rid)).entries[0]; }, rid);
+    await page.goto(`${base}#/workout`);
+    await page.evaluate(async (rid) => {
+      const { dbPut } = await import('./src/ui/db.js');
+      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Bar test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: 'e-bar-test', exerciseId: 'triceps-pushdown', sets: 1, repsMin: 8, repsMax: 12, restSec: 60, weight: 40, notes: '' }] });
+    }, rid);
+    await page.reload();
+    await page.goto(`${base}#/routine/${rid}`);
+    await page.waitForSelector('.ent-card .bar-chip');
+    assert.ok(/As last time|כמו בפעם האחרונה/.test(await page.textContent('.ent-card .bar-chip')), 'a new saved exercise follows the last bar');
+    await page.click('.ent-card .bar-chip');
+    await page.waitForSelector('.sheet .bar-row');
+    assert.ok(await page.locator('.sheet .bar-row .bar-ico svg').count() >= 4, 'each bar has its small picture');
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `${shots}${lang}-routine-bar-sheet.png`, timeout: 6000 }).catch(() => {});
+    await page.locator('.sheet .bar-row', { hasText: /Rope|חבל/ }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.ok(/Rope|חבל/.test(await page.textContent('.ent-card .bar-chip')));
+    const saved = await readEntry();
+    assert.equal(saved.bar, 'cb-rope'); assert.equal(saved.weight, null, 'the planned weight started again for the new bar');
+    await page.screenshot({ path: `${shots}${lang}-routine-bar.png`, fullPage: true });
+    await page.locator('main .btn-primary').first().click();
+    await page.waitForSelector('.set-row');
+    assert.ok(/Rope|חבל/.test(await page.textContent('.ent-card .bar-chip')), 'the workout opens with the saved bar');
+    await page.screenshot({ path: `${shots}${lang}-live-bar.png`, timeout: 6000 }).catch(() => {});
+    await page.click('.ent-card .bar-chip');                      // change it in the middle of the workout
+    await page.waitForSelector('.sheet .bar-row');
+    await page.locator('.sheet .bar-row', { hasText: /Short straight bar|מוט ישר קצר/ }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    const row = page.locator('.ent-card .set-row').first();
+    await row.locator('.set-input').nth(0).fill('35');
+    await row.locator('.set-input').nth(1).fill('10');
+    await row.locator('.set-v').click();
+    await page.waitForTimeout(200);
+    await page.locator('.live-head .btn').click();
+    await page.waitForSelector('.sheet .btn-primary');
+    await page.locator('.sheet .btn-primary').first().click();
+    await page.waitForSelector('main .stats-grid', { timeout: 8000 });
+    assert.ok(await page.locator('.routine-update').count() > 0, 'the result says the saved workout changed');
+    await page.screenshot({ path: `${shots}${lang}-routine-bar-saved.png`, fullPage: true });
+    assert.equal((await readEntry()).bar, 'cb-straight', 'the saved workout took the bar used');
+    await page.evaluate(async (rid) => { const { dbDelete } = await import('./src/ui/db.js'); await dbDelete('routines', rid); const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }, rid);
+    await page.goto(`${base}#/workout`); await page.reload();
+    await page.waitForSelector('main .btn-primary, .choose-other');
   });
 
   await check(`${lang}: training calendar shows today, opens the day, month arrows are limited`, async () => {
@@ -1867,6 +1929,7 @@ for (const lang of ['he', 'en']) {
         grp.winners = [];
       }
       // no connection on the first load: a message and a retry button, not bars that never fill (23.12)
+      const errsBefore = errors.length; // the aborted requests below are expected: they log 'Failed to load resource'
       await ctx.unroute(/supabase\.co\/rest\/v1\/rpc\//);
       await ctx.route(/supabase\.co\/rest\/v1\/rpc\//, (r) => r.abort());
       await page.reload();
@@ -1877,6 +1940,7 @@ for (const lang of ['he', 'en']) {
       await fake.install(ctx);
       await page.locator('.crew-offline button').click();
       await page.waitForSelector('#crew-say');
+      errors.splice(errsBefore);
       await closeAll(page); await page.locator('.crew-gear').click();
       await page.waitForSelector('.sheet .crew-push h2');
       await page.keyboard.press('Escape');

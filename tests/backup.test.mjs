@@ -122,3 +122,13 @@ test('the crew spot travels with the data (accounts sync)', () => {
   assert.equal(mergeData({ crew: { token: 'mine' } }, { crew: { token: 't' } }).crew.token, 'mine');
   assert.ok('crew' in buildBackup({ data: {}, appVersion: '1', now: 1 }).data);
 });
+
+test('validData: a long bar text on a workout or saved-workout entry is refused (24.12)', async () => {
+  const { validData } = await import('../src/core/backup.mjs');
+  const w = (bar) => ({ id: 'a', startedMs: 1, dateKey: '2026-12-01', entries: [{ id: 'e', exerciseId: 'x', sets: [], bar }] });
+  const r = (bar) => ({ id: 'r', name: 'n', folderId: null, notes: '', schemaVersion: 1, createdMs: 1, updatedMs: 1, entries: [{ id: 'e', exerciseId: 'x', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '', bar }] });
+  for (const [ok, bar] of [[true, 'rope'], [true, null], [false, 'x'.repeat(41)], [false, 5]]) {
+    assert.equal(validData({ custom: [], workouts: [w(bar)] }), ok);
+    assert.equal(validData({ custom: [], routines: [r(bar)] }), ok);
+  }
+});

@@ -1367,3 +1367,13 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .crew-winners-open { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 44px; padding: 0; background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
 .crew-crown { display: inline-flex; vertical-align: middle; margin-inline-start: 6px; color: var(--accent); }
 .crew-crown svg { width: 18px; height: 18px; display: block; }
+
+/* Bar pictures (OUR DESIGN, 2026-12-23): small drawings of the bars, in the text colour */
+.bar-ico { display: inline-block; width: 30px; height: 15px; flex: none; vertical-align: middle; margin-inline-end: 6px; }
+.bar-ico-lg { width: 52px; height: 26px; margin-inline-end: 12px; color: var(--text-dim, currentColor); }
+.bar-row { display: flex; align-items: center; }
+.bar-chip .bar-ico { margin-inline-end: 6px; }
+.bar-tag { display: inline-flex; align-items: center; }
+.bar-ico-auto { display: inline-grid; place-items: center; }
+.bar-ico-auto svg { width: 20px; height: 20px; }
+.bar-check svg { width: 20px; height: 20px; color: var(--accent); }
