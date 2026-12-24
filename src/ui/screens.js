@@ -24,6 +24,7 @@ import { settingsScreen } from './settings.js';
 import { numbersScreen } from './numbers.js';
 import { privacyScreen } from './privacy.js';
 import { requestsScreen } from './requests.js';
+import { feedbackScreen } from './feedback.js';
 import { calendarScreen } from './calendar.js';
 import { recapScreen } from './recap.js';
 import { seasonsScreen } from './seasons.js';
@@ -99,6 +100,7 @@ export function buildScreens(ctx) {
     numbers: numbersScreen,
     privacy: privacyScreen,
     requests: requestsScreen,
+    feedback: (p) => feedbackScreen(p),
     calendar: calendarScreen,
     recap: recapScreen,
     seasons: seasonsScreen,
