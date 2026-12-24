@@ -3039,6 +3039,61 @@ await check('accounts: deleting the account leaves the crew first; if that fails
   await c.close();
 });
 
+await check('accounts: the notifications window switches each notification off, here and on the server, and it stays off when a rest starts (24.12)', async () => {
+  const c = await phone(); const acct = await installFakeSupabase(c);
+  let crewOk = false;
+  await c.route(/supabase\.co\/rest\/v1\/rpc\/delete_push/, (r) => r.fulfill({ status: crewOk ? 204 : 500, contentType: 'application/json', body: crewOk ? '' : '{}' }));
+  const p = await c.newPage();
+  await onboard(p, 'he');
+  await p.evaluate(async () => {
+    const fakeSub = { endpoint: 'https://push.example/this-phone', toJSON: () => ({ endpoint: 'https://push.example/this-phone', keys: { p256dh: 'x', auth: 'y' } }) };
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    Notification.requestPermission = async () => 'granted';
+    Object.defineProperty(navigator.serviceWorker, 'ready', { value: Promise.resolve({ pushManager: { getSubscription: async () => fakeSub } }) });
+    (await import('./src/ui/crew-state.js')).crew.local = { token: 'x', code: 'x', name: 'x', nickname: 'x', memberId: 'x', lastSeenId: 0, push: true };
+    location.hash = '#/settings';
+  });
+  await p.locator('.row', { hasText: 'התראות' }).first().click();
+  const sw = (k, yes) => p.locator(`.sheet [data-notify="${k}"] button`).nth(yes ? 0 : 1);
+  const isOn = async (k) => (await sw(k, true).getAttribute('aria-pressed')) === 'true';
+  const settings = () => p.evaluate(async () => { const s = (await import('./src/ui/storage.js')).getSettings(); return [s.restPush, s.morningReminder]; });
+  const last = (key) => acct.pushes.filter((x) => x && key in x).at(-1)?.[key];
+  await p.waitForSelector('.sheet [data-notify="crew"]');
+  assert.deepEqual([await isOn('all'), await isOn('rest'), await isOn('morning'), await isOn('crew')], [true, true, true, true]);
+  await p.screenshot({ path: `${shots}he-notifications.png` });
+  await sw('rest', false).click();
+  await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().restPush === false);
+  await p.waitForTimeout(500);
+  assert.equal(last('rest_enabled'), false, 'the server was told: no rest reminder');
+  // starting a rest does not bring it back
+  const sent = acct.pushes.length;
+  await p.evaluate(async () => { const { setDraft } = await import('./src/ui/store.js'); setDraft({ id: 'n-1', name: '', startedMs: Date.now(), entries: [] }); (await import('./src/ui/rest-timer.js')).startRestTimer(30, 'x'); });
+  await p.waitForTimeout(800);
+  assert.equal(acct.pushes.slice(sent).some((x) => x?.rest_enabled === true), false);
+  assert.equal(acct.alarms.some((a) => a.method === 'POST'), false, 'no reminder is scheduled');
+  // the server does not answer for the crew: the switch stays on and says so, then works
+  await sw('crew', false).click();
+  await p.locator('.toast', { hasText: 'אין חיבור' }).waitFor();
+  assert.equal(await isOn('crew'), true);
+  crewOk = true;
+  await sw('crew', false).click();
+  await p.waitForFunction(() => document.querySelector('.sheet [data-notify="crew"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
+  await sw('all', false).click();
+  await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().morningReminder === false);
+  await p.waitForTimeout(500);
+  assert.deepEqual(await settings(), [false, false]);
+  assert.equal(last('morning_on'), false);
+  assert.equal(last('rest_enabled'), false);
+  assert.equal(await isOn('all'), false);
+  // one back on: only that one
+  await sw('morning', true).click();
+  await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().morningReminder !== false);
+  await p.waitForTimeout(500);
+  assert.equal(last('morning_on'), true);
+  assert.equal(last('rest_enabled'), false, 'rest stays off');
+  await c.close();
+});
+
 await check('accounts: the rest reminder goes to the phone you train on, is withdrawn when the app is on screen at the end, and a rest cut to 0 sends none', async () => {
   const c = await phone(); const acct = await installFakeSupabase(c);
   const p = await c.newPage();

@@ -269,7 +269,7 @@ export function crewScreen() {
       st === 'off' ? button({ label: t('crew.push.enable'), icon: 'bolt', block: true, onClick: async () => {
         try { await enablePush(); showToast({ message: t('crew.push.enabled') }); again(); } catch (e) { showToast({ message: t(e.message === 'denied' ? 'crew.push.state.denied' : e.message === 'unsupported' ? 'crew.push.state.unsupported' : 'crew.err.generic'), duration: 6000 }); }
       } }) : null,
-      st === 'on' ? button({ label: t('crew.push.disable'), variant: 'secondary', block: true, onClick: async () => { await disablePush(); again(); } }) : null));
+      st === 'on' ? button({ label: t('crew.push.disable'), variant: 'secondary', block: true, onClick: async () => { if (!(await disablePush())) showToast({ message: t('set.notify.offline') }); again(); } }) : null));
     return box;
   }
 
