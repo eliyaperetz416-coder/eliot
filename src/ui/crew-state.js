@@ -156,5 +156,7 @@ export async function enablePush() {
 
 export async function disablePush() {
   // The phone's subscription is shared with the account's rest alarm (push.js), so only the crew's copy is removed here.
-  if (crew.local) { try { await rpc('delete_push', { p_token: tok() }); } catch { /* offline: it is switched off locally anyway */ } crew.local.push = false; await persist(); emit(); }
+  // OUR DESIGN (24.12): off only when the server took it, or the switch would say "off" while messages still arrive
+  if (crew.local) { try { await rpc('delete_push', { p_token: tok() }); } catch { return false; } crew.local.push = false; await persist(); emit(); }
+  return true;
 }

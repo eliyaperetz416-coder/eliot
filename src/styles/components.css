@@ -469,7 +469,6 @@ a.btn { text-decoration: none; }
 
 /* Which number do I type */
 .weight-line { padding-block-end: var(--s-2); }
-.weight-chip { min-height: 32px; }
 .weight-tip { width: 100%; text-align: start; margin-block: var(--s-3); cursor: pointer; }
 .weight-tip p { color: var(--text-dim); font-size: 14px; }
 
@@ -568,7 +567,21 @@ a.btn { text-decoration: none; }
 .live-progress { white-space: nowrap; }
 .ent-card .chip, .ent-card .chip-select { min-height: 36px; padding: 4px 10px; font-size: 13px; }
 .ent-card .weight-line { padding-block-end: var(--s-1); }
-.ent-card .target-line { padding-block: var(--s-1) var(--s-3); align-items: center; }
+/* OUR DESIGN (2026-12-24): the box under an exercise's name: bar row, then equal squares, then the plan's advice. */
+.ent-card .ent-setup { display: flex; flex-direction: column; gap: 0; margin-block: var(--s-2) var(--s-3); padding: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-3); overflow: hidden; }
+.ent-setup .bar-chip { width: 100%; min-height: 56px; border: 0; border-radius: 0; background: none; }
+.ent-setup .bar-chip .bar-thumb { width: 72px; height: 46px; }
+.ent-setup .bar-chip-text { flex: 1; }
+.ent-setup .bar-chip + .ent-facts { border-block-start: 1px solid var(--line); }
+.ent-facts { display: flex; }
+.ent-fact { flex: 1 1 0; min-width: 0; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 6px 4px; border: 0; background: none; color: var(--text); text-align: center; line-height: 1.25; }
+button.ent-fact { cursor: pointer; }
+button.ent-fact:active { background: var(--surface-2); }
+.ent-fact + .ent-fact { border-inline-start: 1px solid var(--line); }
+.ent-fact-label { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text-mute); }
+.ent-fact-label svg { width: 12px; height: 12px; }
+.ent-fact-value { font-size: 14px; font-weight: 700; }
+.ent-action { display: block; padding: 7px var(--s-3); border-block-start: 1px solid var(--line); font-size: 13px; font-weight: 500; text-align: center; color: var(--text-dim); }
 
 /* Consistency bonus (OUR DESIGN) */
 .bonus-card { display: grid; gap: 4px; margin-block-start: var(--s-3); }
