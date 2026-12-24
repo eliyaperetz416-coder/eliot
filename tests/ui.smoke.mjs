@@ -62,7 +62,7 @@ const recoverPage = async () => {
   const pg = lastPage; if (!pg || pg.isClosed()) return;
   await Promise.race([
     (async () => {
-      await pg.evaluate(async () => { document.querySelector('.sheet')?.remove?.(); const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }).catch(() => {});
+      await pg.evaluate(async () => { document.querySelector('.sheet')?.remove?.(); document.getElementById('overlay-root')?.replaceChildren(); const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); }).catch(() => {});
       await pg.goto(pg.url().split('#')[0] + '#/', { timeout: 10000 }).catch(() => {});
       await pg.waitForLoadState('load', { timeout: 5000 }).catch(() => {});
     })(),
@@ -1613,6 +1613,7 @@ for (const lang of ['he', 'en']) {
     if (ONLY) await postThree(page);
     await page.goto(`${base}#/calendar`);
     await page.waitForSelector('.cal-grid');
+    await page.waitForTimeout(1500); // the rank-up of the check before opens 350 ms after its result screen, later on a slow runner
     await page.evaluate(() => document.getElementById('overlay-root')?.replaceChildren()); // a rank-up celebration left by the check before would cover the days
     await page.screenshot({ path: `${shots}${lang}-calendar.png`, fullPage: true });
     assert.equal(await page.locator('.cal-head span').count(), 7);
