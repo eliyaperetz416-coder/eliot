@@ -3115,6 +3115,38 @@ await check('accounts: the notifications window switches each notification off, 
   await c.close();
 });
 
+await check('accounts: a one-time question about messages for new versions: only a yes is sent to the server, and it is never asked again (24.12)', async () => {
+  const c = await phone(); const acct = await installFakeSupabase(c);
+  await c.addInitScript(() => {
+    const fakeSub = { endpoint: 'https://push.example/this-phone', toJSON: () => ({ endpoint: 'https://push.example/this-phone', keys: { p256dh: 'x', auth: 'y' } }) };
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    Notification.requestPermission = async () => 'granted';
+    Object.defineProperty(navigator.serviceWorker, 'ready', { configurable: true, value: Promise.resolve({ pushManager: { getSubscription: async () => fakeSub } }) });
+  });
+  const p = await c.newPage();
+  await onboard(p, 'he');
+  await p.reload();
+  await p.locator('.sheet', { hasText: 'לקבל הודעה על עדכון חדש?' }).waitFor({ timeout: 15000 });
+  await p.screenshot({ path: `${shots}he-update-ask.png` });
+  assert.equal(acct.pushes.some((x) => x?.update_lang), false, 'nothing before a yes');
+  await p.locator('.sheet button', { hasText: 'כן, שלחו לי' }).click();
+  await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().updatePush === true);
+  await p.waitForTimeout(600);
+  assert.equal(acct.pushes.filter((x) => x && 'update_lang' in x).at(-1).update_lang, 'he');
+  await p.reload();
+  await p.waitForTimeout(5500);
+  assert.equal(await p.locator('.sheet').count(), 0, 'not asked again');
+  await p.evaluate(() => { location.hash = '#/settings'; });
+  await p.locator('.row', { hasText: 'התראות' }).first().click();
+  const sw = p.locator('.sheet [data-notify="updates"] button');
+  assert.equal(await sw.nth(0).getAttribute('aria-pressed'), 'true');
+  await sw.nth(1).click();
+  await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().updatePush === false);
+  await p.waitForTimeout(600);
+  assert.equal(acct.pushes.filter((x) => x && 'update_lang' in x).at(-1).update_lang, null);
+  await c.close();
+});
+
 await check('accounts: the rest reminder goes to the phone you train on, is withdrawn when the app is on screen at the end, and a rest cut to 0 sends none', async () => {
   const c = await phone(); const acct = await installFakeSupabase(c);
   const p = await c.newPage();

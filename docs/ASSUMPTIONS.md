@@ -642,3 +642,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A short rest after a warm-up set (24.12)
 - **OUR DESIGN.** After a warm-up set the rest timer runs 30 seconds instead of the full rest of the exercise; if you set the exercise's rest shorter than that, your shorter rest is used. Working, drop and failure sets keep the full rest. Points and ranks do not change.
+
+## A phone notification when a new version is out (Elia, 24.12)
+- **OUR DESIGN.** The message goes only to someone who said yes. People whose notifications are already on are asked once, a few seconds after the app opens on Today (never during a workout); closing the question counts as no. The Notifications window has an "App updates" switch, and "All notifications: no" switches it off too. The server keeps one thing: the language to write in, or nothing. One message per version and never two within 20 hours; it is sent by hand after the new version is checked live. A phone that is not reachable gets it for up to a day.

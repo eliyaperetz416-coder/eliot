@@ -15,7 +15,8 @@ import { initRestTimer, refreshRestTimer } from './ui/rest-timer.js';
 import { keepAwake } from './ui/wakelock.js';
 import { initCrew, onCrew, crew, startCrewWatcher } from './ui/crew-state.js';
 import { retireLink } from './ui/link-state.js';
-import { syncMorning } from './ui/push.js';
+import { syncMorning, syncUpdatePush } from './ui/push.js';
+import { maybeAskUpdatePush } from './ui/settings.js';
 import { h } from './ui/dom.js';
 import { completeSignIn, getSession, onAuth, startGoogleSignIn } from './ui/auth.js';
 import { startSync } from './ui/sync.js';
@@ -226,7 +227,7 @@ async function boot() {
   const followGender = () => setGender(identityOf(store.profile));
   followGender(); subscribe(followGender);
   let morningTimer = null;
-  const morningSoon = () => { clearTimeout(morningTimer); morningTimer = setTimeout(syncMorning, 2000); };
+  const morningSoon = () => { clearTimeout(morningTimer); morningTimer = setTimeout(() => { syncMorning(); syncUpdatePush(); }, 2000); };
   subscribe(morningSoon); onSettings(morningSoon); morningSoon();
   // Elia 11.12: a new phone starts in English whatever its own language (OUR DESIGN); the sign-in screen has the switch to Hebrew.
   // A language already picked (settings, or the profile from the first run) is kept.
@@ -279,6 +280,8 @@ async function boot() {
   requestPersistence();
   registerServiceWorker();
   if (session) startSync();
+  // the one-time question about messages for new versions: a little after the start, so the account's copy has arrived first
+  if (session && onboarded) setTimeout(() => maybeAskUpdatePush().catch((e) => console.warn(e)), 4000);
 }
 
 function registerServiceWorker() {

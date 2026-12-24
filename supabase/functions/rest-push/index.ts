@@ -1,4 +1,4 @@
-// Sends the app's own Web Push: "rest is over", the morning reminder and the owner's morning report. Called only by the
+// Sends the app's own Web Push: "rest is over", the morning reminder, "a new version is out" and the owner's morning report. Called only by the
 // database (app_private.send_push / retry_push, migration 022) with the same secret header as the notify function.
 // Deployed with JWT verification off because the secret header is the check.
 // VAPID keys are the ones the notify function created in public.app_config (not reachable by the app).
@@ -12,7 +12,7 @@ const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 
 const ENDPOINT = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
-const TAGS = new Set(["rest", "morning", "report"]);
+const TAGS = new Set(["rest", "morning", "report", "update"]);
 const URLS = new Set(["#/workout", "#/"]);
 
 async function cfg(key: string): Promise<string | null> {
@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const payload = JSON.stringify({ title: String(a.title).slice(0, 80), body: String(a.body).slice(0, 160), tag, url });
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        await webpush.sendNotification(a.sub, payload, { TTL: tag === "rest" ? 60 : 3600 });
+        await webpush.sendNotification(a.sub, payload, { TTL: tag === "rest" ? 60 : tag === "update" ? 86400 : 3600 });
         sent++;
         return;
       } catch (e) {
