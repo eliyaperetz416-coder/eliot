@@ -1470,10 +1470,10 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.bar-chip');
     assert.ok((await page.textContent('.bar-chip')).trim().length > 4, 'the chip names the bar');
     await page.click('.bar-chip');
-    await page.waitForSelector('.sheet .row');
-    const labels = await page.locator('.sheet .row .row-title').allTextContents();
+    await page.waitForSelector('.sheet .bar-row');
+    const labels = await page.locator('.sheet .bar-row .row-title').allTextContents();
     assert.ok(labels.length >= 4 && labels.some((x) => /Rope|חבל/.test(x)) && !labels.some((x) => /Olympic|אולימפי/.test(x)), `only cable attachments: ${labels}`);
-    await page.locator('.sheet .row', { hasText: /Rope|חבל/ }).click();
+    await page.locator('.sheet .bar-row', { hasText: /Rope|חבל/ }).click();
     await page.waitForFunction(() => !document.querySelector('.sheet'));
     assert.ok(/Rope|חבל/.test(await page.textContent('.bar-chip')));
     const saved = await page.evaluate(async () => (await import('./src/ui/store.js')).store.draft.entries[0].bar);
@@ -1667,7 +1667,8 @@ for (const lang of ['he', 'en']) {
     assert.ok(/As last time|כמו בפעם האחרונה/.test(await page.textContent('.ent-card .bar-chip')), 'a new saved exercise follows the last bar');
     await page.click('.ent-card .bar-chip');
     await page.waitForSelector('.sheet .bar-row');
-    assert.ok(await page.locator('.sheet .bar-row .bar-ico svg').count() >= 4, 'each bar has its small picture');
+    await page.waitForFunction(() => [...document.querySelectorAll('.sheet .bar-card img')].every((i) => i.complete && i.naturalWidth > 0));
+    assert.ok(await page.locator('.sheet .bar-card img').count() >= 4, 'each bar has its picture, and the pictures load');
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${shots}${lang}-routine-bar-sheet.png`, timeout: 6000 }).catch(() => {});
     await page.locator('.sheet .bar-row', { hasText: /Rope|חבל/ }).click();

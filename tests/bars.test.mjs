@@ -256,3 +256,8 @@ test('a weight lifted with one bar never raises a saved exercise set to another 
   assert.equal(vbar.entries[0].weight, 20); // other bar untouched
   assert.equal(std.entries[0].weight, 20);  // standard bar untouched
 });
+
+test('every bar has its picture, small enough to keep on the phone', async () => {
+  const { statSync } = await import('node:fs');
+  for (const b of BARS) assert.ok(statSync(new URL(`../assets/bars/${b.id}.webp`, import.meta.url)).size < 40 * 1024, b.id);
+});
