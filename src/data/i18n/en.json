@@ -1457,5 +1457,11 @@
   "exercise.moreSteps": "Show all steps",
   "shop.tab.boosts": "Boosts",
   "shop.tab.look": "Look",
-  "shop.tab.extras": "Titles & sounds"
+  "shop.tab.extras": "Titles & sounds",
+  "otheracct.title": "Another account's data is on this phone",
+  "otheracct.body": "This phone holds changes of another account that were not saved yet. To keep them, sign in with that account. Erasing removes them for good.",
+  "otheracct.back": "Sign in with the previous account",
+  "otheracct.erase": "Erase this phone",
+  "otheracct.erase.body": "Everything on this phone will be erased, including changes that were not saved to the other account. This cannot be undone.",
+  "otheracct.erase.go": "Yes, erase"
 }

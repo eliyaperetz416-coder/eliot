@@ -636,3 +636,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A short rest after a warm-up set (24.12)
 - **OUR DESIGN.** After a warm-up set the rest timer runs 30 seconds instead of the full rest of the exercise; if you set the exercise's rest shorter than that, your shorter rest is used. Working, drop and failure sets keep the full rest. Points and ranks do not change.
+
+## Another account on the same phone (security, 25.12)
+- **OUR DESIGN.** A sign-out that came right after a successful sync is remembered. If a different account then signs in, the phone is wiped (the chosen language stays) and loads its own data, even if the language or an automatic repair changed something in between. The check runs at start, before the app reads or shows any data, also offline.
+- Without such a sign-out (an expired session), a different account wipes the phone only if nothing changed since the last sync. Otherwise nothing is shown: a screen offers to sign in with the previous account, or to erase the phone (with a confirmation). Signing back in with the same account works as before.
+- A sign-out made before this update is not remembered, so such a phone may show that screen instead of wiping.

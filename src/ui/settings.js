@@ -13,7 +13,7 @@ import { APP_VERSION } from '../version.js';
 import { retireLink } from './link-state.js';
 import { getSession, signOut, authFetch, startGoogleSignIn } from './auth.js';
 import { signedInWithin, REAUTH_S } from '../core/pkce.mjs';
-import { syncNow, syncState, onSync } from './sync.js';
+import { syncNow, syncState, onSync, markCleanSignOut } from './sync.js';
 import { usageOf, WARN_AT } from '../core/sync.mjs';
 import { dbGet, dbPut, dbDelete } from './db.js';
 import { enablePush, setRestPush, saveAccountPush, cancelRestAlarm } from './push.js';
@@ -156,6 +156,7 @@ export function settingsScreen({ onLanguage }) {
             button({ label: t('set.account.signout'), variant: 'danger', block: true, onClick: async () => {
               ask.close();
               if (session && (await syncNow()) !== 'ok') { showToast({ message: t('set.signout.unsaved'), duration: 6000 }); return; } // save first: nothing may be left only on this phone
+              if (session) await markCleanSignOut();
               await signOut();
               await dbPut('kv', false, 'onboarded').catch(() => {});
               location.hash = ''; location.reload();

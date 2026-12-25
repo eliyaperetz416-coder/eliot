@@ -1,14 +1,14 @@
 // Runs the account sync (OUR DESIGN, spec 4.3, hardened after the branch review). Decisions live in core/sync.mjs.
-// kv 'sync' = { userId, syncedVersion, lastHash, needsRehash, consentAt, consentVersion, consentSent }
+// kv 'sync' = { userId, syncedVersion, lastHash, needsRehash, cleanOut, consentAt, consentVersion, consentSent }
 //  * every write is "only if the server still has version N" (compare-and-swap); a lost race reruns and merges
 //  * "dirty" = the snapshot hashes differently from the one last synced (key order does not matter)
 //  * a pull or merge is applied only if nothing changed on this phone since the decision, and never during a workout
 import { getSession, authFetch, onAuth } from './auth.js';
 import { collectData, applyImport, resetAll } from './backup.js';
 import { store, subscribe, repairLocalWorkouts } from './store.js';
-import { onSettings } from './storage.js';
+import { onSettings, getSettings, saveSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
-import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
+import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, otherAccount, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
 import { mergeData, validData, overCaps } from '../core/backup.mjs';
 import { APP_VERSION } from '../version.js';
 
@@ -88,6 +88,38 @@ async function applyLocal(data, version, hashAtDecision) {
 let repaired = false;
 async function repairOnce() { if (repaired) return false; repaired = true; return repairLocalWorkouts(); }
 
+/** Security nightly 2026-12-25 (OUR DESIGN): called by Settings after the last successful sync, just before signing out. */
+export const markCleanSignOut = () => patchMeta({ cleanOut: true });
+
+async function switchAccount(s, meta) {
+  const draft = await dbGet('draft', 'current');
+  if (otherAccount({ cleanOut: meta.cleanOut, lastHash: meta.lastHash, data: await collectData(), draft }) === 'block') return 'other'; // never mix them in
+  return takeOverPhone(s);
+}
+
+/** Wipes the phone and hands it to the signed-in account `s`, then reloads. The chosen language stays. */
+export async function takeOverPhone(s) {
+  const meta = await getMeta();
+  const { lang } = getSettings();
+  // another account signed in on this phone: nothing of the previous one stays
+  await resetAll();
+  await dbPut('kv', s, 'session');
+  await patchMeta({ userId: s.user.id, syncedVersion: null, lastHash: null, needsRehash: false, cleanOut: false, consentSent: false, consentAt: meta.consentAt ?? null, consentVersion: meta.consentVersion ?? null });
+  if (lang) await saveSettings({ ...getSettings(), lang });
+  // OUR DESIGN (security 2026-12-09): the screens still hold the previous account's data in memory; start fresh like every other wipe
+  location.reload();
+  return 'switched';
+}
+/** Security nightly 2026-12-25 (OUR DESIGN): whose data is on this phone? Runs at boot, before anything reads or shows it (also offline).
+ * -> 'mine' | 'switched' (wiped, reloading) | 'other' (another account's unsaved data: show nothing of it) */
+export async function claimPhone(s) {
+  if (!s) return 'mine';
+  const meta = await getMeta();
+  if (meta.userId && meta.userId !== s.user.id) return switchAccount(s, meta);
+  if (!meta.userId || meta.cleanOut) await patchMeta({ userId: s.user.id, cleanOut: false });
+  return 'mine';
+}
+
 /** One round. -> a status, or 'again' when it lost a race and must run once more. */
 async function once(fromChange) {
   const s = await getSession();
@@ -97,15 +129,7 @@ async function once(fromChange) {
   let meta = await getMeta();
   let local = await collectData();
   let hash = snapshotHash(local);
-  if (meta.userId && meta.userId !== uid) { // another account signed in on this phone
-    if (meta.lastHash !== hash) return 'other-user'; // the previous account has unsaved changes here: never mix them in
-    await resetAll(); // everything here is already in the previous account
-    await dbPut('kv', s, 'session');
-    await patchMeta({ userId: uid, syncedVersion: null, lastHash: null, needsRehash: false, consentSent: false, consentAt: meta.consentAt ?? null, consentVersion: meta.consentVersion ?? null });
-    // OUR DESIGN (security 2026-12-09): the screens still hold the previous account's data in memory; start fresh like every other wipe
-    location.reload();
-    return 'switched';
-  }
+  if (meta.userId && meta.userId !== uid) return (await switchAccount(s, meta)) === 'switched' ? 'switched' : 'other-user';
   if (!meta.userId) meta = await patchMeta({ userId: uid });
   if (meta.needsRehash) meta = await patchMeta({ lastHash: hash, needsRehash: false });
   const localDirty = hash !== meta.lastHash;
