@@ -28,9 +28,9 @@ export function decideSync({ remoteVersion, syncedVersion, localDirty, localHasD
 
 /** Security nightly 2026-12-25 (OUR DESIGN): a session of another account than the phone's. 'wipe' = nothing of the previous account is lost:
  * it signed out right after a successful sync (later boot or language changes do not count), or the phone still matches that sync, or holds nothing.
- * 'block' = really unsaved changes: the app must not open. */
+ * 'block' = really unsaved changes (an open workout always is one): the app must not open. */
 export const otherAccount = ({ cleanOut, lastHash, data, draft }) =>
-  (cleanOut || (!draft && (lastHash === snapshotHash(data) || !(hasLocalData(data) || data?.crew))) ? 'wipe' : 'block');
+  (!draft && (cleanOut || lastHash === snapshotHash(data) || !(hasLocalData(data) || data?.crew)) ? 'wipe' : 'block');
 
 export const byteLength = (text) => new TextEncoder().encode(text).length;
 export const tooBig = (json) => byteLength(json) > MAX_SYNC_BYTES;
