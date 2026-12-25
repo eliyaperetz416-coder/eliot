@@ -1377,17 +1377,30 @@ for (const lang of ['he', 'en']) {
       const { dbPut } = await import('./src/ui/db.js');
       await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Weight test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: entryId, exerciseId: 'barbell-bench-press-medium-grip', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }] });
     }, { entryId, rid });
-    await reloadPage(page);
-    await page.goto(`${base}#/routine/${rid}`);
-    // flaked twice on GitHub runners and the log did not say what was on screen: print it
-    await page.waitForSelector(`#rw-${entryId}`).catch(async (e) => {
-      console.error('planned weight: stuck on', page.url(), await page.evaluate(() => JSON.stringify({ ready: document.documentElement.dataset.ready, sheet: !!document.querySelector('.sheet'), text: document.querySelector('main')?.innerText.slice(0, 300) ?? null })).catch(() => 'page not answering'));
-      throw e;
-    });
+    // flaked twice on GitHub runners (the editor never showed, 1382): wait for the app that was really reloaded to have booted and
+    // to hold the saved workout, not only for the page's "load" (a reload cut short leaves the old page, without it, on screen)
+    const freshApp = async () => {
+      await page.evaluate(() => { window.__oldPage = true; });
+      await reloadPage(page);
+      await page.waitForFunction(async (rid) => {
+        if (window.__oldPage || document.documentElement.dataset.ready !== '1') return false;
+        const { store } = await import('./src/ui/store.js');
+        return store.routines.some((r) => r.id === rid);
+      }, rid);
+    };
+    const openEditor = async () => {
+      await page.goto(`${base}#/routine/${rid}`);
+      await page.waitForSelector(`#rw-${entryId}`).catch(async (e) => {
+        console.error('planned weight: stuck on', page.url(), await page.evaluate(() => JSON.stringify({ ready: document.documentElement.dataset.ready, sheet: !!document.querySelector('.sheet'), text: document.querySelector('main')?.innerText.slice(0, 300) ?? null })).catch(() => 'page not answering'));
+        throw e;
+      });
+    };
+    await freshApp();
+    await openEditor();
     await page.fill(`#rw-${entryId}`, '62.5');
     // wait until the weight is saved, not a fixed 300 ms (too short on a slow GitHub runner)
     await page.waitForFunction(async (rid) => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('routines')).find((r) => r.id === rid)?.entries?.[0]?.weight == 62.5; }, rid, { timeout: 10000 });
-    await reloadPage(page);
+    await freshApp();
     await page.waitForSelector(`#rw-${entryId}`);
     assert.equal(await page.inputValue(`#rw-${entryId}`), '62.5');
     // a picture only (no assertion): right after a reload headless Chromium sometimes hangs on it for 30 s on a slow runner (flaked 4 times in CI)
