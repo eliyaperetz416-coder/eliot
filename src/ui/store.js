@@ -1,7 +1,7 @@
 // App state: profile, bodyweight log, posted workouts, draft, bests. Loaded once, persisted to IndexedDB.
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
-import { migrateWorkout, newestDraft } from '../core/draft.mjs';
+import { migrateWorkout, newestDraft, stripCoercers } from '../core/draft.mjs';
 import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, repairFolder, customOk, folderOk, cleanRenames, cleanBases, repairWorkout } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
@@ -27,15 +27,19 @@ export const subscribe = (fn) => { listeners.add(fn); return () => listeners.del
 const emit = () => listeners.forEach((fn) => fn());
 
 const LS_DRAFT = 'dg.draft';
-const lsDraft = () => { try { return JSON.parse(localStorage.getItem(LS_DRAFT)); } catch { return null; } };
+const lsDraft = () => { try { return stripCoercers(JSON.parse(localStorage.getItem(LS_DRAFT))); } catch { return null; } };
 
 export function recompute() {
   if (!data()) return; // the library is not loaded yet
-  store.bests = bestsFrom(store.workouts);
   setWeeklyGoal(getSettings().weeklyGoal);
   setQuestClaims(store.game?.quests?.claimed);
   setPauses(getSettings().pauses);
-  store.overall = overallRating(ratingsOf(store.bests), data().byId, rankBonus({ workouts: store.workouts, byId: data().byId, ratings: ratingsOf(store.bests) }).total);
+  // Security nightly 2026-12-25 (OUR DESIGN): one bad workout never stops the app. If the sums throw, the workouts that throw are left out of them.
+  const rate = (list) => { const bests = bestsFrom(list); const overall = overallRating(ratingsOf(bests), data().byId, rankBonus({ workouts: list, byId: data().byId, ratings: ratingsOf(bests) }).total); store.bests = bests; store.overall = overall; };
+  try { rate(store.workouts); } catch (e) {
+    console.warn('recompute: a workout was left out', e);
+    try { rate(store.workouts.filter((w) => { try { rate([w]); return true; } catch { return false; } })); } catch { rate([]); }
+  }
 }
 
 /** "My role model" is gone (redesign): a model saved by the old app, and its photo, are removed from the phone, so they
@@ -98,7 +102,7 @@ export async function initStore() {
     dbPut('profile', profile, 'me').catch(() => {});
   }
   store.profile = profile ?? null;
-  store.bwLog = bw.sort((a, b) => a.ms - b.ms);
+  store.bwLog = bw.filter((e) => e && (e.kg == null || Number.isFinite(e.kg))).sort((a, b) => a.ms - b.ms);
   // (nightly 2026-12-25, OUR DESIGN) a name / notes that is not sane text is repaired and saved back, so History opens and the account gets the healed copy
   const healedWorkouts = [];
   store.workouts = workouts.map(migrateWorkout).filter(Boolean).map((w) => { const g = repairWorkout(w); if (g !== w) healedWorkouts.push(g); return g; }).sort((a, b) => a.startedMs - b.startedMs);

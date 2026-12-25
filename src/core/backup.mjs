@@ -1,5 +1,6 @@
 // Backup file format, validation and merge rules. Pure: no DOM, no storage (see src/ui/backup.js).
 import { cleanNotes } from './notes.mjs';
+import { stripCoercers } from './draft.mjs';
 import { MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, workoutRewards } from './game.mjs';
 import { MILESTONES } from './streak.mjs';
 import { cleanUnlocked } from './achievements.mjs';
@@ -71,6 +72,67 @@ const entryTextOk = (e) => textOk(e.notes, NOTES_MAX) && warmupsOk(e.warmups) &&
  */
 export function repairWorkout(w) {
   if (!isObj(w)) return w;
+  return repairTexts(repairValues(stripCoercers(w)));
+}
+/**
+ * Security nightly 2026-12-25 (OUR DESIGN): the numbers of a finished workout (stats, sets, rewards, WOD result) are summed and compared all over the
+ * app. A value that is not a number is zeroed or emptied (never refused); real old data has numbers and comes back unchanged (the same object).
+ */
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const toNum = (v, dflt) => (isNum(v) && Math.abs(v) <= 1e13 ? v : typeof v === 'string' && v.trim() && isNum(Number(v)) && Math.abs(Number(v)) <= 1e13 ? Number(v) : dflt);
+/** Copy of `o` with fixes for the listed keys that are present (not null) and not a sane number; `o` itself when none. */
+function numbers(o, keys, dflt) {
+  let out = o;
+  for (const k of keys) {
+    if (o[k] == null) continue;
+    const n = toNum(o[k], dflt);
+    if (n !== o[k]) { if (out === o) out = { ...o }; out[k] = n; }
+  }
+  return out;
+}
+function repairValues(w) {
+  let out = w;
+  const put = (k, v) => { if (v === out[k]) return; if (out === w) out = { ...w }; if (v === undefined) delete out[k]; else out[k] = v; };
+  if (w.stats != null) put('stats', isObj(w.stats) ? numbers(w.stats, ['volume', 'workingSets', 'prs', 'durationSec'], 0) : undefined);
+  for (const k of ['startedMs', 'endedMs', 'createdMs', 'updatedMs']) if (w[k] != null) put(k, toNum(w[k], k === 'startedMs' ? 0 : toNum(w.startedMs, 0)));
+  if (w.dateKey != null && typeof w.dateKey !== 'string') put('dateKey', undefined);
+  if (w.rewards != null) {
+    let r = isObj(w.rewards) ? numbers(w.rewards, ['xp', 'xpBase', 'drachmas', 'drachmasBase', 'streak', 'levelBefore', 'levelAfter', 'achievementDrachmas'], 0) : undefined;
+    if (r && r.milestones != null && !(objList(r.milestones) && r.milestones.every((m) => isNum(m.days) && isNum(m.drachmas)))) r = { ...r, milestones: [] };
+    for (const k of ['achievements', 'questsCompleted']) if (r && r[k] != null && !(Array.isArray(r[k]) && r[k].every((x) => typeof x === 'string'))) r = { ...r, [k]: [] };
+    put('rewards', r);
+  }
+  if (w.wod != null) {
+    let d = isObj(w.wod) && typeof w.wod.id === 'string' && isObj(w.wod.score) && typeof w.wod.score.type === 'string' ? w.wod : undefined;
+    if (d) {
+      const score = numbers(d.score, ['seconds', 'rounds', 'reps'], 0);
+      if (score !== d.score) d = { ...d, score };
+      for (const k of ['name', 'kind', 'division']) if (!textOk(d[k], NAME_MAX)) d = { ...d, [k]: capText(d[k], NAME_MAX) };
+    }
+    put('wod', d);
+  }
+  if (Array.isArray(w.entries)) {
+    let changed = false;
+    const entries = w.entries.filter((e) => { const ok = !isObj(e) || e.exerciseId == null || typeof e.exerciseId === 'string'; if (!ok) changed = true; return ok; }).map((e) => {
+      if (!isObj(e) || !Array.isArray(e.sets)) return e;
+      let touched = false;
+      const sets = e.sets.map((s) => {
+        if (!isObj(s)) return s;
+        let o = s;
+        for (const k of ['weight', 'reps', 'metric', 'oneRM', 'rating', 'bwAtSet', 'doneAt', 'idx']) if (o[k] != null && typeof o[k] === 'object') o = { ...o, [k]: null };
+        if (o !== s) touched = true;
+        return o;
+      });
+      const next = numbers(e, ['restSec'], 90);
+      if (!touched && next === e) return e;
+      changed = true;
+      return { ...next, sets };
+    });
+    if (changed) put('entries', entries);
+  }
+  return out;
+}
+function repairTexts(w) {
   const badText = (o, k, max) => !textOk(o[k], max);
   const badEntry = (e) => isObj(e) && (badText(e, 'notes', NOTES_MAX) || !barTextOk(e.bar));
   if (!badText(w, 'name', NAME_MAX) && !badText(w, 'notes', NOTES_MAX) && !(Array.isArray(w.entries) && w.entries.some(badEntry))) return w;
@@ -255,7 +317,7 @@ export function validateBackup(text) {
   if (!Number.isInteger(b.schemaVersion) || b.schemaVersion < 1) return { ok: false, error: 'format' };
   if (b.schemaVersion > BACKUP_VERSION) return { ok: false, error: 'newer' };
   if (b.checksum !== checksum(JSON.stringify(b.data))) return { ok: false, error: 'checksum' };
-  const d = b.data;
+  const d = stripCoercers(b.data); // nightly 2026-12-25: checked and applied without keys that make + throw
   if (!validData(d)) return { ok: false, error: 'shape' };
   return { ok: true, backup: { ...b, data: { ...EMPTY_DATA, ...d, blobs: d.blobs ?? {}, settings: d.settings ?? {}, renames: d.renames ?? {}, requests: d.requests ?? [], bases: d.bases ?? {}, notes: cleanNotes(d.notes) } } };
 }

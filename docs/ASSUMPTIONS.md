@@ -641,3 +641,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - A finished workout's name (100 characters) and notes (2,000) that are not sane text are repaired on load and on import/sync, never refused.
 - A planned weight raised after a workout never passes 1,000 kg. A bar text is checked in plan days too.
 - Signing out switches the account's reminders off when its push address is this phone's; the next sign-in turns them on again from the settings.
+
+## Security nightly 2026-12-25 (2): a bad value never stops the app (OUR DESIGN)
+- Keys named "toString" / "valueOf" are removed from everything read from the phone's storage, a backup, the account copy or a crew answer (real data has none).
+- A finished workout's numbers (totals, sets, rewards, WOD result) that are not numbers are zeroed or emptied, never refused.
+- If the rank sums still fail, the workout that causes it is left out of them and the app opens.

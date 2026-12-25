@@ -1,9 +1,11 @@
 // IndexedDB wrapper. One database, versioned stores. Every call is promise based and may reject (private mode etc.).
+import { stripCoercers } from '../core/draft.mjs';
 const NAME = 'demigod';
 const VERSION = 4;
 export const STORES = { kv: undefined, profile: undefined, bodyweight: 'dateKeyTime', workouts: 'id', bests: undefined, draft: undefined, routines: 'id', folders: 'id', plans: 'id', custom: 'id', blobs: undefined, game: undefined };
 
 let dbp = null;
+// Security nightly 2026-12-25 (OUR DESIGN): every read is cleaned (stripCoercers), so a value already stored cannot stop the app from opening.
 export function openDb() {
   dbp ??= new Promise((res, rej) => {
     const r = indexedDB.open(NAME, VERSION);
@@ -22,8 +24,8 @@ export function openDb() {
 
 const wrap = (req) => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
 
-export async function dbGet(store, key) { const db = await openDb(); return wrap(db.transaction(store).objectStore(store).get(key)); }
-export async function dbAll(store) { const db = await openDb(); return wrap(db.transaction(store).objectStore(store).getAll()); }
+export async function dbGet(store, key) { const db = await openDb(); return stripCoercers(await wrap(db.transaction(store).objectStore(store).get(key))); }
+export async function dbAll(store) { const db = await openDb(); return stripCoercers(await wrap(db.transaction(store).objectStore(store).getAll())); }
 export async function dbPut(store, value, key) {
   const db = await openDb();
   return new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(value, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });

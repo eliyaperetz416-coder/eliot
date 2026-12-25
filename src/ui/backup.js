@@ -4,6 +4,7 @@ import { store } from './store.js';
 import { getSettings, updateSettings } from './storage.js';
 import { cleanPauses } from '../core/pause.mjs';
 import { cleanNotes } from '../core/notes.mjs';
+import { stripCoercers } from '../core/draft.mjs';
 import { APP_VERSION } from '../version.js';
 import { buildBackup, mergeData, validateBackup, cleanRenames, cleanBases, repairWorkout } from '../core/backup.mjs';
 
@@ -65,7 +66,7 @@ export async function readBackupFile(file) {
 
 /** mode: 'replace' | 'merge'. Throws if the transaction fails (then nothing was changed). */
 export async function applyImport(backup, mode) {
-  const incoming = backup.data;
+  const incoming = stripCoercers(backup.data);
   const data = mode === 'merge' ? mergeData(await collectData(), incoming) : incoming;
   const blobs = {};
   for (const [id, url] of Object.entries(data.blobs ?? {})) { const b = dataUrlToBlob(url); if (b) blobs[id] = b; }

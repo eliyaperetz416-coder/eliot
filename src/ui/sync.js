@@ -10,6 +10,7 @@ import { onSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
 import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
 import { mergeData, validData, overCaps } from '../core/backup.mjs';
+import { stripCoercers } from '../core/draft.mjs';
 import { APP_VERSION } from '../version.js';
 
 /** status: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'waiting' | 'too-big' | 'invalid-local' | 'rejected' | 'other-user' | 'old-app' | 'switched' */
@@ -44,7 +45,7 @@ async function remoteFull(uid) {
   const row = (await json(r))?.[0];
   if (!row) return null;
   await noteBytes(byteLength(JSON.stringify(row.data ?? null)));
-  try { return { data: await unpackData(row.data), version: row.version }; } catch { return 'unreadable'; }
+  try { return { data: stripCoercers(await unpackData(row.data)), version: row.version }; } catch { return 'unreadable'; }
 }
 const noteBytes = async (bytes) => { syncState.bytes = bytes; await patchMeta({ bytes }); };
 
