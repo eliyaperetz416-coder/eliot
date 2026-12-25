@@ -193,7 +193,7 @@ export function planPayload({ schedule, routines, workouts, todayKey, planNext =
   return { days, trained };
 }
 
-/** Rows for a friend's plan: [{ weekday, key, items: [{ kind, name }], trained }] for the 7 days, or null when they share nothing. A day holds up to 4 items (older plans had one). */
+/** Rows for a friend's plan: [{ weekday, key, items: [{ kind, name }], trained }] for the 7 days, or null when they share nothing. A day holds up to 4 items (older plans had one). OUR DESIGN (security 25.12): a friend's day name is shown without invisible or direction characters. */
 export function planRows(plan, todayKey) {
   if (!plan || typeof plan !== 'object' || !plan.days) return null;
   const week = sundayWeek(todayKey);
@@ -201,7 +201,7 @@ export function planRows(plan, todayKey) {
   return week.map((key, weekday) => {
     const raw = plan.days[weekday];
     const list = (Array.isArray(raw) ? raw : raw ? [raw] : []).slice(0, 4);
-    const items = list.filter((e) => e && ['workout', 'rest', 'activity'].includes(e.k)).map((e, i) => ({ kind: e.k, name: String(e.n ?? ''), detailKey: `${weekday}-${i}` }));
+    const items = list.filter((e) => e && ['workout', 'rest', 'activity'].includes(e.k)).map((e, i) => ({ kind: e.k, name: oneLine(e.n), detailKey: `${weekday}-${i}` }));
     return { weekday, key, items, trained: trained.has(key) };
   });
 }
