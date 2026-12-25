@@ -143,9 +143,17 @@ export function inviteText({ name, code, url }, lang) {
     : `Join my crew "${name}" on Demigod.\nOpen ${url} and choose "Join a crew".\nCode: ${code}`;
 }
 
-/** Removes control, invisible and direction characters and folds every run of spaces/line breaks into one space. */
+/**
+ * Removes control, invisible and direction characters and folds every run of spaces/line breaks into one space.
+ * OUR DESIGN (security 25.12): U+200D and U+FE0F stay only inside an emoji (🏋️‍♂️ 👨‍👩‍👧 ❤️ 1️⃣), as in migration 053.
+ */
 export function oneLine(s) {
-  return String(s ?? '').replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb]/g, '').replace(/\s+/g, ' ').trim();
+  return String(s ?? '')
+    .replace(/[\t\n\v\f\r\u0085\u2028\u2029]/g, ' ')
+    .replace(/(?<!\p{Extended_Pictographic}|[#*0-9](?=\ufe0f\u20e3))\ufe0f/gu, '')
+    .replace(/(?<![\p{Extended_Pictographic}\u{1f3fb}-\u{1f3ff}]\ufe0f?)\u200d|\u200d(?!\p{Extended_Pictographic})/gu, '')
+    .replace(/[\u0000-\u0008\u000e-\u001f\u007f-\u009f\u00ad\u061c\u115f\u1160\u180e\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u206f\u3164\ufeff\uffa0\ufff9-\ufffb]/g, '')
+    .replace(/\s+/g, ' ').trim();
 }
 
 /**
