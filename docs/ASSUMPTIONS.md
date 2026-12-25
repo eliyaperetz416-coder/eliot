@@ -636,3 +636,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A short rest after a warm-up set (24.12)
 - **OUR DESIGN.** After a warm-up set the rest timer runs 30 seconds instead of the full rest of the exercise; if you set the exercise's rest shorter than that, your shorter rest is used. Working, drop and failure sets keep the full rest. Points and ranks do not change.
+
+## Security nightly 2026-12-25: workout texts, planned weight, sign-out reminders (OUR DESIGN)
+- A finished workout's name (100 characters) and notes (2,000) that are not sane text are repaired on load and on import/sync, never refused.
+- A planned weight raised after a workout never passes 1,000 kg. A bar text is checked in plan days too.
+- Signing out switches the account's reminders off when its push address is this phone's; the next sign-in turns them on again from the settings.

@@ -74,6 +74,22 @@ export async function saveAccountPush() {
   } catch { return false; }
 }
 
+/**
+ * Sign-out (security nightly 2026-12-25, OUR DESIGN): the account's push row stayed on, so its morning reminder (the plan's text) kept arriving on a phone
+ * it had signed out of. Switches both reminders off and drops a waiting rest alarm, only when the account's push address is THIS phone's (another phone
+ * of the same account keeps its reminders). The next sign-in turns them back on from the settings. Silent offline.
+ */
+export async function pauseAccountPush() {
+  try {
+    const s = await getSession();
+    if (!s || !pushSupported()) return;
+    const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+    if (!sub) return;
+    const r = await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}&sub->>endpoint=eq.${encodeURIComponent(sub.endpoint)}&select=user_id`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ morning_on: false, rest_enabled: false }) }, 5000);
+    if (r.ok && (await r.json()).length) await authFetch(`/rest/v1/rest_alarms?user_id=eq.${s.user.id}`, { method: 'DELETE' }, 5000);
+  } catch { /* offline: sign-out goes on */ }
+}
+
 /** The account keeps one push address. The phone you train on claims it when a rest starts (no question asked: only when
  *  notifications are already allowed here), so the reminder reaches the phone in your hand, not the one that enabled it last. */
 async function claimPushRow(s) {

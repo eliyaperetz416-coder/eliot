@@ -16,7 +16,7 @@ import { signedInWithin, REAUTH_S } from '../core/pkce.mjs';
 import { syncNow, syncState, onSync } from './sync.js';
 import { usageOf, WARN_AT } from '../core/sync.mjs';
 import { dbGet, dbPut, dbDelete } from './db.js';
-import { enablePush, setRestPush, saveAccountPush, cancelRestAlarm } from './push.js';
+import { enablePush, setRestPush, saveAccountPush, cancelRestAlarm, pauseAccountPush } from './push.js';
 import { morningMessages, cleanCustom, CASES, TITLE_MAX, BODY_MAX, WORKOUT_TOKENS } from '../core/morning.mjs';
 import { crew, leaveCrew, enablePush as enableCrewPush, disablePush as disableCrewPush } from './crew-state.js';
 
@@ -156,6 +156,7 @@ export function settingsScreen({ onLanguage }) {
             button({ label: t('set.account.signout'), variant: 'danger', block: true, onClick: async () => {
               ask.close();
               if (session && (await syncNow()) !== 'ok') { showToast({ message: t('set.signout.unsaved'), duration: 6000 }); return; } // save first: nothing may be left only on this phone
+              await pauseAccountPush();
               await signOut();
               await dbPut('kv', false, 'onboarded').catch(() => {});
               location.hash = ''; location.reload();

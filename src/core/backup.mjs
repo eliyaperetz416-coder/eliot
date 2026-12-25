@@ -61,10 +61,31 @@ export const NAME_MAX = 100, NOTES_MAX = 2000, WARMUPS_MAX = 4;
 // Security nightly 2026-12-18 (OUR DESIGN): a name or note must be TEXT of a sane length. A number or object as a saved workout's name made
 // leaving its editor throw (r.name.trim), and a 5 MB name was drawn in every list. Real names (Hebrew, emoji) are far below the caps.
 const textOk = (v, max) => v == null || (typeof v === 'string' && v.length <= max);
-const capText = (v, max) => (typeof v === 'string' ? v.slice(0, max) : v == null ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, max) : '');
+export const capText = (v, max) => (typeof v === 'string' ? (v.length <= max ? v : v.slice(0, max).replace(/[\ud800-\udbff]$/, '')) : v == null ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, max) : '');
 export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string' && f.name.length <= NAME_MAX;
 const warmupsOk = (w) => w == null || (Array.isArray(w) && w.length <= WARMUPS_MAX && w.every(isObj));
-const entryTextOk = (e) => textOk(e.notes, NOTES_MAX) && warmupsOk(e.warmups);
+const entryTextOk = (e) => textOk(e.notes, NOTES_MAX) && warmupsOk(e.warmups) && barTextOk(e.bar); // bar: plan days too (nightly 2026-12-25)
+/**
+ * Security nightly 2026-12-25 (OUR DESIGN): a finished workout's name and notes were never checked, so a name like {"toString":1} made History crash for good.
+ * They are REPAIRED to capped text (never refused), on load and on import / sync; a too-long bar text is dropped. Returns the same object when nothing was wrong.
+ */
+export function repairWorkout(w) {
+  if (!isObj(w)) return w;
+  const badText = (o, k, max) => !textOk(o[k], max);
+  const badEntry = (e) => isObj(e) && (badText(e, 'notes', NOTES_MAX) || !barTextOk(e.bar));
+  if (!badText(w, 'name', NAME_MAX) && !badText(w, 'notes', NOTES_MAX) && !(Array.isArray(w.entries) && w.entries.some(badEntry))) return w;
+  const out = { ...w };
+  if (badText(w, 'name', NAME_MAX)) out.name = capText(w.name, NAME_MAX);
+  if (badText(w, 'notes', NOTES_MAX)) out.notes = capText(w.notes, NOTES_MAX);
+  if (Array.isArray(w.entries)) out.entries = w.entries.map((e) => {
+    if (!badEntry(e)) return e;
+    const o = { ...e };
+    if (badText(o, 'notes', NOTES_MAX)) o.notes = capText(o.notes, NOTES_MAX);
+    if (!barTextOk(o.bar)) delete o.bar;
+    return o;
+  });
+  return out;
+}
 /**
  * Security nightly 2026-12-18 (OUR DESIGN): a planned entry's numbers were never checked, so sets = 1e9 froze the app when the workout
  * was started. Sets are a whole number 1..20, reps 0..1000, rest 0..3600 s, planned weight empty or 0..2000 kg; a missing field is fine (some older entries have no sets).
@@ -80,7 +101,7 @@ export const entryOk = (e) => (e.sets == null || (Number.isInteger(e.sets) && e.
  */
 const fix = (v, lo, hi, dflt) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
 /** Text part of the repair: notes become capped text, warm-ups a short list of objects. */
-const fixEntry = (e) => ({ ...e, ...(e.notes != null ? { notes: capText(e.notes, NOTES_MAX) } : {}), ...(e.warmups != null ? { warmups: Array.isArray(e.warmups) ? e.warmups.filter(isObj).slice(0, WARMUPS_MAX) : [] } : {}) });
+const fixEntry = ({ bar, ...e }) => ({ ...e, ...(bar !== undefined && barTextOk(bar) ? { bar } : {}), ...(e.notes != null ? { notes: capText(e.notes, NOTES_MAX) } : {}), ...(e.warmups != null ? { warmups: Array.isArray(e.warmups) ? e.warmups.filter(isObj).slice(0, WARMUPS_MAX) : [] } : {}) });
 export const repairEntry = (e) => {
   const o = fixEntry(e);
   if (o.sets != null) o.sets = Math.round(fix(o.sets, 1, 20, 3));

@@ -5,7 +5,7 @@ import { getSettings, updateSettings } from './storage.js';
 import { cleanPauses } from '../core/pause.mjs';
 import { cleanNotes } from '../core/notes.mjs';
 import { APP_VERSION } from '../version.js';
-import { buildBackup, mergeData, validateBackup, cleanRenames, cleanBases } from '../core/backup.mjs';
+import { buildBackup, mergeData, validateBackup, cleanRenames, cleanBases, repairWorkout } from '../core/backup.mjs';
 
 const blobToDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 /** A stored photo comes back as a data: URL. Decoded here (fetch(data:) is blocked by the CSP); anything else is ignored (v1.51.2). */
@@ -73,7 +73,7 @@ export async function applyImport(backup, mode) {
   if (mode === 'replace') for (const s of Object.keys(STORES)) if (s !== 'kv') ops.push(['clear', s]);
   if (data.profile) ops.push(['put', 'profile', data.profile, 'me']);
   for (const e of data.bodyweight ?? []) ops.push(['put', 'bodyweight', e]);
-  for (const w of data.workouts ?? []) ops.push(['put', 'workouts', w]);
+  for (const w of data.workouts ?? []) ops.push(['put', 'workouts', repairWorkout(w)]);
   for (const k of ['routines', 'folders', 'plans', 'custom']) for (const x of data[k] ?? []) ops.push(['put', k, x]);
   for (const [id, b] of Object.entries(blobs)) ops.push(['put', 'blobs', b, id]);
   if (data.game) ops.push(['put', 'game', data.game, 'me']);

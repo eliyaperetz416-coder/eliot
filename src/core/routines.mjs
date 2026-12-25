@@ -2,6 +2,7 @@
 import { uid, newWorkout, newSet, cleanSupersets } from './workout.mjs';
 import { defaultRestSec, clampRest } from './timer.mjs';
 import { cleanBar, barsFor, entryBar } from './bars.mjs';
+import { capText, NAME_MAX } from './backup.mjs';
 
 export const ROUTINE_VERSION = 1;
 export const DEFAULT_ENTRY = Object.freeze({ sets: 3, repsMin: 8, repsMax: 12 });
@@ -227,7 +228,8 @@ export function bumpPlannedWeights(routine, workout, now = Date.now()) {
     const idx = matchEntry(entry, workout, used, true);
     if (idx < 0) continue;
     used.add(idx);
-    const top = Math.max(0, ...workout.entries[idx].sets.filter((s) => s.done && s.type !== 'warmup' && s.weight > 0).map((s) => s.weight));
+    // nightly 2026-12-25 (OUR DESIGN): never write a planned weight the account would refuse (a crafted copy can hold a 5000 kg set)
+    const top = cleanWeight(Math.max(0, ...workout.entries[idx].sets.filter((s) => s.done && s.type !== 'warmup' && s.weight > 0).map((s) => s.weight))) ?? 0;
     if (top > planned) { entry.weight = top; changes.push({ exerciseId: entry.exerciseId, from: planned, to: top }); }
   }
   if (changes.length) routine.updatedMs = now;
@@ -292,14 +294,14 @@ export function entriesFromWorkout(workout, byId) {
 }
 /** The saved workout made from a finished one. Supersets are not kept: a saved workout has none. */
 export function routineFromWorkout(workout, byId, { name = '', now = Date.now() } = {}) {
-  const r = newRoutine({ name, now });
+  const r = newRoutine({ name: capText(name, NAME_MAX), now });
   r.entries = entriesFromWorkout(workout, byId).map((e) => routineEntry(byId[e.exerciseId], e));
   return r;
 }
 /** A live draft that does a finished workout again, with its supersets and its drop / failure sets. */
 export function againDraft(workout, byId, opts = {}) {
   const src = repeatable(workout, byId);
-  const w = draftFromEntries(entriesFromWorkout(workout, byId), { name: workout.name ?? '', ...opts });
+  const w = draftFromEntries(entriesFromWorkout(workout, byId), { name: capText(workout.name, NAME_MAX), ...opts });
   const groups = new Map();
   w.entries.forEach((e, i) => {
     const types = src[i].sets.filter((s) => s.type !== 'warmup').map((s) => s.type);

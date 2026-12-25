@@ -99,7 +99,7 @@ export function liveScreen() {
     const body = h('div');
     const sh = openSheet({ title: nameOf(ex), content: body });
     const act = (label, ic, fn, cls = '') => h('button', { class: `row ${cls}`, type: 'button', onclick: () => { sh.close(); fn(); } }, h('span', { class: 'row-icon' }, icon(ic)), h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label })));
-    const notes = h('textarea', { class: 'notes-input', rows: 3, placeholder: t('entry.notes'), 'aria-label': t('entry.notes') }, entry.notes ?? '');
+    const notes = h('textarea', { class: 'notes-input', rows: 3, maxlength: 2000, placeholder: t('entry.notes'), 'aria-label': t('entry.notes') }, entry.notes ?? '');
     notes.addEventListener('input', () => { entry.notes = notes.value; save(); });
     notes.addEventListener('change', rerender);
     const linked = !!entry.supersetGroup;
@@ -285,7 +285,7 @@ export function liveScreen() {
   const tick = () => { elapsed.textContent = formatDuration(Math.max(0, Math.round((Date.now() - w.startedMs) / 1000))); };
   tick();
   const iv = setInterval(tick, 1000);
-  const notes = h('textarea', { class: 'notes-input', rows: 3, placeholder: t('live.notes'), 'aria-label': t('live.notes') }, w.notes ?? '');
+  const notes = h('textarea', { class: 'notes-input', rows: 3, maxlength: 2000, placeholder: t('live.notes'), 'aria-label': t('live.notes') }, w.notes ?? '');
   notes.addEventListener('input', () => { w.notes = notes.value; save(); });
 
   const moreSheet = () => openSheet({ title: t('live.more'), content: h('div', { class: 'stack' },

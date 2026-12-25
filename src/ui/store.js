@@ -2,7 +2,7 @@
 import { dbAll, dbGet, dbPut, dbBatch, dbDelete } from './db.js';
 import { DELETED_KEEP } from '../core/backup.mjs';
 import { migrateWorkout, newestDraft } from '../core/draft.mjs';
-import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, repairFolder, customOk, folderOk, cleanRenames, cleanBases } from '../core/backup.mjs';
+import { profileNameOk, routineOk, planOk, repairRoutine, repairPlan, repairFolder, customOk, folderOk, cleanRenames, cleanBases, repairWorkout } from '../core/backup.mjs';
 import { autoClaimPast } from '../core/quests.mjs';
 import { cleanNotes, withNote } from '../core/notes.mjs';
 import { bestsFrom, ratingsOf, afterEdit, rankIndex } from '../core/post.mjs';
@@ -99,8 +99,11 @@ export async function initStore() {
   }
   store.profile = profile ?? null;
   store.bwLog = bw.sort((a, b) => a.ms - b.ms);
-  store.workouts = workouts.map(migrateWorkout).filter(Boolean).sort((a, b) => a.startedMs - b.startedMs);
-  store.draft = newestDraft(draftDb, lsDraft());
+  // (nightly 2026-12-25, OUR DESIGN) a name / notes that is not sane text is repaired and saved back, so History opens and the account gets the healed copy
+  const healedWorkouts = [];
+  store.workouts = workouts.map(migrateWorkout).filter(Boolean).map((w) => { const g = repairWorkout(w); if (g !== w) healedWorkouts.push(g); return g; }).sort((a, b) => a.startedMs - b.startedMs);
+  for (const w of healedWorkouts) dbPut('workouts', w).catch(() => {});
+  store.draft = repairWorkout(newestDraft(draftDb, lsDraft()));
   // v1.51.1: WOD days from before v1.50.4 never counted for the streak; the history puts them back (never lowers it)
   // Security nightly 2026-12-11 (OUR DESIGN): a repair step must never stop the app from opening
   let healed = store.game;
