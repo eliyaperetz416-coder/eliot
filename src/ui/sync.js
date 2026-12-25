@@ -1,5 +1,5 @@
 // Runs the account sync (OUR DESIGN, spec 4.3, hardened after the branch review). Decisions live in core/sync.mjs.
-// kv 'sync' = { userId, syncedVersion, lastHash, needsRehash, consentAt, consentVersion, consentSent }
+// kv 'sync' = { userId, syncedVersion, lastHash, needsRehash (only left by older versions), consentAt, consentVersion, consentSent }
 //  * every write is "only if the server still has version N" (compare-and-swap); a lost race reruns and merges
 //  * "dirty" = the snapshot hashes differently from the one last synced (key order does not matter)
 //  * a pull or merge is applied only if nothing changed on this phone since the decision, and never during a workout
@@ -80,7 +80,12 @@ async function applyLocal(data, version, hashAtDecision) {
   if (store.draft || snapshotHash(await collectData()) !== hashAtDecision) return 'changed';
   applying = true;
   await applyImport({ data }, 'replace');
-  await patchMeta({ syncedVersion: version, needsRehash: true }); // the next start hashes what is really on the phone
+  // Security nightly 2026-12-25 (OUR DESIGN): the hash of what is really on the phone is saved now, not at the next start. An offline start
+  // left it pending, a workout logged then was counted as already synced, never uploaded, and deleted by the next pull.
+  // What the next start repairs makes the phone "dirty" and is uploaded once. A hash that cannot be read is left empty (= dirty).
+  let lastHash = null;
+  try { lastHash = snapshotHash(await collectData()); } catch { /* keep null */ }
+  await patchMeta({ syncedVersion: version, lastHash, needsRehash: false });
   location.reload();
   return 'applied';
 }
@@ -108,7 +113,8 @@ async function once(fromChange) {
     return 'switched';
   }
   if (!meta.userId) meta = await patchMeta({ userId: uid });
-  if (meta.needsRehash) meta = await patchMeta({ lastHash: hash, needsRehash: false });
+  // 2026-12-25 (OUR DESIGN): a flag left by an older version may hide unsynced changes, so the phone counts as dirty (push, or merge: nothing is lost)
+  if (meta.needsRehash) meta = await patchMeta({ lastHash: null, needsRehash: false });
   const localDirty = hash !== meta.lastHash;
   if (fromChange && !localDirty) return 'ok'; // a change that left the data as it was (opening a screen, a recompute)
   const { version: rv, appVersion } = await remoteVersion(uid);
