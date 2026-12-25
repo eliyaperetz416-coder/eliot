@@ -1442,6 +1442,7 @@
   "import.rank": "Your ranks and records will be worked out again from this history, so your rank may go up. Your XP, drachmas and streak do not change. To undo, delete the workouts in History.",
   "import.go": "Add {w} workouts",
   "import.done": "Added {n} workouts to your history",
+  "import.nofit": "There is no room in your account copy for the workouts in this file, so nothing was added. Delete old workouts in History and try again.",
   "set.options": "More options",
   "set.simple.custom": "Custom",
   "set.pause.count.short": "{n} of {k} used",

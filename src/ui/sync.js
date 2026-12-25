@@ -8,7 +8,7 @@ import { collectData, applyImport, resetAll } from './backup.js';
 import { store, subscribe, repairLocalWorkouts } from './store.js';
 import { onSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
-import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
+import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, unreadableCopy, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
 import { mergeData, validData, overCaps } from '../core/backup.mjs';
 import { stripCoercers } from '../core/draft.mjs';
 import { APP_VERSION } from '../version.js';
@@ -55,6 +55,8 @@ async function write(uid, data, expected, meta) {
   // (2026-12-20, round 2) a count overflow is "account full"; any other invalid copy gets its own message and is also never sent
   if (!validData(data)) return overCaps(data) ? 'too-big' : 'invalid-local';
   const row = { user_id: uid, data: await packData(data), app_version: APP_VERSION };
+  // Security nightly 2026-12-25 (OUR DESIGN): small when packed but too large unpacked is "account full" too, not a server refusal
+  if (unreadableCopy(data, row.data)) return 'too-big';
   if (!meta.consentSent && meta.consentAt) { row.consent_at = new Date(meta.consentAt).toISOString(); row.consent_version = meta.consentVersion; }
   const body = JSON.stringify(row);
   const size = byteLength(body);
