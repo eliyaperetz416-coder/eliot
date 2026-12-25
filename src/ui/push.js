@@ -28,8 +28,9 @@ async function patchPushRow(s, fields) {
   for (const k of on) delete rest[k];
   const patch = async (filter, body) => (await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}${filter}`, { method: 'PATCH', body: JSON.stringify(body) })).ok;
   let ok = Object.keys(rest).length ? await patch('', rest) : true;
-  // getRegistration first: ready never resolves on a phone with no service worker
-  const sub = on.length && pushSupported() && await navigator.serviceWorker.getRegistration() ? await (await navigator.serviceWorker.ready).pushManager.getSubscription() : null;
+  // waits for the service worker (a just-opened app has none yet), but never for ever: a phone without one would hang here
+  const reg = on.length && pushSupported() ? await Promise.race([navigator.serviceWorker.ready, new Promise((r) => setTimeout(r, 5000))]) : null;
+  const sub = reg ? await reg.pushManager.getSubscription() : null;
   if (!sub) return ok;
   for (const k of on) ok = (await patch(`&sub->>endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { [k]: true })) && ok;
   if (on.includes('morning_on') && Notification.permission === 'granted') ok = (await patch('&morning_on=is.false', { sub: sub.toJSON(), morning_on: true })) && ok;
