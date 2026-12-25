@@ -641,3 +641,4 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - A finished workout's name (100 characters) and notes (2,000) that are not sane text are repaired on load and on import/sync, never refused.
 - A planned weight raised after a workout never passes 1,000 kg. A bar text is checked in plan days too.
 - Signing out switches the account's reminders off when its push address is this phone's; the next sign-in turns them on again from the settings.
+- A phone switches a reminder on only for its own push address, so a signed-out phone does not get reminders again when another phone of the account opens the app. A morning reminder that is off moves to the phone that wants it and allows notifications.
