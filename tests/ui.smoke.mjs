@@ -1379,7 +1379,11 @@ for (const lang of ['he', 'en']) {
     }, { entryId, rid });
     await reloadPage(page);
     await page.goto(`${base}#/routine/${rid}`);
-    await page.waitForSelector(`#rw-${entryId}`);
+    // flaked twice on GitHub runners and the log did not say what was on screen: print it
+    await page.waitForSelector(`#rw-${entryId}`).catch(async (e) => {
+      console.error('planned weight: stuck on', page.url(), await page.evaluate(() => JSON.stringify({ ready: document.documentElement.dataset.ready, sheet: !!document.querySelector('.sheet'), text: document.querySelector('main')?.innerText.slice(0, 300) ?? null })).catch(() => 'page not answering'));
+      throw e;
+    });
     await page.fill(`#rw-${entryId}`, '62.5');
     // wait until the weight is saved, not a fixed 300 ms (too short on a slow GitHub runner)
     await page.waitForFunction(async (rid) => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('routines')).find((r) => r.id === rid)?.entries?.[0]?.weight == 62.5; }, rid, { timeout: 10000 });
@@ -3137,7 +3141,7 @@ await check('accounts: the morning reminder gets the seven messages from the wee
   assert.equal(last.morning_msgs.length, 7);
   assert.match(last.morning_msgs[new Date().getDay()].title, /יום רגליים/, "today's message names the planned workout");
   assert.equal(last.morning_minute, 480, '08:00 by default');
-  assert.ok(last.tz && last.morning_on === true);
+  assert.ok(last.tz && !('morning_on' in last), 'a phone with no push address never switches the reminder on');
   await p.goto(`${base}#/settings`); await p.locator('button.row', { hasText: 'תזכורת בוקר' }).first().click(); await p.waitForSelector('#morning-time');
   await p.fill('#morning-time', '07:30'); await p.locator('#morning-time').dispatchEvent('change');
   await p.waitForTimeout(3000);

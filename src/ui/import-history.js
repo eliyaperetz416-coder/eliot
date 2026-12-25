@@ -5,9 +5,10 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import { button, openSheet, segmented, showToast } from './components.js';
 import { data } from './data.js';
 import { store, bodyweightKg, importWorkouts, knownWorkoutIds } from './store.js';
-import { readHistory, matchAll, buildWorkouts, MAX_BYTES, MAX_WORKOUTS, MAX_TOTAL_ENTRIES } from '../core/import-history.mjs';
+import { readHistory, matchAll, buildWorkouts, fitImport, MAX_BYTES, MAX_WORKOUTS, MAX_TOTAL_ENTRIES } from '../core/import-history.mjs';
 import { MAX_TOTAL_SETS } from '../core/backup.mjs';
 import { formatDate, formatNum } from './format.js';
+import { collectData } from './backup.js';
 
 const exName = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn) ?? ex.nameEn;
 const day = (ms) => formatDate(ms, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -31,13 +32,23 @@ export function openImportSheet() {
     const matches = matchAll(read.groups.flatMap((g) => g.sets.map((s) => s.exercise)), lib.exercises);
     return { matches, res: buildWorkouts(read.groups, matches, lib.byId, { unit, bodyweightAt: bwAt, skipIds: known, sex: store.profile?.sex, max: Math.max(0, MAX_WORKOUTS - store.workouts.length), maxSets: Math.max(0, MAX_TOTAL_SETS - store.workouts.reduce((n, w) => n + (w.entries ?? []).reduce((m, e) => m + (e.sets?.length ?? 0), 0), 0)), maxEntries: Math.max(0, MAX_TOTAL_ENTRIES - store.workouts.reduce((n, w) => n + (w.entries?.length ?? 0), 0)) }) };
   };
-  const show = () => {
+  let turn = 0; // a newer file or unit choice replaces a preview that is still being worked out
+  const show = async () => {
+    const mine = ++turn;
     out.replaceChildren();
     if (read.unit == null) {
       out.append(h('div', { class: 'field' }, h('label', { text: t('import.unit') }), segmented({ label: t('import.unit'), value: unit ?? '', onChange: (v) => { unit = v; show(); }, options: [{ value: 'kg', label: t('import.unit.kg') }, { value: 'lb', label: t('import.unit.lb') }] }), h('p', { class: 'row-sub', text: t('import.unit.hint') })));
       if (!unit) return;
     }
     const { matches, res } = build();
+    if (res.workouts.length) { // security nightly 2026-12-25: only what the account copy has room for
+      let fit;
+      try { fit = await fitImport(await collectData(), res.workouts, lib.byId); }
+      catch { if (mine === turn) out.append(h('p', { class: 'import-note', text: t('import.failed') })); return; }
+      if (mine !== turn) return;
+      if (!fit.workouts.length) { out.append(h('p', { class: 'import-note', text: t('import.nofit') })); return; }
+      if (fit.dropped) Object.assign(res, { workouts: fit.workouts, cut: res.cut + fit.dropped, sets: fit.workouts.reduce((n, w) => n + w.entries.reduce((m, e) => m + e.sets.length, 0), 0), first: Math.min(...fit.workouts.map((w) => w.startedMs)), last: Math.max(...fit.workouts.map((w) => w.startedMs)) });
+    }
     if (!res.workouts.length) { out.append(h('p', { class: 'import-note', text: res.cut || known.size ? t('import.nothing.new') : t('import.nothing') })); return; }
     const names = [...matches].filter(([, m]) => m).map(([n, m]) => ({ n, ex: lib.byId[m.id] })).filter((x) => x.ex);
     out.append(
@@ -56,7 +67,7 @@ export function openImportSheet() {
   };
 
   file.addEventListener('change', async () => {
-    out.replaceChildren(); read = null; unit = null;
+    out.replaceChildren(); read = null; unit = null; turn++;
     const f = file.files?.[0];
     if (!f) return;
     if (f.size > MAX_BYTES) { out.append(h('p', { class: 'import-note', text: t('import.big') })); return; }

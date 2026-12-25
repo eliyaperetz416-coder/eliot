@@ -1,4 +1,5 @@
 // Talks to the crew database (Supabase REST, no SDK). Every call is a function that needs your secret token.
+import { stripCoercers } from '../core/draft.mjs';
 let configPromise = null;
 export const config = () => (configPromise ??= fetch('src/data/crew-config.json').then((r) => r.json()));
 
@@ -18,7 +19,7 @@ export async function rpc(name, args = {}, timeoutMs = 12000) {
   let body = null;
   try { body = text ? JSON.parse(text) : null; } catch { /* not json */ }
   if (!res.ok) throw new Error(body?.message ?? `http_${res.status}`);
-  return body;
+  return stripCoercers(body); // nightly 2026-12-25 (OUR DESIGN): another member's numbers cannot make a sum throw
 }
 
 export const publicUrl = async () => (await config()).url;

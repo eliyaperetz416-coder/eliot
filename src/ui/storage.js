@@ -1,4 +1,5 @@
 // Settings persistence: localStorage + IndexedDB copy. Every call is guarded (private mode, blocked storage).
+import { stripCoercers } from '../core/draft.mjs';
 import { migrateSettings, DEFAULT_SETTINGS } from '../core/settings.mjs';
 
 const LS_KEY = 'dg.settings';
@@ -18,9 +19,15 @@ export async function updateSettings(patch) {
   await saveSettings(current);
 }
 
+/** A wipe (security 2026-12-25, OUR DESIGN): the settings in memory go back to the defaults; only the language may stay. */
+export function forgetSettings(lang = null) {
+  current = { ...DEFAULT_SETTINGS, ...(lang ? { lang } : {}) };
+  return current;
+}
+
 export async function loadSettings() {
   let raw = null;
-  try { raw = JSON.parse(localStorage.getItem(LS_KEY)); } catch { /* ignore */ }
+  try { raw = stripCoercers(JSON.parse(localStorage.getItem(LS_KEY))); } catch { /* ignore */ }
   if (!raw) { try { raw = await idbGet(LS_KEY); } catch { /* ignore */ } }
   current = raw ? migrateSettings(raw) : { ...DEFAULT_SETTINGS };
   return current;

@@ -10,7 +10,7 @@ import { tabBar, showToast, backLink, button } from './ui/components.js';
 import { loadSettings, requestPersistence, getSettings, updateSettings, onSettings } from './ui/storage.js';
 import { loadData, data } from './ui/data.js';
 import { initStore, store, saveProfile, subscribe, onAchievements } from './ui/store.js';
-import { onboarding } from './ui/onboarding.js';
+import { onboarding, otherAccountScreen } from './ui/onboarding.js';
 import { initRestTimer, refreshRestTimer } from './ui/rest-timer.js';
 import { keepAwake } from './ui/wakelock.js';
 import { initCrew, onCrew, crew, startCrewWatcher } from './ui/crew-state.js';
@@ -18,7 +18,7 @@ import { retireLink } from './ui/link-state.js';
 import { syncMorning } from './ui/push.js';
 import { h } from './ui/dom.js';
 import { completeSignIn, getSession, onAuth, startGoogleSignIn } from './ui/auth.js';
-import { startSync } from './ui/sync.js';
+import { startSync, claimPhone, takeOverPhone } from './ui/sync.js';
 import { dbGet } from './ui/db.js';
 import { LOCKED } from './core/maintenance.mjs';
 import { maintenanceScreen, keepEager } from './ui/maintenance.js';
@@ -209,15 +209,19 @@ async function boot() {
   const [he, en, hef] = await Promise.all([...LANGS, 'he-f'].map((l) => fetch(`src/data/i18n/${l}.json`).then((r) => r.json())));
   setDictionaries({ he, en, 'he-f': hef });
   const settings = await loadSettings();
+  // Security nightly 2026-12-25 (OUR DESIGN): first sign in and check whose data this phone holds; only then read it
+  const back = await completeSignIn();
+  session = await getSession();
+  const owner = await claimPhone(session);
+  if (owner === 'switched') return;
+  if (owner === 'other') { showOtherAccount(settings.lang); return; }
   await loadData();
   await initStore();
   await initCrew();
   await loadNews();
   retireLink(); // Habit Coach is gone: close an old link in the background
-  const back = await completeSignIn();
   // back from signing in again to delete the account: straight to Settings, where the delete sheet opens again
   if (back === 'ok' && (await dbGet('kv', 'reauth-delete').catch(() => null))) location.hash = '#/settings';
-  session = await getSession();
   signInFailed = back === 'error' && !session; // a stray ?error= in the address while signed in is not a failed sign-in
   onboarded = !!(await dbGet('kv', 'onboarded').catch(() => null));
   onAuth((s) => { const was = !!session; session = s; if (was !== !!s) render(); });
@@ -279,6 +283,19 @@ async function boot() {
   requestPersistence();
   registerServiceWorker();
   if (session) startSync();
+}
+
+/** Another account's unsaved data is on this phone: nothing else is loaded, drawn or synced. */
+function showOtherAccount(saved) {
+  const lang = LANGS.includes(saved) ? saved : DEFAULT_LANG;
+  setLanguage(lang);
+  document.documentElement.lang = lang;
+  document.documentElement.dir = DIR[lang];
+  document.title = t('app.name');
+  nav.replaceChildren();
+  app.replaceChildren(otherAccountScreen({ session, onErase: () => takeOverPhone(session) }));
+  document.documentElement.dataset.ready = '1';
+  registerServiceWorker();
 }
 
 function registerServiceWorker() {

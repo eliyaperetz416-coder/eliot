@@ -1,5 +1,6 @@
 // Backup file format, validation and merge rules. Pure: no DOM, no storage (see src/ui/backup.js).
 import { cleanNotes } from './notes.mjs';
+import { stripCoercers } from './draft.mjs';
 import { MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, workoutRewards } from './game.mjs';
 import { MILESTONES } from './streak.mjs';
 import { cleanUnlocked } from './achievements.mjs';
@@ -61,10 +62,92 @@ export const NAME_MAX = 100, NOTES_MAX = 2000, WARMUPS_MAX = 4;
 // Security nightly 2026-12-18 (OUR DESIGN): a name or note must be TEXT of a sane length. A number or object as a saved workout's name made
 // leaving its editor throw (r.name.trim), and a 5 MB name was drawn in every list. Real names (Hebrew, emoji) are far below the caps.
 const textOk = (v, max) => v == null || (typeof v === 'string' && v.length <= max);
-const capText = (v, max) => (typeof v === 'string' ? v.slice(0, max) : v == null ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, max) : '');
+export const capText = (v, max) => (typeof v === 'string' ? (v.length <= max ? v : v.slice(0, max).replace(/[\ud800-\udbff]$/, '')) : v == null ? '' : typeof v === 'number' || typeof v === 'boolean' ? String(v).slice(0, max) : '');
 export const folderOk = (f) => isObj(f) && typeof f.id === 'string' && typeof f.name === 'string' && f.name.length <= NAME_MAX;
 const warmupsOk = (w) => w == null || (Array.isArray(w) && w.length <= WARMUPS_MAX && w.every(isObj));
-const entryTextOk = (e) => textOk(e.notes, NOTES_MAX) && warmupsOk(e.warmups);
+const entryTextOk = (e) => textOk(e.notes, NOTES_MAX) && warmupsOk(e.warmups) && barTextOk(e.bar); // bar: plan days too (nightly 2026-12-25)
+/**
+ * Security nightly 2026-12-25 (OUR DESIGN): a finished workout's name and notes were never checked, so a name like {"toString":1} made History crash for good.
+ * They are REPAIRED to capped text (never refused), on load and on import / sync; a too-long bar text is dropped. Returns the same object when nothing was wrong.
+ */
+export function repairWorkout(w) {
+  if (!isObj(w)) return w;
+  return repairTexts(repairValues(stripCoercers(w)));
+}
+/**
+ * Security nightly 2026-12-25 (OUR DESIGN): the numbers of a finished workout (stats, sets, rewards, WOD result) are summed and compared all over the
+ * app. A value that is not a number is zeroed or emptied (never refused); real old data has numbers and comes back unchanged (the same object).
+ */
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const toNum = (v, dflt) => (isNum(v) && Math.abs(v) <= 1e13 ? v : typeof v === 'string' && v.trim() && isNum(Number(v)) && Math.abs(Number(v)) <= 1e13 ? Number(v) : dflt);
+/** Copy of `o` with fixes for the listed keys that are present (not null) and not a sane number; `o` itself when none. */
+function numbers(o, keys, dflt) {
+  let out = o;
+  for (const k of keys) {
+    if (o[k] == null) continue;
+    const n = toNum(o[k], dflt);
+    if (n !== o[k]) { if (out === o) out = { ...o }; out[k] = n; }
+  }
+  return out;
+}
+function repairValues(w) {
+  let out = w;
+  const put = (k, v) => { if (v === out[k]) return; if (out === w) out = { ...w }; if (v === undefined) delete out[k]; else out[k] = v; };
+  if (w.stats != null) put('stats', isObj(w.stats) ? numbers(w.stats, ['volume', 'workingSets', 'prs', 'durationSec'], 0) : undefined);
+  for (const k of ['startedMs', 'endedMs', 'createdMs', 'updatedMs']) if (w[k] != null) put(k, toNum(w[k], k === 'startedMs' ? 0 : toNum(w.startedMs, 0)));
+  if (w.dateKey != null && typeof w.dateKey !== 'string') put('dateKey', undefined);
+  if (w.rewards != null) {
+    let r = isObj(w.rewards) ? numbers(w.rewards, ['xp', 'xpBase', 'drachmas', 'drachmasBase', 'streak', 'levelBefore', 'levelAfter', 'achievementDrachmas'], 0) : undefined;
+    if (r && r.milestones != null && !(objList(r.milestones) && r.milestones.every((m) => isNum(m.days) && isNum(m.drachmas)))) r = { ...r, milestones: [] };
+    for (const k of ['achievements', 'questsCompleted']) if (r && r[k] != null && !(Array.isArray(r[k]) && r[k].every((x) => typeof x === 'string'))) r = { ...r, [k]: [] };
+    put('rewards', r);
+  }
+  if (w.wod != null) {
+    let d = isObj(w.wod) && typeof w.wod.id === 'string' && isObj(w.wod.score) && typeof w.wod.score.type === 'string' ? w.wod : undefined;
+    if (d) {
+      const score = numbers(d.score, ['seconds', 'rounds', 'reps'], 0);
+      if (score !== d.score) d = { ...d, score };
+      for (const k of ['name', 'kind', 'division']) if (!textOk(d[k], NAME_MAX)) d = { ...d, [k]: capText(d[k], NAME_MAX) };
+    }
+    put('wod', d);
+  }
+  if (Array.isArray(w.entries)) {
+    let changed = false;
+    const entries = w.entries.filter((e) => { const ok = !isObj(e) || e.exerciseId == null || typeof e.exerciseId === 'string'; if (!ok) changed = true; return ok; }).map((e) => {
+      if (!isObj(e) || !Array.isArray(e.sets)) return e;
+      let touched = false;
+      const sets = e.sets.map((s) => {
+        if (!isObj(s)) return s;
+        let o = s;
+        for (const k of ['weight', 'reps', 'metric', 'oneRM', 'rating', 'bwAtSet', 'doneAt', 'idx']) if (o[k] != null && typeof o[k] === 'object') o = { ...o, [k]: null };
+        if (o !== s) touched = true;
+        return o;
+      });
+      const next = numbers(e, ['restSec'], 90);
+      if (!touched && next === e) return e;
+      changed = true;
+      return { ...next, sets };
+    });
+    if (changed) put('entries', entries);
+  }
+  return out;
+}
+function repairTexts(w) {
+  const badText = (o, k, max) => !textOk(o[k], max);
+  const badEntry = (e) => isObj(e) && (badText(e, 'notes', NOTES_MAX) || !barTextOk(e.bar));
+  if (!badText(w, 'name', NAME_MAX) && !badText(w, 'notes', NOTES_MAX) && !(Array.isArray(w.entries) && w.entries.some(badEntry))) return w;
+  const out = { ...w };
+  if (badText(w, 'name', NAME_MAX)) out.name = capText(w.name, NAME_MAX);
+  if (badText(w, 'notes', NOTES_MAX)) out.notes = capText(w.notes, NOTES_MAX);
+  if (Array.isArray(w.entries)) out.entries = w.entries.map((e) => {
+    if (!badEntry(e)) return e;
+    const o = { ...e };
+    if (badText(o, 'notes', NOTES_MAX)) o.notes = capText(o.notes, NOTES_MAX);
+    if (!barTextOk(o.bar)) delete o.bar;
+    return o;
+  });
+  return out;
+}
 /**
  * Security nightly 2026-12-18 (OUR DESIGN): a planned entry's numbers were never checked, so sets = 1e9 froze the app when the workout
  * was started. Sets are a whole number 1..20, reps 0..1000, rest 0..3600 s, planned weight empty or 0..2000 kg; a missing field is fine (some older entries have no sets).
@@ -80,7 +163,7 @@ export const entryOk = (e) => (e.sets == null || (Number.isInteger(e.sets) && e.
  */
 const fix = (v, lo, hi, dflt) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : dflt);
 /** Text part of the repair: notes become capped text, warm-ups a short list of objects. */
-const fixEntry = (e) => ({ ...e, ...(e.notes != null ? { notes: capText(e.notes, NOTES_MAX) } : {}), ...(e.warmups != null ? { warmups: Array.isArray(e.warmups) ? e.warmups.filter(isObj).slice(0, WARMUPS_MAX) : [] } : {}) });
+const fixEntry = ({ bar, ...e }) => ({ ...e, ...(bar !== undefined && barTextOk(bar) ? { bar } : {}), ...(e.notes != null ? { notes: capText(e.notes, NOTES_MAX) } : {}), ...(e.warmups != null ? { warmups: Array.isArray(e.warmups) ? e.warmups.filter(isObj).slice(0, WARMUPS_MAX) : [] } : {}) });
 export const repairEntry = (e) => {
   const o = fixEntry(e);
   if (o.sets != null) o.sets = Math.round(fix(o.sets, 1, 20, 3));
@@ -234,7 +317,7 @@ export function validateBackup(text) {
   if (!Number.isInteger(b.schemaVersion) || b.schemaVersion < 1) return { ok: false, error: 'format' };
   if (b.schemaVersion > BACKUP_VERSION) return { ok: false, error: 'newer' };
   if (b.checksum !== checksum(JSON.stringify(b.data))) return { ok: false, error: 'checksum' };
-  const d = b.data;
+  const d = stripCoercers(b.data); // nightly 2026-12-25: checked and applied without keys that make + throw
   if (!validData(d)) return { ok: false, error: 'shape' };
   return { ok: true, backup: { ...b, data: { ...EMPTY_DATA, ...d, blobs: d.blobs ?? {}, settings: d.settings ?? {}, renames: d.renames ?? {}, requests: d.requests ?? [], bases: d.bases ?? {}, notes: cleanNotes(d.notes) } } };
 }

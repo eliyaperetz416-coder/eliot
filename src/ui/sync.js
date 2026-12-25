@@ -1,15 +1,16 @@
 // Runs the account sync (OUR DESIGN, spec 4.3, hardened after the branch review). Decisions live in core/sync.mjs.
-// kv 'sync' = { userId, syncedVersion, lastHash, needsRehash, consentAt, consentVersion, consentSent }
+// kv 'sync' = { userId, syncedVersion, lastHash, needsRehash (only left by older versions), cleanOut, consentAt, consentVersion, consentSent }
 //  * every write is "only if the server still has version N" (compare-and-swap); a lost race reruns and merges
 //  * "dirty" = the snapshot hashes differently from the one last synced (key order does not matter)
 //  * a pull or merge is applied only if nothing changed on this phone since the decision, and never during a workout
 import { getSession, authFetch, onAuth } from './auth.js';
 import { collectData, applyImport, resetAll } from './backup.js';
 import { store, subscribe, repairLocalWorkouts } from './store.js';
-import { onSettings } from './storage.js';
+import { onSettings, getSettings } from './storage.js';
 import { dbGet, dbPut } from './db.js';
-import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, packData, unpackData, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
+import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, otherAccount, packData, unpackData, unreadableCopy, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
 import { mergeData, validData, overCaps } from '../core/backup.mjs';
+import { stripCoercers } from '../core/draft.mjs';
 import { APP_VERSION } from '../version.js';
 
 /** status: 'idle' | 'syncing' | 'ok' | 'offline' | 'signed-out' | 'waiting' | 'too-big' | 'invalid-local' | 'rejected' | 'other-user' | 'old-app' | 'switched' */
@@ -44,7 +45,7 @@ async function remoteFull(uid) {
   const row = (await json(r))?.[0];
   if (!row) return null;
   await noteBytes(byteLength(JSON.stringify(row.data ?? null)));
-  try { return { data: await unpackData(row.data), version: row.version }; } catch { return 'unreadable'; }
+  try { return { data: stripCoercers(await unpackData(row.data)), version: row.version }; } catch { return 'unreadable'; }
 }
 const noteBytes = async (bytes) => { syncState.bytes = bytes; await patchMeta({ bytes }); };
 
@@ -54,6 +55,8 @@ async function write(uid, data, expected, meta) {
   // (2026-12-20, round 2) a count overflow is "account full"; any other invalid copy gets its own message and is also never sent
   if (!validData(data)) return overCaps(data) ? 'too-big' : 'invalid-local';
   const row = { user_id: uid, data: await packData(data), app_version: APP_VERSION };
+  // Security nightly 2026-12-25 (OUR DESIGN): small when packed but too large unpacked is "account full" too, not a server refusal
+  if (unreadableCopy(data, row.data)) return 'too-big';
   if (!meta.consentSent && meta.consentAt) { row.consent_at = new Date(meta.consentAt).toISOString(); row.consent_version = meta.consentVersion; }
   const body = JSON.stringify(row);
   const size = byteLength(body);
@@ -79,7 +82,12 @@ async function applyLocal(data, version, hashAtDecision) {
   if (store.draft || snapshotHash(await collectData()) !== hashAtDecision) return 'changed';
   applying = true;
   await applyImport({ data }, 'replace');
-  await patchMeta({ syncedVersion: version, needsRehash: true }); // the next start hashes what is really on the phone
+  // Security nightly 2026-12-25 (OUR DESIGN): the hash of what is really on the phone is saved now, not at the next start. An offline start
+  // left it pending, a workout logged then was counted as already synced, never uploaded, and deleted by the next pull.
+  // What the next start repairs makes the phone "dirty" and is uploaded once. A hash that cannot be read is left empty (= dirty).
+  let lastHash = null;
+  try { lastHash = snapshotHash(await collectData()); } catch { /* keep null */ }
+  await patchMeta({ syncedVersion: version, lastHash, needsRehash: false });
   location.reload();
   return 'applied';
 }
@@ -87,6 +95,48 @@ async function applyLocal(data, version, hashAtDecision) {
 /** 2026-12-21 (OUR DESIGN): the first time a copy is refused as invalid, cut oversized local workouts back to the caps and retry; later times it just reports. */
 let repaired = false;
 async function repairOnce() { if (repaired) return false; repaired = true; return repairLocalWorkouts(); }
+
+/** Security nightly 2026-12-25 (OUR DESIGN): called by Settings after the last successful sync, just before signing out. */
+export const markCleanSignOut = () => patchMeta({ cleanOut: true });
+
+async function switchAccount(s, meta) {
+  // an open workout may exist only in the localStorage mirror
+  let draft = await dbGet('draft', 'current');
+  try { draft ??= localStorage.getItem('dg.draft'); } catch { /* private mode */ }
+  if (otherAccount({ cleanOut: meta.cleanOut, lastHash: meta.lastHash, data: await collectData(), draft }) === 'block') return 'other'; // never mix them in
+  return takeOverPhone(s);
+}
+
+/** The phone's push address would keep receiving the previous account's reminders and crew messages: give it up. Never blocks the wipe. */
+async function dropPush() {
+  const drop = async () => {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await (await reg?.pushManager?.getSubscription())?.unsubscribe();
+    for (const n of (await reg?.getNotifications?.()) ?? []) n.close();
+  };
+  await Promise.race([drop().catch(() => {}), new Promise((r) => { setTimeout(r, 3000)?.unref?.(); })]);
+}
+
+/** Wipes the phone and hands it to the signed-in account `s`, then reloads. The chosen language stays. */
+export async function takeOverPhone(s) {
+  const meta = await getMeta();
+  const { lang } = getSettings();
+  await dropPush();
+  // another account signed in on this phone: nothing of the previous one stays
+  await resetAll({ lang, kv: { session: s, [META]: { userId: s.user.id, syncedVersion: null, lastHash: null, needsRehash: false, cleanOut: false, consentSent: false, consentAt: meta.consentAt ?? null, consentVersion: meta.consentVersion ?? null } } });
+  // OUR DESIGN (security 2026-12-09): the screens still hold the previous account's data in memory; start fresh like every other wipe
+  location.reload();
+  return 'switched';
+}
+/** Security nightly 2026-12-25 (OUR DESIGN): whose data is on this phone? Runs at boot, before anything reads or shows it (also offline).
+ * -> 'mine' | 'switched' (wiped, reloading) | 'other' (another account's unsaved data: show nothing of it) */
+export async function claimPhone(s) {
+  if (!s) return 'mine';
+  const meta = await getMeta();
+  if (meta.userId && meta.userId !== s.user.id) return switchAccount(s, meta);
+  if (!meta.userId || meta.cleanOut) await patchMeta({ userId: s.user.id, cleanOut: false });
+  return 'mine';
+}
 
 /** One round. -> a status, or 'again' when it lost a race and must run once more. */
 async function once(fromChange) {
@@ -97,17 +147,10 @@ async function once(fromChange) {
   let meta = await getMeta();
   let local = await collectData();
   let hash = snapshotHash(local);
-  if (meta.userId && meta.userId !== uid) { // another account signed in on this phone
-    if (meta.lastHash !== hash) return 'other-user'; // the previous account has unsaved changes here: never mix them in
-    await resetAll(); // everything here is already in the previous account
-    await dbPut('kv', s, 'session');
-    await patchMeta({ userId: uid, syncedVersion: null, lastHash: null, needsRehash: false, consentSent: false, consentAt: meta.consentAt ?? null, consentVersion: meta.consentVersion ?? null });
-    // OUR DESIGN (security 2026-12-09): the screens still hold the previous account's data in memory; start fresh like every other wipe
-    location.reload();
-    return 'switched';
-  }
+  if (meta.userId && meta.userId !== uid) return (await switchAccount(s, meta)) === 'switched' ? 'switched' : 'other-user';
   if (!meta.userId) meta = await patchMeta({ userId: uid });
-  if (meta.needsRehash) meta = await patchMeta({ lastHash: hash, needsRehash: false });
+  // 2026-12-25 (OUR DESIGN): a flag left by an older version may hide unsynced changes, so the phone counts as dirty (push, or merge: nothing is lost)
+  if (meta.needsRehash) meta = await patchMeta({ lastHash: null, needsRehash: false });
   const localDirty = hash !== meta.lastHash;
   if (fromChange && !localDirty) return 'ok'; // a change that left the data as it was (opening a screen, a recompute)
   const { version: rv, appVersion } = await remoteVersion(uid);

@@ -636,3 +636,25 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A short rest after a warm-up set (24.12)
 - **OUR DESIGN.** After a warm-up set the rest timer runs 30 seconds instead of the full rest of the exercise; if you set the exercise's rest shorter than that, your shorter rest is used. Working, drop and failure sets keep the full rest. Points and ranks do not change.
+
+## Security nightly 2026-12-25: workout texts, planned weight, sign-out reminders (OUR DESIGN)
+- A finished workout's name (100 characters) and notes (2,000) that are not sane text are repaired on load and on import/sync, never refused.
+- A planned weight raised after a workout never passes 1,000 kg. A bar text is checked in plan days too.
+- Signing out switches the account's reminders off when its push address is this phone's; the next sign-in turns them on again from the settings.
+
+## Security nightly 2026-12-25 (2): a bad value never stops the app (OUR DESIGN)
+- Keys named "toString" / "valueOf" are removed from everything read from the phone's storage, a backup, the account copy or a crew answer (real data has none).
+- A finished workout's numbers (totals, sets, rewards, WOD result) that are not numbers are zeroed or emptied, never refused.
+- If the rank sums still fail, the workout that causes it is left out of them and the app opens.
+- A phone switches a reminder on only for its own push address, so a signed-out phone does not get reminders again when another phone of the account opens the app. A morning reminder that is off moves to the phone that wants it and allows notifications.
+## A change made offline right after a download (security, 25.12)
+- **OUR DESIGN.** After the phone applies a copy from the account (pull or merge), it records right away what it now holds as "synced", before it restarts. Before, this was left for the next start; if that start had no network, a workout logged offline was taken as already synced, never uploaded, and deleted by the next download. If the start repairs something in the data, the phone uploads once. A phone updated while still waiting for that step counts as changed: it uploads, or merges if another phone saved meanwhile, so nothing on it is lost. Open: in that one merge this phone's version of a saved workout or plan wins, and one deleted on the other phone can come back (as in every merge).
+## An import never fills the account copy (security, 25.12)
+- **OUR DESIGN.** A Strong/Hevy file (someone else's, or a very large history) could be imported fine and then stop the account backup for good. Before the preview, the app now builds the copy as it would be saved and keeps only the newest imported workouts that leave it within 80% of each limit (packed size, unpacked size, packing ratio, number of values). The number left out is shown; if nothing fits, nothing is added and a message says so. The save itself also reports "Account full" when a copy is small when packed but too large unpacked, instead of being refused by the server. Open: a JSON backup file restored from someone else is not trimmed (it shows "Account full"), and there is no "undo import" button.
+## Clean day names in a shared plan (25.12)
+- **OUR DESIGN.** The day names of a shared weekly plan are cleaned like chat text: invisible and right-to-left override characters are removed (on the server and again when shown), and line breaks or runs of spaces become one space. Plans already stored were cleaned too. Emoji made of several joined parts stay whole: the invisible joiners (U+200D, U+FE0F) are kept only inside an emoji and removed anywhere else. Flags spelled with invisible tag letters (England, Scotland, Wales) show as a plain black flag, as in chat.
+## Another account on the same phone (security, 25.12)
+- **OUR DESIGN.** A sign-out that came right after a successful sync is remembered. If a different account then signs in, the phone is wiped (the chosen language stays) and loads its own data, even if the language or an automatic repair changed something in between. The check runs at start, before the app reads or shows any data, also offline.
+- Without such a sign-out (an expired session), a different account wipes the phone only if nothing changed since the last sync. Otherwise nothing is shown: a screen offers to sign in with the previous account, or to erase the phone (with a confirmation). Signing back in with the same account works as before.
+- A sign-out made before this update is not remembered, so such a phone may show that screen instead of wiping.
+- **OUR DESIGN.** The wipe keeps only the language: all other settings go back to the defaults, the push address of the phone is given up, and nothing still held in memory (this window or another open one) can be written back before the reload. A sign-out with an open workout does not count as clean, so another account gets the blocking screen instead of losing that workout.

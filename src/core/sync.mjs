@@ -26,6 +26,12 @@ export function decideSync({ remoteVersion, syncedVersion, localDirty, localHasD
   return localDirty ? 'push' : 'none';
 }
 
+/** Security nightly 2026-12-25 (OUR DESIGN): a session of another account than the phone's. 'wipe' = nothing of the previous account is lost:
+ * it signed out right after a successful sync (later boot or language changes do not count), or the phone still matches that sync, or holds nothing.
+ * 'block' = really unsaved changes (an open workout always is one): the app must not open. */
+export const otherAccount = ({ cleanOut, lastHash, data, draft }) =>
+  (!draft && (cleanOut || lastHash === snapshotHash(data) || !(hasLocalData(data) || data?.crew)) ? 'wipe' : 'block');
+
 export const byteLength = (text) => new TextEncoder().encode(text).length;
 export const tooBig = (json) => byteLength(json) > MAX_SYNC_BYTES;
 
@@ -50,16 +56,25 @@ export const MAX_UNPACKED_VALUES = 200_000;
 /** Security nightly 2026-12-23 (OUR DESIGN): 20,000 levels of nested JSON in a few hundred packed bytes made IndexedDB throw RangeError for ever (sync "offline", a new phone never opened).
  * Real data is about 8 levels deep; the unpacked text may nest at most MAX_UNPACKED_DEPTH levels ('[' / '{' outside strings). */
 export const MAX_UNPACKED_DEPTH = 32;
-export function tooManyValues(text) {
+export function tooManyValues(text, max = MAX_UNPACKED_VALUES) {
   let n = 0, depth = 0, inStr = false;
   for (let i = 0; i < text.length; i++) {
     const c = text.charCodeAt(i);
     if (inStr) { if (c === 92) i++; else if (c === 34) inStr = false; continue; }
     if (c === 34) inStr = true;
-    else if (c === 91 || c === 123) { if (++n > MAX_UNPACKED_VALUES || ++depth > MAX_UNPACKED_DEPTH) return true; }
+    else if (c === 91 || c === 123) { if (++n > max || ++depth > MAX_UNPACKED_DEPTH) return true; }
     else if (c === 93 || c === 125) depth--;
   }
   return false;
+}
+// OUR DESIGN (security nightly 2026-12-25): the other limits of a packed copy, checked before it is sent or grown by an import.
+// The server (migration 043) refuses a claimed size above MAX_UNPACKED_BYTES or above 60 times the packed text; the reader also refuses too many values.
+export const MAX_PACK_RATIO = 60;
+/** True when `packed` (= packData(data)) is a copy the server or another phone would refuse. `share` < 1 asks for that much headroom. */
+export function unreadableCopy(data, packed, share = 1) {
+  if (!isPacked(packed)) return false;
+  return packed.bytes > MAX_UNPACKED_BYTES * share || packed.bytes > MAX_PACK_RATIO * share * packed.z.length
+    || tooManyValues(JSON.stringify(data), MAX_UNPACKED_VALUES * share);
 }
 async function pipeLimited(bytes, stream, limit) {
   const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader();

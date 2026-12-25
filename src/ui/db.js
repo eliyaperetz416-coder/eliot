@@ -1,9 +1,28 @@
 // IndexedDB wrapper. One database, versioned stores. Every call is promise based and may reject (private mode etc.).
+import { stripCoercers } from '../core/draft.mjs';
 const NAME = 'demigod';
 const VERSION = 4;
 export const STORES = { kv: undefined, profile: undefined, bodyweight: 'dateKeyTime', workouts: 'id', bests: undefined, draft: undefined, routines: 'id', folders: 'id', plans: 'id', custom: 'id', blobs: undefined, game: undefined };
 
 let dbp = null;
+// Security nightly 2026-12-25 (OUR DESIGN): every read is cleaned (stripCoercers), so a value already stored cannot stop the app from opening.
+// Security nightly 2026-12-25 (OUR DESIGN): after a wipe the app is still running for a moment with the previous person's data in
+// memory (the draft is flushed on page hide, quests are collected, the crew is saved). Every later write is dropped until the reload.
+let sealed = false;
+// another open window of the app holds that data too: it stops writing and starts fresh
+globalThis.addEventListener?.('storage', (e) => { if (e.key === 'dg.wiped' && e.newValue) { sealed = true; globalThis.location.reload(); } });
+/** Empties every store and writes `kv` ({ key: value }) in one transaction, then accepts no more writes. The caller reloads the page. */
+export async function dbWipe(kv = {}) {
+  const db = await openDb();
+  sealed = true;
+  return new Promise((res, rej) => {
+    const tx = db.transaction(Object.keys(STORES), 'readwrite');
+    for (const name of Object.keys(STORES)) tx.objectStore(name).clear();
+    for (const [key, value] of Object.entries(kv)) tx.objectStore('kv').put(value, key);
+    tx.oncomplete = res;
+    tx.onerror = tx.onabort = () => { sealed = false; rej(tx.error); };
+  });
+}
 export function openDb() {
   dbp ??= new Promise((res, rej) => {
     const r = indexedDB.open(NAME, VERSION);
@@ -22,19 +41,22 @@ export function openDb() {
 
 const wrap = (req) => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
 
-export async function dbGet(store, key) { const db = await openDb(); return wrap(db.transaction(store).objectStore(store).get(key)); }
-export async function dbAll(store) { const db = await openDb(); return wrap(db.transaction(store).objectStore(store).getAll()); }
+export async function dbGet(store, key) { const db = await openDb(); return stripCoercers(await wrap(db.transaction(store).objectStore(store).get(key))); }
+export async function dbAll(store) { const db = await openDb(); return stripCoercers(await wrap(db.transaction(store).objectStore(store).getAll())); }
 export async function dbPut(store, value, key) {
   const db = await openDb();
+  if (sealed) return;
   return new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(value, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
 }
 export async function dbDelete(store, key) {
   const db = await openDb();
+  if (sealed) return;
   return new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).delete(key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
 }
 /** Several writes in one transaction (all or nothing). ops: [['put', store, value, key?] | ['delete', store, key] | ['clear', store]] */
 export async function dbBatch(ops) {
   const db = await openDb();
+  if (sealed) return;
   const names = [...new Set(ops.map((o) => o[1]))];
   return new Promise((res, rej) => {
     const tx = db.transaction(names, 'readwrite');

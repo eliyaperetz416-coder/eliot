@@ -1442,6 +1442,7 @@
   "import.rank": "Your ranks and records will be worked out again from this history, so your rank may go up. Your XP, drachmas and streak do not change. To undo, delete the workouts in History.",
   "import.go": "Add {w} workouts",
   "import.done": "Added {n} workouts to your history",
+  "import.nofit": "There is no room in your account copy for the workouts in this file, so nothing was added. Delete old workouts in History and try again.",
   "set.options": "More options",
   "set.simple.custom": "Custom",
   "set.pause.count.short": "{n} of {k} used",
@@ -1457,5 +1458,11 @@
   "exercise.moreSteps": "Show all steps",
   "shop.tab.boosts": "Boosts",
   "shop.tab.look": "Look",
-  "shop.tab.extras": "Titles & sounds"
+  "shop.tab.extras": "Titles & sounds",
+  "otheracct.title": "Another account's data is on this phone",
+  "otheracct.body": "This phone holds changes of another account that were not saved yet. To keep them, sign in with that account. Erasing removes them for good.",
+  "otheracct.back": "Sign in with the previous account",
+  "otheracct.erase": "Erase this phone",
+  "otheracct.erase.body": "Everything on this phone will be erased, including changes that were not saved to the other account. This cannot be undone.",
+  "otheracct.erase.go": "Yes, erase"
 }
