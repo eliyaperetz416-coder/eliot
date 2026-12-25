@@ -18,6 +18,23 @@ export function morningFields() {
   return { morning_on: s.morningReminder !== false, morning_minute: minuteOf(s.morningTime), tz, morning_msgs: morningMessages(store.schedule?.days, { textOf: planText, t, custom: s.morningCustom }) };
 }
 
+/**
+ * Writes to the account's push row (security nightly 2026-12-25, OUR DESIGN). The row has ONE push address, and it may be a phone that signed out, so a phone
+ * switches a reminder ON only for its own address. A morning reminder that is off may be claimed: the address moves to this phone (notifications allowed
+ * here), so nobody loses one. The rest reminder is claimed when a rest starts. Times, texts and switching OFF work from any signed-in phone.
+ */
+async function patchPushRow(s, fields) {
+  const rest = { ...fields }, on = ['morning_on', 'rest_enabled'].filter((k) => rest[k] === true);
+  for (const k of on) delete rest[k];
+  const patch = async (filter, body) => (await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}${filter}`, { method: 'PATCH', body: JSON.stringify(body) })).ok;
+  let ok = Object.keys(rest).length ? await patch('', rest) : true;
+  const sub = on.length && pushSupported() ? await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() : null;
+  if (!sub) return ok;
+  for (const k of on) ok = (await patch(`&sub->>endpoint=eq.${encodeURIComponent(sub.endpoint)}`, { [k]: true })) && ok;
+  if (on.includes('morning_on') && Notification.permission === 'granted') ok = (await patch('&morning_on=is.false', { sub: sub.toJSON(), morning_on: true })) && ok;
+  return ok;
+}
+
 let lastMorning = null;
 /** Sends the morning reminder's settings and messages when they changed (the week plan, a saved workout's name, the time, the language). */
 export async function syncMorning() {
@@ -27,8 +44,7 @@ export async function syncMorning() {
   const key = JSON.stringify(f);
   if (key === lastMorning) return;
   try {
-    const r = await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}`, { method: 'PATCH', body: key });
-    if (r.ok) lastMorning = key;
+    if (await patchPushRow(s, f)) lastMorning = key;
   } catch { /* offline: next change or next start */ }
 }
 
@@ -59,7 +75,7 @@ export async function enablePush() {
 export async function setRestPush(on) {
   const s = await getSession();
   if (!s) return;
-  try { await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}`, { method: 'PATCH', body: JSON.stringify({ rest_enabled: !!on }) }); } catch { /* offline: the setting still stops new reminders */ }
+  try { await patchPushRow(s, { rest_enabled: !!on }); } catch { /* offline: the setting still stops new reminders */ }
 }
 
 /** Writes the account's two switches (end of rest, morning reminder) on the server now. -> true when the server took them. */
@@ -68,16 +84,16 @@ export async function saveAccountPush() {
   if (!s) return false;
   const f = morningFields();
   try {
-    const r = await authFetch(`/rest/v1/user_push?user_id=eq.${s.user.id}`, { method: 'PATCH', body: JSON.stringify({ rest_enabled: getSettings().restPush !== false, ...f }) });
-    if (r.ok) lastMorning = JSON.stringify(f);
-    return r.ok;
+    const ok = await patchPushRow(s, { rest_enabled: getSettings().restPush !== false, ...f });
+    if (ok) lastMorning = JSON.stringify(f);
+    return ok;
   } catch { return false; }
 }
 
 /**
  * Sign-out (security nightly 2026-12-25, OUR DESIGN): the account's push row stayed on, so its morning reminder (the plan's text) kept arriving on a phone
  * it had signed out of. Switches both reminders off and drops a waiting rest alarm, only when the account's push address is THIS phone's (another phone
- * of the same account keeps its reminders). The next sign-in turns them back on from the settings. Silent offline.
+ * of the same account keeps its reminders). The next sign-in turns them back on from the settings (patchPushRow). Silent offline.
  */
 export async function pauseAccountPush() {
   try {

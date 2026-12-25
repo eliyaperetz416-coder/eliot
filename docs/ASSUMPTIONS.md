@@ -646,3 +646,4 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - Keys named "toString" / "valueOf" are removed from everything read from the phone's storage, a backup, the account copy or a crew answer (real data has none).
 - A finished workout's numbers (totals, sets, rewards, WOD result) that are not numbers are zeroed or emptied, never refused.
 - If the rank sums still fail, the workout that causes it is left out of them and the app opens.
+- A phone switches a reminder on only for its own push address, so a signed-out phone does not get reminders again when another phone of the account opens the app. A morning reminder that is off moves to the phone that wants it and allows notifications.

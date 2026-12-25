@@ -3137,7 +3137,7 @@ await check('accounts: the morning reminder gets the seven messages from the wee
   assert.equal(last.morning_msgs.length, 7);
   assert.match(last.morning_msgs[new Date().getDay()].title, /יום רגליים/, "today's message names the planned workout");
   assert.equal(last.morning_minute, 480, '08:00 by default');
-  assert.ok(last.tz && last.morning_on === true);
+  assert.ok(last.tz && !('morning_on' in last), 'a phone with no push address never switches the reminder on');
   await p.goto(`${base}#/settings`); await p.locator('button.row', { hasText: 'תזכורת בוקר' }).first().click(); await p.waitForSelector('#morning-time');
   await p.fill('#morning-time', '07:30'); await p.locator('#morning-time').dispatchEvent('change');
   await p.waitForTimeout(3000);
