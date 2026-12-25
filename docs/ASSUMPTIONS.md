@@ -636,3 +636,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A short rest after a warm-up set (24.12)
 - **OUR DESIGN.** After a warm-up set the rest timer runs 30 seconds instead of the full rest of the exercise; if you set the exercise's rest shorter than that, your shorter rest is used. Working, drop and failure sets keep the full rest. Points and ranks do not change.
+
+## An import never fills the account copy (security, 25.12)
+- **OUR DESIGN.** A Strong/Hevy file (someone else's, or a very large history) could be imported fine and then stop the account backup for good. Before the preview, the app now builds the copy as it would be saved and keeps only the newest imported workouts that leave it within 80% of each limit (packed size, unpacked size, packing ratio, number of values). The number left out is shown; if nothing fits, nothing is added and a message says so. The save itself also reports "Account full" when a copy is small when packed but too large unpacked, instead of being refused by the server. Open: a JSON backup file restored from someone else is not trimmed (it shows "Account full"), and there is no "undo import" button.

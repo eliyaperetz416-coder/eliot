@@ -4,6 +4,8 @@
 import { normalize } from './search.mjs';
 import { MAX_TOTAL_SETS } from './backup.mjs';
 import { dateKey, saneSetValue, SCHEMA_VERSION } from './workout.mjs';
+import { afterEdit } from './post.mjs';
+import { packData, unreadableCopy, byteLength, MAX_SYNC_BYTES } from './sync.mjs';
 
 export const MAX_BYTES = 8_000_000;
 export const MAX_ROWS = 200_000;
@@ -226,4 +228,30 @@ export function buildWorkouts(groups, matches, byId, { unit = 'kg', bodyweightAt
   kept = kept.slice(efrom);
   sets = kept.reduce((n, w) => n + w.entries.reduce((m, e) => m + e.sets.length, 0), 0);
   return { workouts: kept, sets, skippedSets, unmatched: [...unmatched].map(([name, n]) => ({ name, sets: n })).sort((a, b) => b.sets - a.sets), first: kept[0]?.startedMs ?? null, last: kept.at(-1)?.startedMs ?? null, cut: cut + cutEntries };
+}
+
+// Security nightly 2026-12-25 (OUR DESIGN): an import may only grow the account copy up to IMPORT_SHARE of each limit,
+// so a file (someone else's, or a huge one) can never stop the backup for good, and there is still room for new workouts.
+export const IMPORT_SHARE = 0.8;
+/** `data` is the account copy as it is now (collectData). -> { workouts: the newest of `imported` that fit, dropped } */
+export async function fitImport(data, imported, byId) {
+  const all = afterEdit(structuredClone([...data.workouts, ...imported]), byId).workouts; // the copy as it will be saved
+  const fresh = new Set(imported.map((w) => w.id));
+  const newest = all.filter((w) => fresh.has(w.id)).reverse();
+  const old = all.filter((w) => !fresh.has(w.id));
+  const fits = async (n) => {
+    const next = { ...data, workouts: [...old, ...newest.slice(0, n)] };
+    const packed = await packData(next);
+    return byteLength(JSON.stringify({ data: packed })) <= MAX_SYNC_BYTES * IMPORT_SHARE && !unreadableCopy(next, packed, IMPORT_SHARE);
+  };
+  let lo = newest.length;
+  if (!(await fits(lo))) {
+    lo = 0;
+    for (let hi = newest.length - 1; lo < hi;) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (await fits(mid)) lo = mid; else hi = mid - 1;
+    }
+  }
+  const keep = new Set(newest.slice(0, lo).map((w) => w.id));
+  return { workouts: imported.filter((w) => keep.has(w.id)), dropped: imported.length - keep.size };
 }
