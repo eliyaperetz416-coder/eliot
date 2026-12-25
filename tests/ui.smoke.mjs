@@ -1379,7 +1379,11 @@ for (const lang of ['he', 'en']) {
     }, { entryId, rid });
     await reloadPage(page);
     await page.goto(`${base}#/routine/${rid}`);
-    await page.waitForSelector(`#rw-${entryId}`);
+    // flaked twice on GitHub runners and the log did not say what was on screen: print it
+    await page.waitForSelector(`#rw-${entryId}`).catch(async (e) => {
+      console.error('planned weight: stuck on', page.url(), await page.evaluate(() => JSON.stringify({ ready: document.documentElement.dataset.ready, sheet: !!document.querySelector('.sheet'), text: document.querySelector('main')?.innerText.slice(0, 300) ?? null })).catch(() => 'page not answering'));
+      throw e;
+    });
     await page.fill(`#rw-${entryId}`, '62.5');
     // wait until the weight is saved, not a fixed 300 ms (too short on a slow GitHub runner)
     await page.waitForFunction(async (rid) => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('routines')).find((r) => r.id === rid)?.entries?.[0]?.weight == 62.5; }, rid, { timeout: 10000 });
