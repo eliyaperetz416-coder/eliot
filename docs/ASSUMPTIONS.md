@@ -636,3 +636,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A short rest after a warm-up set (24.12)
 - **OUR DESIGN.** After a warm-up set the rest timer runs 30 seconds instead of the full rest of the exercise; if you set the exercise's rest shorter than that, your shorter rest is used. Working, drop and failure sets keep the full rest. Points and ranks do not change.
+
+## A change made offline right after a download (security, 25.12)
+- **OUR DESIGN.** After the phone applies a copy from the account (pull or merge), it records right away what it now holds as "synced", before it restarts. Before, this was left for the next start; if that start had no network, a workout logged offline was taken as already synced, never uploaded, and deleted by the next download. If the start repairs something in the data, the phone uploads once. A phone updated while still waiting for that step counts as changed: it uploads, or merges if another phone saved meanwhile, so nothing on it is lost. Open: in that one merge this phone's version of a saved workout or plan wins, and one deleted on the other phone can come back (as in every merge).
