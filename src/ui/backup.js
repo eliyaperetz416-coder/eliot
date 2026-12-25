@@ -1,7 +1,7 @@
 // Export / import / reset. All-or-nothing: an import is one IndexedDB transaction, so a failure leaves the old data untouched.
-import { dbAll, dbGet, dbBatch, openDb, STORES } from './db.js';
+import { dbAll, dbGet, dbBatch, dbWipe, openDb, STORES } from './db.js';
 import { store } from './store.js';
-import { getSettings, updateSettings } from './storage.js';
+import { getSettings, updateSettings, forgetSettings } from './storage.js';
 import { cleanPauses } from '../core/pause.mjs';
 import { cleanNotes } from '../core/notes.mjs';
 import { stripCoercers } from '../core/draft.mjs';
@@ -90,11 +90,16 @@ export async function applyImport(backup, mode) {
   }
 }
 
-/** Wipes every store and every dg.* key. The caller reloads the page afterwards. */
-export async function resetAll() {
-  await openDb();
-  await dbBatch(Object.keys(STORES).map((s) => ['clear', s]));
-  try { Object.keys(localStorage).filter((k) => k.startsWith('dg.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+/** Wipes every store and every dg.* key. Nothing in memory can be written back afterwards, so the caller must reload the page.
+ *  `lang` and `kv` are the only things that are put on the clean phone. */
+export async function resetAll({ lang = null, kv = {} } = {}) {
+  const settings = forgetSettings(lang);
+  await dbWipe(lang ? { ...kv, 'dg.settings': settings } : kv);
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith('dg.')).forEach((k) => localStorage.removeItem(k));
+    if (lang) localStorage.setItem('dg.settings', JSON.stringify(settings));
+    localStorage.setItem('dg.wiped', String(Date.now()));
+  } catch { /* ignore */ }
 }
 
 export const hasData = () => store.workouts.length > 0 || store.routines.length > 0 || store.plans.length > 0 || store.custom.length > 0;

@@ -19,6 +19,12 @@ export async function updateSettings(patch) {
   await saveSettings(current);
 }
 
+/** A wipe (security 2026-12-25, OUR DESIGN): the settings in memory go back to the defaults; only the language may stay. */
+export function forgetSettings(lang = null) {
+  current = { ...DEFAULT_SETTINGS, ...(lang ? { lang } : {}) };
+  return current;
+}
+
 export async function loadSettings() {
   let raw = null;
   try { raw = stripCoercers(JSON.parse(localStorage.getItem(LS_KEY))); } catch { /* ignore */ }
