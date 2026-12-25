@@ -518,14 +518,19 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/profile`);
     await page.waitForSelector('main .profile-hero');
     assert.equal(await page.locator('.profile-records').count(), 0, 'no "My records" card');
-    // last time under each open set; a tap fills the set with it
+    // last time inside each set's row; a tap fills the set with it
     await page.goto(`${base}#/workout`);
     await startEmpty(page);
     await addExercise(page, 'barbell bench press');
     await page.waitForSelector('.set-prev');
     assert.match(await page.textContent('.set-prev .num'), /100 × 5/);
+    assert.equal(await page.locator('.set-row .set-prev').count(), await page.locator('.set-prev').count(), 'last time is part of the row');
     await page.locator('.set-prev').first().click();
     await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '100');
+    await page.locator('.set-row .set-v').first().click();
+    await page.waitForSelector('.set-row.done .set-prev-done');
+    assert.match(await page.textContent('.set-row.done .set-prev-done'), /100 × 5/, 'a ticked set still shows last time');
+    assert.equal(await page.locator('.set-row.done .set-prev').count(), 0, 'and a stray tap cannot change what was done');
     // tapping the rest bar opens the big ring timer; the chevron closes it
     await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).startRestTimer(90, 'x'));
     await page.click('.rest-bar .rest-mid');
@@ -542,15 +547,29 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.hist-row');
     await page.screenshot({ path: `${shots}${lang}-history.png` });
     await page.click('.hist-row');
+    // read-only first: one line per set, no boxes to type in, one button
+    await page.waitForSelector('.hist-line');
+    assert.equal(await page.locator('main input, main textarea').count(), 0, 'nothing to change by mistake');
+    assert.equal(await page.locator('main .btn').count(), 1, '"do again" is the only button');
+    await page.screenshot({ path: `${shots}${lang}-history-read.png`, fullPage: true });
+    const historyMenu = async (text) => { await page.click('.hist-menu'); await page.locator('.sheet .row', { hasText: text }).click(); };
+    await historyMenu(L(lang, 'עריכה', 'Edit'));
     await page.waitForSelector('.hist-set');
     await page.locator('.hist-set .set-input').first().fill('60');
     await page.click('main .btn-primary');
     await page.waitForSelector('.hist-row');
     await page.click('.hist-row');
+    await page.waitForSelector('.hist-line');
+    assert.match(await page.locator('.hist-v').first().textContent(), /^60 /, 'the edit is what you read');
+    await historyMenu(L(lang, 'עריכה', 'Edit'));
     await page.waitForSelector('.hist-set');
     assert.equal(await page.locator('.hist-set .set-input').first().inputValue(), '60');
     await page.screenshot({ path: `${shots}${lang}-history-detail.png`, fullPage: true });
-    await page.click('main .btn-danger');
+    await page.locator('.hist-set .set-input').first().fill('70');
+    await page.locator('main .btn', { hasText: L(lang, 'ביטול', 'Cancel') }).click();
+    await page.waitForSelector('.hist-line');
+    assert.match(await page.locator('.hist-v').first().textContent(), /^60 /, 'cancel keeps the workout as it was');
+    await historyMenu(L(lang, 'מחיקה', 'Delete'));
     await page.waitForSelector('.sheet .btn-danger');
     await page.click('.sheet .btn-danger');
     await page.waitForSelector('.empty');
@@ -566,7 +585,8 @@ for (const lang of ['he', 'en']) {
     await page.click('.live-actions .btn-secondary');
     await addExercise(page, 'barbell squat');
     await page.waitForSelector('.live-bar');
-    assert.equal(await page.locator('.col-prev, .set-prev').count(), 0, 'no "previous" column: the last numbers are the placeholders');
+    assert.equal(await page.locator('.set-prev, .set-prev-done').count(), 0, 'no history for these exercises: the column shows a dash');
+    assert.ok(await page.locator('.set-row .set-prev-none').count() > 0);
     const sets = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets.length);
     for (let i = 0; i < sets; i++) await logSet(page, 0, 150, 5, i);
     assert.ok(await page.locator('.ent-card').first().locator('.set-fb.flash').count() >= 1, 'the last set shows its feedback too, before the exercise folds');
@@ -686,23 +706,26 @@ for (const lang of ['he', 'en']) {
       return { id: w.id, ex: w.entries.map((e) => e.exerciseId), sets: w.entries.map((e) => e.sets.length), routines: store.routines.length };
     });
     await page.goto(`${base}#/history/${src.id}`);
-    await page.waitForSelector('.hist-actions');
+    await page.waitForSelector('.hist-again');
     await page.waitForTimeout(900); // the screen slides in: the picture is taken once it has landed
     await page.screenshot({ path: `${shots}${lang}-history-again.png` });
-    await page.locator('.hist-actions .btn').nth(1).click();
+    await page.click('.hist-menu');
+    await page.locator('.sheet .hist-keep').click();
     await page.waitForSelector('.toast .btn');
     const saved = await page.evaluate(async () => { const { store } = await import('./src/ui/store.js'); const r = store.routines.at(-1); return { id: r.id, n: store.routines.length, ex: r.entries.map((e) => e.exerciseId) }; });
     assert.equal(saved.n, src.routines + 1);
     assert.deepEqual(saved.ex, src.ex, 'the same exercises, in order');
-    assert.equal(await page.locator('.hist-actions .btn').nth(1).isDisabled(), true, 'one tap, one saved workout');
-    await page.locator('.hist-actions .btn').nth(0).click();
+    await page.click('.hist-menu');
+    assert.equal(await page.locator('.sheet .hist-keep').isDisabled(), true, 'one tap, one saved workout');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.locator('.hist-again').click();
     await page.waitForSelector('.live-head');
     const draft = () => page.evaluate(async () => { const d = (await import('./src/ui/store.js')).store.draft; return { id: d.id, ex: d.entries.map((e) => e.exerciseId), sets: d.entries.map((e) => e.sets.length), done: d.entries.flatMap((e) => e.sets).filter((s) => s.done).length }; });
     const d = await draft();
     assert.deepEqual([d.ex, d.sets, d.done], [src.ex, src.sets, 0], 'the same workout, nothing ticked yet');
     // with a workout open, "again" never replaces it
     await page.goto(`${base}#/history/${src.id}`);
-    await page.locator('.hist-actions .btn').nth(0).click();
+    await page.locator('.hist-again').click();
     await page.locator('.toast', { hasText: L(lang, 'כבר אימון פתוח', 'already open') }).waitFor();
     assert.equal((await draft()).id, d.id);
     await page.evaluate(async (rid) => { const s = await import('./src/ui/store.js'); await s.clearDraft(); await s.deleteRoutine(rid); }, saved.id);
@@ -881,7 +904,28 @@ for (const lang of ['he', 'en']) {
     await page.click('.pick-footer .btn');
     await page.waitForSelector('.ent-card');
     assert.equal(await page.locator('.ent-card').count(), 3);
-    await page.locator('.ent-card').first().getByRole('button', { name: `${L(lang, 'סטים', 'Sets')} +` }).click();
+    // one row per exercise, one open at a time (25.12): the first is open, sets/reps/rest open in a sheet
+    assert.equal(await page.locator('.ent-card.rt-open').count(), 1);
+    assert.equal(await page.locator('.ent-card.rt-row').count(), 2);
+    await page.locator('.ent-card.rt-open .ent-fact').first().click();
+    await page.waitForSelector('.sheet .mini-stepper');
+    await page.locator('.sheet').getByRole('button', { name: `${L(lang, 'סטים', 'Sets')} +` }).click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.ent-card.rt-open .ent-fact-value').first().textContent(), '4');
+    await page.locator('.ent-card.rt-row .rt-main').first().click();
+    assert.equal(await page.locator('.ent-card.rt-open').count(), 1, 'opening one closes the other');
+    assert.equal(await page.locator('.ent-card').nth(1).getAttribute('class').then((c) => c.includes('rt-open')), true);
+    // move and delete live in the three dots
+    const names = () => page.locator('.ent-card .rt-name, .ent-card .ent-name').allTextContents();
+    const order = await names();
+    await page.locator('.ent-card').nth(1).locator('.rt-dots').click();
+    await page.locator('.sheet .row', { hasText: L(lang, 'הזזה למעלה', 'Move up') }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.deepEqual(await names(), [order[1], order[0], order[2]]);
+    await page.locator('.ent-card').first().locator('.rt-dots').click();
+    await page.locator('.sheet .row', { hasText: L(lang, 'הזזה למטה', 'Move down') }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.deepEqual(await names(), order);
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${shots}${lang}-routine-edit.png`, fullPage: true });
     // leave and come back: persisted
@@ -1388,8 +1432,10 @@ for (const lang of ['he', 'en']) {
         return store.routines.some((r) => r.id === rid);
       }, rid);
     };
+    const openMore = async () => { await page.locator('.rt-more summary').click(); }; // planned weight waits under "More"
     const openEditor = async () => {
       await page.goto(`${base}#/routine/${rid}`);
+      await page.waitForSelector('.rt-more summary').then(openMore);
       await page.waitForSelector(`#rw-${entryId}`).catch(async (e) => {
         console.error('planned weight: stuck on', page.url(), await page.evaluate(() => JSON.stringify({ ready: document.documentElement.dataset.ready, sheet: !!document.querySelector('.sheet'), text: document.querySelector('main')?.innerText.slice(0, 300) ?? null })).catch(() => 'page not answering'));
         throw e;
@@ -1401,6 +1447,9 @@ for (const lang of ['he', 'en']) {
     // wait until the weight is saved, not a fixed 300 ms (too short on a slow GitHub runner)
     await page.waitForFunction(async (rid) => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('routines')).find((r) => r.id === rid)?.entries?.[0]?.weight == 62.5; }, rid, { timeout: 10000 });
     await freshApp();
+    await page.waitForSelector('.rt-more summary');
+    assert.match(await page.textContent('.rt-more summary'), /62\.5/, 'the closed "More" line says what is inside');
+    await openMore();
     await page.waitForSelector(`#rw-${entryId}`);
     assert.equal(await page.inputValue(`#rw-${entryId}`), '62.5');
     // a picture only (no assertion): right after a reload headless Chromium sometimes hangs on it for 30 s on a slow runner (flaked 4 times in CI)
@@ -1572,6 +1621,13 @@ for (const lang of ['he', 'en']) {
     await page.waitForTimeout(250);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets[0].weight);
     assert.equal(stored, 100, 'the set stores exactly what you typed');
+    // plates are shown only under the set you are on, and move with it to the next set
+    const wraps = page.locator('.ent-card .set-wrap');
+    assert.equal(await wraps.nth(0).locator('.set-plates').count(), 0, 'a ticked set no longer shows plates');
+    await wraps.nth(1).locator('.set-input').nth(0).fill('100');
+    await page.waitForFunction(() => /20 \+ 20/.test(document.querySelector('.set-plates')?.textContent ?? ''));
+    assert.equal(await page.locator('.ent-card .set-plates').count(), 1, 'only one set shows plates');
+    assert.equal(await wraps.nth(1).locator('.set-plates').count(), 1, 'and it is the next set');
     // a lighter bar changes the plates, not the weight
     await chip.click();
     await page.waitForSelector('#wb-input');
@@ -2501,6 +2557,7 @@ for (const lang of ['he', 'en']) {
     }, { rid, eid });
     await page.reload();
     await page.goto(`${base}#/routine/${rid}`);
+    await page.locator('.rt-more summary').click(); // warm-ups wait under "More"
     await page.waitForSelector(`#rw-${eid}`);
     await page.getByRole('group', { name: T('סטים של חימום', 'Warm-ups') }).getByRole('button', { name: `${T('סטים של חימום', 'Warm-ups')} +` }).click();
     await page.getByRole('group', { name: T('סטים של חימום', 'Warm-ups') }).getByRole('button', { name: `${T('סטים של חימום', 'Warm-ups')} +` }).click();

@@ -308,6 +308,20 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 /* ---------- history ---------- */
 .hist-row { text-decoration: none; color: inherit; }
 .hist-row .row-main { display: grid; min-width: 0; }
+/* an old workout, read-only (OUR DESIGN, 25.12): one line per set, "do again" stays in reach */
+.hist-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: var(--tap); }
+.hist-menu { background: transparent; box-shadow: none; border-color: transparent; }
+.hist-stats { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-3); margin-block: var(--s-3); }
+.hist-detail .stack > * { min-width: 0; }
+.hist-detail .ent-card > .ent-name { display: block; padding-block-end: 4px; }
+.hist-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-2); padding-block-end: 4px; }
+.hist-line { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: 32px; }
+.hist-n { font-size: 13px; font-weight: 700; color: var(--text-mute); text-align: center; }
+.hist-n.type-warmup { color: #ffc43d; } .hist-n.type-drop { color: #8cbcff; } .hist-n.type-failure { color: #ff8fa6; }
+.hist-v { font-weight: 700; text-align: start; }
+:root[dir="rtl"] .hist-v[dir="ltr"] { text-align: right; }
+.hist-pr { font-size: 12px; font-weight: 700; color: var(--accent); background: rgb(var(--accent-rgb) / .16); border-radius: var(--r-pill); padding: 2px 10px; }
+.hist-again { position: sticky; inset-block-end: calc(var(--tabbar-space) + 8px); z-index: 5; margin-block-start: var(--s-4); }
 .hist-set { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 .hist-set.no-weight { grid-template-columns: 40px minmax(0, 1fr) 44px; }
 .hist-set .icon-btn { width: 44px; height: 44px; border-radius: 12px; }
@@ -607,7 +621,7 @@ button.ent-fact:active { background: var(--surface-2); }
 .crew-codebar .crew-code { font-size: 24px; }
 
 /* Plates per side under a set (OUR DESIGN) */
-.set-plates { font-size: 13px; padding-inline-start: 46px; padding-block: 2px 4px; color: var(--accent); }
+.set-plates { font-size: 13px; padding-inline-start: 40px; padding-block: 2px 4px; color: var(--accent); }
 
 /* Weekly schedule (OUR DESIGN) */
 .sched-row { width: 100%; text-align: start; }
@@ -940,8 +954,8 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 .live-more { background: transparent; box-shadow: none; }
 .live-bar { flex-basis: 100%; height: 3px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
 .live-bar i { display: block; height: 100%; background: var(--accent); transition: width var(--dur-2) var(--ease); }
-.set-head, .set-row { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 52px; }
-.set-row.no-weight, .set-head.no-weight { grid-template-columns: 40px 0 minmax(0, 1.6fr) 52px; }
+.set-head, .set-row { grid-template-columns: 34px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) 52px; }
+.set-row.no-weight, .set-head.no-weight { grid-template-columns: 34px minmax(0, 1.1fr) 0 minmax(0, 1.6fr) 52px; }
 .set-num { position: relative; }
 .pr-mark { position: absolute; inset-block-start: -6px; inset-inline-end: -6px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--accent-ink); }
 .pr-mark svg { width: 12px; height: 12px; stroke-width: 2.2; }
@@ -952,6 +966,8 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 .entry.done .ent-row-mark { background: var(--accent); border: 0; color: var(--accent-ink); }
 .ent-row-mark svg { width: 16px; height: 16px; stroke-width: 2.6; }
 .ent-row-name { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* a long name in a folded card used to widen the whole screen and push the ✓ off it (found 25.12) */
+.live .stack > * { min-width: 0; }
 .entry.done .ent-row-name { color: var(--text-dim); }
 .entry.next { opacity: .85; }
 
@@ -1036,6 +1052,21 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 :root[data-motion="reduce"] .flame-skin.fl-phoenix { animation: none; }
 @media (prefers-reduced-motion: reduce) { .flame-skin.fl-phoenix { animation: none; } }
 /* v1.52: warm-up sets planned in a saved workout */
+/* saved-workout editor: one exercise per row, one open at a time (OUR DESIGN, 25.12) */
+.rt-edit .stack > * { min-width: 0; }
+.rt-row { display: flex; align-items: center; gap: 2px; padding-block: 6px; }
+.rt-main { flex: 1; min-width: 0; min-height: 52px; display: grid; align-content: center; gap: 2px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: start; }
+.rt-name { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.rt-sub { line-height: 1.3; }
+.rt-row .icon-btn, .rt-open .ent-head .icon-btn { flex: none; background: transparent; box-shadow: none; border-color: transparent; }
+.rt-toggle svg { width: 18px; height: 18px; color: var(--text-mute); }
+.ent-card.rt-open { border-color: rgb(var(--accent-rgb) / .55); }
+.rt-open .ent-head { gap: 2px; }
+.rt-open .ent-setup { margin-block-end: var(--s-1); }
+.rt-more summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 44px; padding-inline: 4px; color: var(--accent); font-size: 14px; list-style: none; cursor: pointer; }
+.rt-more summary::-webkit-details-marker { display: none; }
+.rt-more summary svg { width: 16px; height: 16px; flex: none; }
+.rt-more[open] summary svg { transform: rotate(-90deg); }
 .warmup-box { display: grid; gap: var(--s-2); padding-block-start: 10px; }
 .warmup-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); align-items: end; }
 /* v1.52: morning reminder text editor */
@@ -1097,12 +1128,12 @@ body:has(main.live):has(#rest-root:not([hidden])) .tabbar { opacity: 0; translat
 :root { --slide: 56px; } :root[dir="rtl"] { --slide: -56px; }
 .screen-in, .screen-back { animation-duration: 380ms; }
 
-/* last time, under an open set: a quiet chip; tapping it fills the set */
-.set-prev { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-inline-start: 46px; padding: 0 12px; border: 0; border-radius: var(--r-pill);
-  background: transparent; color: var(--text-mute); font: inherit; font-size: 13px; }
-.set-prev-k { color: var(--text-mute); }
-.set-prev .num { color: var(--text-dim); font-weight: 700; }
+/* last time, inside the set's row (OUR DESIGN, 25.12): tapping it fills the set */
+.set-prev, .set-prev-done, .set-prev-none { min-width: 0; text-align: center; white-space: nowrap; font-size: 13px; color: var(--text-dim); }
+.set-prev { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; font: inherit; font-size: 13px; color: var(--text-dim); }
 .set-prev:active { background: rgb(var(--accent-rgb) / .12); }
+.set-prev-done, .set-prev-none { color: var(--text-mute); }
+@media (max-width: 350px) { .set-head, .set-row { column-gap: 4px; } .set-prev, .set-prev-done { font-size: 11.5px; } }
 /* finishing a set: the tick springs in, the row breathes once in the accent */
 .set-row.done .set-v.on { animation: tick-pop 460ms cubic-bezier(.3, 1.6, .5, 1) both; }
 @keyframes tick-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
