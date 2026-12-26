@@ -308,20 +308,6 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 /* ---------- history ---------- */
 .hist-row { text-decoration: none; color: inherit; }
 .hist-row .row-main { display: grid; min-width: 0; }
-/* an old workout, read-only (OUR DESIGN, 25.12): one line per set, "do again" stays in reach */
-.hist-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: var(--tap); }
-.hist-menu { background: transparent; box-shadow: none; border-color: transparent; }
-.hist-stats { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-3); margin-block: var(--s-3); }
-.hist-detail .stack > * { min-width: 0; }
-.hist-detail .ent-card > .ent-name { display: block; padding-block-end: 4px; }
-.hist-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-2); padding-block-end: 4px; }
-.hist-line { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: 32px; }
-.hist-n { font-size: 13px; font-weight: 700; color: var(--text-mute); text-align: center; }
-.hist-n.type-warmup { color: #ffc43d; } .hist-n.type-drop { color: #8cbcff; } .hist-n.type-failure { color: #ff8fa6; }
-.hist-v { font-weight: 700; text-align: start; }
-:root[dir="rtl"] .hist-v[dir="ltr"] { text-align: right; }
-.hist-pr { font-size: 12px; font-weight: 700; color: var(--accent); background: rgb(var(--accent-rgb) / .16); border-radius: var(--r-pill); padding: 2px 10px; }
-.hist-again { position: sticky; inset-block-end: calc(var(--tabbar-space) + 8px); z-index: 5; margin-block-start: var(--s-4); }
 .hist-set { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) 44px; gap: 6px; align-items: center; }
 .hist-set.no-weight { grid-template-columns: 40px minmax(0, 1fr) 44px; }
 .hist-set .icon-btn { width: 44px; height: 44px; border-radius: 12px; }
@@ -1052,21 +1038,6 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 :root[data-motion="reduce"] .flame-skin.fl-phoenix { animation: none; }
 @media (prefers-reduced-motion: reduce) { .flame-skin.fl-phoenix { animation: none; } }
 /* v1.52: warm-up sets planned in a saved workout */
-/* saved-workout editor: one exercise per row, one open at a time (OUR DESIGN, 25.12) */
-.rt-edit .stack > * { min-width: 0; }
-.rt-row { display: flex; align-items: center; gap: 2px; padding-block: 6px; }
-.rt-main { flex: 1; min-width: 0; min-height: 52px; display: grid; align-content: center; gap: 2px; padding: 0 4px; border: 0; background: none; color: var(--text); font: inherit; text-align: start; }
-.rt-name { font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.rt-sub { line-height: 1.3; }
-.rt-row .icon-btn, .rt-open .ent-head .icon-btn { flex: none; background: transparent; box-shadow: none; border-color: transparent; }
-.rt-toggle svg { width: 18px; height: 18px; color: var(--text-mute); }
-.ent-card.rt-open { border-color: rgb(var(--accent-rgb) / .55); }
-.rt-open .ent-head { gap: 2px; }
-.rt-open .ent-setup { margin-block-end: var(--s-1); }
-.rt-more summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 44px; padding-inline: 4px; color: var(--accent); font-size: 14px; list-style: none; cursor: pointer; }
-.rt-more summary::-webkit-details-marker { display: none; }
-.rt-more summary svg { width: 16px; height: 16px; flex: none; }
-.rt-more[open] summary svg { transform: rotate(-90deg); }
 .warmup-box { display: grid; gap: var(--s-2); padding-block-start: 10px; }
 .warmup-row { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2); align-items: end; }
 /* v1.52: morning reminder text editor */

@@ -6,7 +6,7 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import * as R from '../core/routines.mjs';
 import { previousPerformance } from '../core/workout.mjs';
 import { applyLastBars, cleanBar } from '../core/bars.mjs';
-import { barChip, barLabel } from './bar-picker.js';
+import { barChip } from './bar-picker.js';
 import { nextPlanDay, planDayId, templateRoutines, ROUTINE_TEMPLATES } from '../core/generator.mjs';
 import { suggestLoad, bestE1RM, stepFor } from '../core/progression.mjs';
 import { button, emptyState, exThumb, list, listRow, miniStepper, numberField, openSheet, showToast } from './components.js';
@@ -248,95 +248,30 @@ export function routineEditScreen(id) {
   // (or the old "#/routine/new") shows "not found"; the app's own "New workout" buttons create it (newRoutineAndOpen).
   if (!r) return h('main', { class: 'screen' }, emptyState({ icon: 'workout', title: t('routines.notfound'), body: '' }), h('a', { class: 'btn btn-secondary btn-block', href: '#/routines' }, t('routines.title')));
   const byId = data().byId;
-  const root = h('main', { class: 'screen rt-edit' });
+  const root = h('main', { class: 'screen' });
   const save = () => saveRoutine(r);
-  // One exercise per row, one open at a time (document item 5, 25.12). OUR DESIGN: the first one starts open;
-  // openId: undefined = the first, null = all closed. `more` remembers whose planned weight / warm-up part is open.
-  let openId;
-  const more = new Set();
-  const openOne = (id) => { openId = id; draw(); };
-
-  /** Move and delete (the three dots). */
-  function entryMenu(e, i, ex) {
-    const body = h('div');
-    const sh = openSheet({ title: nameOf(ex), content: body });
-    const act = (label, ic, fn, cls = '', iconCls = '') => h('button', { class: `row ${cls}`, type: 'button', onclick: () => { sh.close(); fn(); save(); draw(); } },
-      h('span', { class: 'row-icon' }, icon(ic, iconCls)), h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label })));
-    body.append(h('div', { class: 'list' },
-      i > 0 ? act(t('entry.up'), 'chevron', () => R.moveEntry(r, e.id, -1), '', 'up-chev') : null,
-      i < r.entries.length - 1 ? act(t('entry.down'), 'chevron', () => R.moveEntry(r, e.id, 1), '', 'down-chev') : null,
-      act(t('entry.remove'), 'trash', () => R.removeEntry(r, e.id), 'danger-row')));
-  }
-
-  /** Sets, reps and rest: tapping one of the three squares opens them all. */
-  function numbersSheet(e, ex) {
-    const body = h('div', { class: 'ms-grid' });
-    const sh = openSheet({ title: nameOf(ex), content: body });
-    const change = (patch) => {
-      const max = e.repsMax;
-      R.updateEntry(r, e.id, patch); save(); draw();
-      if (e.repsMax !== max && patch.repsMax === undefined) fill(); // a higher minimum pushes the maximum up
-    };
-    const fill = () => body.replaceChildren(
-      miniStepper({ label: t('routines.sets'), value: e.sets, min: 1, max: 10, onChange: (v) => change({ sets: v }) }),
-      miniStepper({ label: t('entry.rest'), value: e.restSec, min: 15, max: 600, step: 15, format: formatClock, onChange: (v) => change({ restSec: v }) }),
-      miniStepper({ label: t('routines.repsMin'), value: e.repsMin, min: 1, max: 60, onChange: (v) => change({ repsMin: v }) }),
-      miniStepper({ label: t('routines.repsMax'), value: e.repsMax, min: 1, max: 60, onChange: (v) => change({ repsMax: v }) }));
-    fill();
-    return sh;
-  }
-
-  const repsText = (e) => `${e.repsMin}-${e.repsMax}`;
-  /** "3 × 8-10 · rope · rest 1:00": the bar only when one was picked for this saved workout. */
-  function summaryOf(e, ex) {
-    const bar = ex && typeof e.bar === 'string' ? cleanBar(ex, e.bar) : null;
-    return [`${e.sets} × ${repsText(e)}`, bar ? barLabel(ex, bar) : null, t('routines.summary.rest', { rest: formatClock(e.restSec) })].filter(Boolean).join(' · ');
-  }
-  const moreText = (e) => t('routines.more', { list: [
-    e.weight != null ? t('routines.more.weightSet', { kg: e.weight }) : t('routines.more.weight'),
-    e.warmups?.length ? t('routines.more.warmupSet', { n: e.warmups.length }) : t('routines.more.warmup'),
-  ].join(', ') });
-
-  const dots = (e, i, ex) => h('button', { class: 'icon-btn rt-dots', type: 'button', 'aria-label': t('entry.menu'), onclick: () => entryMenu(e, i, ex) }, icon('more'));
-  const fact = (label, value, onClick) => h('button', { class: 'ent-fact', type: 'button', onclick: onClick }, h('span', { class: 'ent-fact-label', text: label }), h('span', { class: 'ent-fact-value num', dir: 'auto', text: value }));
-
-  function closedCard(e, i, ex) {
-    return h('section', { class: 'card ent-card rt-row' },
-      h('button', { class: 'rt-main', type: 'button', 'aria-expanded': 'false', onclick: () => openOne(e.id) },
-        h('span', { class: 'rt-name', text: nameOf(ex) }), h('span', { class: 'rt-sub row-sub num', text: summaryOf(e, ex) })),
-      dots(e, i, ex),
-      h('button', { class: 'icon-btn rt-toggle', type: 'button', tabindex: '-1', 'aria-hidden': 'true', onclick: () => openOne(e.id) }, icon('chevron', 'down-chev')));
-  }
-
-  function openCard(e, i, ex) {
-    const moreLabel = h('span', { text: moreText(e) });
-    const box = h('details', { class: 'rt-more', open: more.has(e.id) },
-      h('summary', {}, moreLabel, icon('chevron', 'down-chev')),
-      weightField(e, (v) => { R.updateEntry(r, e.id, { weight: v }); save(); moreLabel.textContent = moreText(e); }),
-      warmupBox(r, e, save, draw));
-    box.addEventListener('toggle', () => { if (box.open) more.add(e.id); else more.delete(e.id); });
-    return h('section', { class: 'card ent-card rt-open' },
-      h('header', { class: 'ent-head' },
-        ex ? h('a', { class: 'ent-name', href: `#/exercise/${ex.id}` }, nameOf(ex)) : h('span', { class: 'ent-name', text: nameOf(ex) }),
-        dots(e, i, ex),
-        h('button', { class: 'icon-btn rt-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': t('routines.collapse'), onclick: () => openOne(null) }, icon('chevron', 'up-chev'))),
-      h('div', { class: 'target-line ent-setup' },
-        ex ? barChip({ ex, cur: e.bar === undefined ? undefined : cleanBar(ex, e.bar), auto: true, onPick: (bar) => { R.setRoutineBar(r, e.id, ex, bar); save(); draw(); } }) : null,
-        h('div', { class: 'ent-facts' },
-          fact(t('routines.sets'), String(e.sets), () => numbersSheet(e, ex)),
-          fact(t('col.reps'), repsText(e), () => numbersSheet(e, ex)),
-          fact(t('entry.rest'), formatClock(e.restSec), () => numbersSheet(e, ex)))),
-      box);
-  }
-
   function draw() {
-    const y = window.scrollY;
     const name = h('input', { class: 'live-name routine-name', type: 'text', maxlength: 60, value: String(r.name ?? ''), placeholder: t('routines.namePlaceholder'), 'aria-label': t('routines.namePlaceholder') });
     name.addEventListener('input', () => { r.name = name.value; r.updatedMs = Date.now(); save(); });
     const folderChips = store.folders.length ? h('div', { class: 'chips-wrap', style: 'padding-block:8px' },
       [{ id: null, name: t('routines.noFolder') }, ...store.folders].map((f) => h('button', { type: 'button', class: 'chip chip-select', 'aria-pressed': String((r.folderId ?? null) === f.id), onclick: () => { R.moveToFolder(r, f.id); save(); draw(); } }, f.name))) : null;
-    const opened = openId === undefined ? r.entries[0]?.id : openId;
-    const cards = r.entries.map((e, i) => (e.id === opened ? openCard : closedCard)(e, i, byId[e.exerciseId]));
+    const cards = r.entries.map((e, i) => {
+      const ex = byId[e.exerciseId];
+      return h('section', { class: 'card ent-card' },
+        h('header', { class: 'ent-head' }, h('a', { class: 'ent-name', href: `#/exercise/${ex.id}` }, nameOf(ex)),
+          h('div', { class: 'ent-actions' },
+            h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('entry.up'), disabled: i === 0, onclick: () => { R.moveEntry(r, e.id, -1); save(); draw(); } }, icon('chevron', 'up-chev')),
+            h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('entry.down'), disabled: i === r.entries.length - 1, onclick: () => { R.moveEntry(r, e.id, 1); save(); draw(); } }, icon('chevron', 'down-chev')),
+            h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('entry.remove'), onclick: () => { R.removeEntry(r, e.id); save(); draw(); } }, icon('trash')))),
+        barChip({ ex, cur: e.bar === undefined ? undefined : cleanBar(ex, e.bar), auto: true, onPick: (bar) => { R.setRoutineBar(r, e.id, ex, bar); save(); draw(); } }),
+        h('div', { class: 'ms-grid' },
+          miniStepper({ label: t('routines.sets'), value: e.sets, min: 1, max: 10, onChange: (v) => { R.updateEntry(r, e.id, { sets: v }); save(); } }),
+          miniStepper({ label: t('routines.repsMin'), value: e.repsMin, min: 1, max: 60, onChange: (v) => { R.updateEntry(r, e.id, { repsMin: v }); save(); } }),
+          miniStepper({ label: t('routines.repsMax'), value: e.repsMax, min: 1, max: 60, onChange: (v) => { R.updateEntry(r, e.id, { repsMax: v }); save(); } }),
+          miniStepper({ label: t('entry.rest'), value: e.restSec, min: 15, max: 600, step: 15, format: formatClock, onChange: (v) => { R.updateEntry(r, e.id, { restSec: v }); save(); } })),
+        weightField(e, (v) => { R.updateEntry(r, e.id, { weight: v }); save(); }),
+        warmupBox(r, e, save, draw));
+    });
     const notes = h('textarea', { class: 'notes-input', rows: 3, maxlength: 2000, placeholder: t('routines.notes'), 'aria-label': t('routines.notes') }, r.notes ?? '');
     notes.addEventListener('input', () => { r.notes = R.cleanRoutineNote(notes.value); save(); });
     root.replaceChildren(
@@ -344,14 +279,13 @@ export function routineEditScreen(id) {
       h('div', { class: 'field-box routine-name-box' }, name), folderChips,
       h('div', { class: 'stack', style: 'padding-block-start:12px' },
         cards.length ? cards : [emptyState({ icon: 'workout', title: t('routines.edit.empty.title'), body: t('routines.edit.empty.body') })],
-        button({ label: t('live.addExercise'), variant: 'secondary', icon: 'workout', block: true, onClick: () => openExercisePicker({ title: t('pick.title'), onPick: (list) => { const at = r.entries.length; R.addToRoutine(r, list); openId = r.entries[at]?.id ?? openId; save(); draw(); } }) }),
+        button({ label: t('live.addExercise'), variant: 'secondary', icon: 'workout', block: true, onClick: () => openExercisePicker({ title: t('pick.title'), onPick: (list) => { R.addToRoutine(r, list); save(); draw(); } }) }),
         notes,
         button({ label: t('routines.startNow'), block: true, icon: 'bolt', onClick: () => { if (r.entries.length) startFromRoutine(r); } }),
         shareButton(() => r.name || t('routines.untitled'), () => r.entries),
         h('div', { class: 'btn-pair' },
           button({ label: t('routines.duplicate'), variant: 'secondary', onClick: async () => { const c = R.duplicateRoutine(r, Date.now(), ` ${t('routines.copy')}`); await saveRoutine(c); go(`#/routine/${c.id}`); } }),
           button({ label: t('common.delete'), variant: 'danger', onClick: async () => { await confirmDelete(r); if (!store.routines.some((x) => x.id === r.id)) go('#/routines'); } }))));
-    window.scrollTo(0, y);
   }
   draw();
   root._dispose = () => { if (!String(r.name ?? '').trim() && !r.entries.length) deleteRoutine(r.id); };

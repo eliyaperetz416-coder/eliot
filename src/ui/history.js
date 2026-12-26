@@ -1,12 +1,12 @@
-// Workout history: list; one workout opens read-only; edit (ratings recalculated), save as a saved workout and delete are in its menu.
+// Workout history (inside Profile): list, open, edit (ratings recalculated), delete with confirmation.
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
 import { wodHistoryDetail, wodHistoryLine } from './wods.js';
 import { tierFor } from '../core/ranks.mjs';
-import { entryBar, cleanBar, barsFor } from '../core/bars.mjs';
-import { barChip, barLabel } from './bar-picker.js';
+import { entryBar, cleanBar } from '../core/bars.mjs';
+import { barChip } from './bar-picker.js';
 import { button, emptyState, openSheet, showToast } from './components.js';
 import { data } from './data.js';
 import { startAgain, saveAsRoutine } from './routines.js';
@@ -35,20 +35,18 @@ export function historyDetailScreen(id) {
   if (orig?.wod) return wodHistoryDetail(orig);
   const byId = data().byId;
   if (!orig) return h('main', { class: 'screen' }, emptyState({ icon: 'history', title: t('hist.notfound'), body: '' }), h('a', { class: 'btn btn-secondary btn-block', href: '#/history' }, t('hist.title')));
-  let w = structuredClone(orig);
-  // Read first, edit only when asked (document item 12, 25.12). Edit, save-as-saved-workout and delete are behind the three dots.
-  let editing = false, kept = false;
-  const root = h('main', { class: 'screen hist-detail' });
+  const w = structuredClone(orig);
+  let dirty = false;
   const body = h('div', { class: 'stack' });
   const save = button({ label: t('common.save'), block: true, disabled: true, onClick: async () => {
     const list = store.workouts.map((x) => (x.id === id ? w : structuredClone(x)));
     w.entries = w.entries.filter((e) => e.sets.length);
     await commitHistory(list);
-    save.disabled = true;
+    dirty = false; save.disabled = true;
     showToast({ message: t('hist.saved') });
     location.hash = '#/history';
   } });
-  const mark = () => { save.disabled = !w.entries.some((e) => e.sets.length); };
+  const mark = () => { dirty = true; save.disabled = !w.entries.some((e) => e.sets.length); };
 
   function setLine(entry, s) {
     const ex = byId[entry.exerciseId];
@@ -78,44 +76,15 @@ export function historyDetailScreen(id) {
     return barChip({ ex, cur: entryBar(entry, ex), extra: 'bar-tag', onPick: (bar) => { const b = cleanBar(ex, bar); entry.bar = b; mark(); draw(); } });
   }
 
-  function drawEdit() {
+  function draw() {
     body.replaceChildren(...w.entries.filter((e) => e.sets.length).map((entry) => h('section', { class: 'card ent-card' },
       h('a', { class: 'ent-name', href: `#/exercise/${entry.exerciseId}` }, nameOf(byId[entry.exerciseId])),
       barTag(entry),
       entry.sets.map((s) => setLine(entry, s)))));
-    const none = !w.entries.some((e) => e.sets.length);
-    if (none) body.replaceChildren(h('p', { class: 'row-sub', text: t('hist.nosets') }));
-    cancel.hidden = false;
-    delInEdit.hidden = !none;
+    if (!w.entries.some((e) => e.sets.length)) body.replaceChildren(h('p', { class: 'row-sub', text: t('hist.nosets') }));
   }
-
-  /** One set in one line: "50 × 10", "45 s", "12 reps". */
-  function setText(ex, s) {
-    if (ex?.type === 'time') return { text: `${s.reps ?? 0} ${t('col.sec.short')}` };
-    if (ex?.type === 'cardio') return { text: `${formatNum((s.reps ?? 0) / 60, 1)} ${t('col.min.short')}` };
-    if (Number(s.weight) > 0) return { text: `${ex?.type === 'bodyweight' ? '+' : ''}${formatKg(s.weight)} × ${s.reps ?? 0}`, ltr: true };
-    return { text: `${s.reps ?? 0} ${t('col.reps')}` };
-  }
-
-  function readCard(entry) {
-    const ex = byId[entry.exerciseId];
-    const bar = ex && barsFor(ex).length ? barLabel(ex, entryBar(entry, ex)) : null;
-    let n = 0;
-    return h('section', { class: 'card ent-card hist-card' },
-      h('div', { class: 'hist-card-head' },
-        h('a', { class: 'ent-name', href: `#/exercise/${entry.exerciseId}` }, nameOf(ex)),
-        bar ? h('span', { class: 'hist-bar row-sub', text: bar }) : null),
-      entry.sets.map((s) => {
-        if (s.type !== 'warmup') n++;
-        const v = setText(ex, s);
-        return h('div', { class: 'hist-line' },
-          h('span', { class: `hist-n num type-${s.type}`, 'aria-label': `${t('col.set')}: ${t(`settype.${s.type}`)}`, text: s.type === 'normal' ? String(n) : { warmup: 'W', drop: 'D', failure: 'F' }[s.type] }),
-          h('span', { class: 'hist-v num', dir: v.ltr ? 'ltr' : 'auto', text: v.text }),
-          s.type !== 'warmup' && (s.prAllTime || s.prWeekly) ? h('span', { class: 'hist-pr', text: t('hist.prTag') }) : null);
-      }));
-  }
-
-  const confirmDelete = () => {
+  draw();
+  const del = button({ label: t('common.delete'), variant: 'danger', icon: 'trash', block: true, onClick: () => {
     const sh = openSheet({ title: t('hist.delete.title'), content: h('div', { class: 'stack' }, h('p', { text: t('hist.delete.confirm') }),
       button({ label: t('common.delete'), variant: 'danger', block: true, onClick: async () => {
         sh.close();
@@ -123,52 +92,20 @@ export function historyDetailScreen(id) {
         showToast({ message: t('hist.deleted') });
         location.hash = '#/history';
       } }), button({ label: t('common.cancel'), variant: 'secondary', block: true, onClick: () => sh.close() })) });
-  };
+  } });
   // OUR DESIGN (24.12): an old workout can be done again, or kept as one of your saved workouts
-  const menu = () => {
-    const act = (label, ic, fn, cls = '', disabled = false) => h('button', { class: `row ${cls}`, type: 'button', disabled, onclick: () => { sh.close(); fn(); } },
-      h('span', { class: 'row-icon' }, icon(ic)), h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label })));
-    const content = h('div', { class: 'list' },
-      act(t('hist.edit'), 'edit', () => { editing = true; draw(); window.scrollTo(0, 0); }),
-      act(t('hist.asroutine'), 'workout', async () => {
-        kept = true; // one saved workout per visit, not one per tap
-        if (!(await saveAsRoutine(w, orig.name || t('hist.asroutine.name', { date: formatDate(orig.startedMs) })))) kept = false;
-      }, 'hist-keep', kept),
-      act(t('common.delete'), 'trash', confirmDelete, 'danger-row'));
-    const sh = openSheet({ title: orig.name || formatDate(orig.startedMs), content });
-  };
-
-  const cancel = button({ label: t('common.cancel'), variant: 'secondary', block: true, onClick: () => { w = structuredClone(orig); editing = false; save.disabled = true; draw(); window.scrollTo(0, 0); } });
-  const delInEdit = button({ label: t('common.delete'), variant: 'danger', icon: 'trash', block: true, onClick: confirmDelete });
-
-  function draw() {
-    const stats = orig.stats ?? {};
-    const fact = (label, value) => h('span', { class: 'ent-fact' }, h('span', { class: 'ent-fact-label', text: label }), h('span', { class: 'ent-fact-value num', dir: 'auto', text: value }));
-    const head = [
-      h('div', { class: 'hist-top' },
-        h('a', { class: 'back-link', href: '#/history' }, icon('chevron', 'chev back-chev'), t('hist.title')),
-        editing ? null : h('button', { class: 'icon-btn hist-menu', type: 'button', 'aria-label': t('hist.menu'), onclick: menu }, icon('more'))),
-      h('h1', { class: 'ex-title', text: orig.name || formatDate(orig.startedMs) }),
-      h('p', { class: 'ex-title-alt num', text: formatDateTime(orig.startedMs) }),
-    ];
-    if (editing) {
-      drawEdit();
-      root.replaceChildren(...head, body, h('p', { class: 'row-sub', text: t('hist.recalc') }),
-        h('div', { class: 'stack', style: 'padding-block-start:12px' }, save, cancel, delInEdit));
-      return;
-    }
-    const entries = w.entries.filter((e) => e.sets.length);
-    root.replaceChildren(...head, ...[
-      h('div', { class: 'ent-facts hist-stats' },
-        fact(t('hist.stat.time'), formatDuration(stats.durationSec ?? 0)),
-        fact(t('hist.stat.volume'), `${formatNum(stats.volume ?? 0, 0)} ${t('unit.kg')}`),
-        fact(t('hist.stat.prs'), String(stats.prs ?? 0))),
-      orig.notes ? h('p', { class: 'ent-notes', text: orig.notes }) : null,
-      h('div', { class: 'stack' }, entries.length ? entries.map(readCard) : h('p', { class: 'row-sub', text: t('hist.nosets') })),
-      button({ label: t('hist.again'), icon: 'refresh', block: true, onClick: () => startAgain(w) }),
-    ].filter(Boolean));
-    root.lastChild.classList.add('hist-again');
-  }
-  draw();
-  return root;
+  const again = button({ label: t('hist.again'), variant: 'secondary', icon: 'refresh', block: true, onClick: () => startAgain(w) });
+  const keep = button({ label: t('hist.asroutine'), variant: 'secondary', icon: 'workout', block: true, onClick: async () => {
+    keep.disabled = true; // one saved workout per visit, not one per tap
+    if (!(await saveAsRoutine(w, orig.name || t('hist.asroutine.name', { date: formatDate(orig.startedMs) })))) keep.disabled = false;
+  } });
+  const stats = orig.stats ?? {};
+  return h('main', { class: 'screen' },
+    h('a', { class: 'back-link', href: '#/history' }, icon('chevron', 'chev back-chev'), t('hist.title')),
+    h('h1', { class: 'ex-title', text: orig.name || formatDate(orig.startedMs) }),
+    h('p', { class: 'ex-title-alt num', text: `${formatDateTime(orig.startedMs)} · ${formatDuration(stats.durationSec ?? 0)} · ${formatNum(stats.volume ?? 0, 0)} ${t('unit.kg')}` }),
+    orig.notes ? h('p', { class: 'ent-notes', text: orig.notes }) : null,
+    h('div', { class: 'stack hist-actions', style: 'padding-block-end:12px' }, again, keep),
+    body, h('p', { class: 'row-sub', text: t('hist.recalc') }),
+    h('div', { class: 'stack', style: 'padding-block-start:12px' }, save, del));
 }
