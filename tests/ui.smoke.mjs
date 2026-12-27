@@ -518,14 +518,19 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/profile`);
     await page.waitForSelector('main .profile-hero');
     assert.equal(await page.locator('.profile-records').count(), 0, 'no "My records" card');
-    // last time under each open set; a tap fills the set with it
+    // last time inside each set's row; a tap fills the set with it
     await page.goto(`${base}#/workout`);
     await startEmpty(page);
     await addExercise(page, 'barbell bench press');
     await page.waitForSelector('.set-prev');
     assert.match(await page.textContent('.set-prev .num'), /100 × 5/);
+    assert.equal(await page.locator('.set-row .set-prev').count(), await page.locator('.set-prev').count(), 'last time is part of the row');
     await page.locator('.set-prev').first().click();
     await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '100');
+    await page.locator('.set-row .set-v').first().click();
+    await page.waitForSelector('.set-row.done .set-prev-done');
+    assert.match(await page.textContent('.set-row.done .set-prev-done'), /100 × 5/, 'a ticked set still shows last time');
+    assert.equal(await page.locator('.set-row.done .set-prev').count(), 0, 'and a stray tap cannot change what was done');
     // tapping the rest bar opens the big ring timer; the chevron closes it
     await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).startRestTimer(90, 'x'));
     await page.click('.rest-bar .rest-mid');
@@ -566,7 +571,8 @@ for (const lang of ['he', 'en']) {
     await page.click('.live-actions .btn-secondary');
     await addExercise(page, 'barbell squat');
     await page.waitForSelector('.live-bar');
-    assert.equal(await page.locator('.col-prev, .set-prev').count(), 0, 'no "previous" column: the last numbers are the placeholders');
+    assert.equal(await page.locator('.set-prev, .set-prev-done').count(), 0, 'no history for these exercises: the column shows a dash');
+    assert.ok(await page.locator('.set-row .set-prev-none').count() > 0);
     const sets = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets.length);
     for (let i = 0; i < sets; i++) await logSet(page, 0, 150, 5, i);
     assert.ok(await page.locator('.ent-card').first().locator('.set-fb.flash').count() >= 1, 'the last set shows its feedback too, before the exercise folds');
@@ -1572,6 +1578,13 @@ for (const lang of ['he', 'en']) {
     await page.waitForTimeout(250);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets[0].weight);
     assert.equal(stored, 100, 'the set stores exactly what you typed');
+    // plates are shown only under the set you are on, and move with it to the next set
+    const wraps = page.locator('.ent-card .set-wrap');
+    assert.equal(await wraps.nth(0).locator('.set-plates').count(), 0, 'a ticked set no longer shows plates');
+    await wraps.nth(1).locator('.set-input').nth(0).fill('100');
+    await page.waitForFunction(() => /20 \+ 20/.test(document.querySelector('.set-plates')?.textContent ?? ''));
+    assert.equal(await page.locator('.ent-card .set-plates').count(), 1, 'only one set shows plates');
+    assert.equal(await wraps.nth(1).locator('.set-plates').count(), 1, 'and it is the next set');
     // a lighter bar changes the plates, not the weight
     await chip.click();
     await page.waitForSelector('#wb-input');

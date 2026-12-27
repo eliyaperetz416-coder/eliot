@@ -127,37 +127,47 @@ export function liveScreen() {
     return barChip({ ex, cur: entryBar(entry, ex), onPick: (bar) => { W.setEntryBar(w, entry.id, ex, bar); refreshDone(); } });
   };
 
-  function setRow(entry, ex, s, workingNo) {
+  function setRow(entry, ex, s, workingNo, current) {
     const L = layoutOf(ex);
     const p = prevOf(entry)[s.idx];
     const factor = handFactor(ex, getSettings().dumbbellTotal); // dumbbells: type both together, stored per hand
     const pb = plateBase(ex, baseOf(ex.id));
-    const platesEl = h('div', { class: 'set-plates row-sub num', 'aria-live': 'polite' });
-    const drawPlates = () => { const txt = factor === 2 ? (s.weight > 0 ? t('plates.hand', { n: formatKg(s.weight) }) : '') : platesText(s.weight, pb); platesEl.textContent = txt; platesEl.hidden = !txt; };
+    // Plates only under the set you are on (document item 3, 25.12). OUR DESIGN: they follow the number in the box,
+    // typed or grey ("last time"), which is what the tick would save.
+    const platesEl = current && L.weight && (pb != null || factor === 2) ? h('div', { class: 'set-plates row-sub num', 'aria-live': 'polite' }) : null;
+    const drawPlates = () => {
+      if (!platesEl) return;
+      const kg = s.weight ?? p?.weight;
+      const txt = factor === 2 ? (kg > 0 ? t('plates.hand', { n: formatKg(kg) }) : '') : platesText(kg, pb);
+      platesEl.textContent = txt; platesEl.hidden = !txt;
+    };
     drawPlates();
     const done = s.done;
     const typeBtn = h('button', { class: `set-num type-${s.type}`, type: 'button', 'aria-label': `${t('col.set')} ${s.idx + 1}: ${t(`settype.${s.type}`)}`, onclick: () => typeSheet(entry, s) }, s.type === 'normal' ? String(workingNo) : LETTER[s.type]);
     const setNum = (field, v) => { W.setField(w, entry.id, s.idx, field, v); if (field === 'reps' && L.minutes && s.reps != null) s.reps = Math.round(s.reps * 60); save(); };
     const pr = done && s.type !== 'warmup' ? (s.prAllTime ? 'fb.pr.all' : s.prWeekly ? 'fb.pr.week' : s.prFirst ? 'fb.pr.first' : null) : null; // the same records the feedback line names
     if (pr) { typeBtn.append(h('span', { class: 'pr-mark', 'aria-hidden': 'true' }, icon('trophy'))); typeBtn.setAttribute('aria-label', `${typeBtn.getAttribute('aria-label')}, ${t(pr)}`); }
-    const cells = [typeBtn];
+    // "last time" sits inside the row (document item 2, 25.12): tap it to fill this set. A ticked set only shows it, so a stray tap cannot change what you did.
+    const prevTxt = p && p.reps != null ? (L.weight && Number(p.weight) > 0 ? t('live.prev.kg', { kg: formatKg(shownKg(p.weight, factor)), reps: repsShown(ex, p.reps) }) : t('live.prev.reps', { reps: repsShown(ex, p.reps) })) : null;
+    const fill = () => {
+      if (L.weight && Number(p.weight) > 0) W.setField(w, entry.id, s.idx, 'weight', String(p.weight));
+      W.setField(w, entry.id, s.idx, 'reps', String(p.reps)); save(); haptic('light'); rerender();
+    };
+    const prevCell = !prevTxt ? h('span', { class: 'set-prev-none', text: '–' })
+      : done ? h('span', { class: 'set-prev-done num', dir: 'ltr', text: prevTxt })
+        : h('button', { class: 'set-prev', type: 'button', 'aria-label': t('live.prev.aria', { set: prevTxt }), onclick: fill }, h('span', { class: 'num', dir: 'ltr', text: prevTxt }));
+    const cells = [typeBtn, prevCell];
     const typedNow = shownKg(s.weight, factor);
     if (L.weight) cells.push(numInput({ value: typedNow == null ? '' : String(typedNow), placeholder: p && Number(p.weight) > 0 ? formatKg(shownKg(p.weight, factor)) : '', label: t(L.weightLabel), onInput: (v) => { const n = v === '' ? null : Number(String(v).replace(',', '.')); setNum('weight', n == null || !Number.isFinite(n) ? '' : String(storedKg(n, factor))); drawPlates(); }, onChange: () => s.done && refreshDone() }));
+    else cells.push(h('span'));
     cells.push(numInput({ value: repsShown(ex, s.reps), placeholder: p?.reps != null ? repsShown(ex, p.reps) : '', integer: !L.minutes, label: t(L.repsLabel), onInput: (v) => setNum('reps', v), onChange: () => s.done && refreshDone() }));
-    if (!L.weight) cells.splice(1, 0, h('span'));
     const vBtn = h('button', { class: `set-v${done ? ' on' : ''}`, type: 'button', 'aria-pressed': String(done), 'aria-label': t('set.done'), onclick: () => toggle(entry, ex, s, p) }, icon('check'));
     const key = `${entry.id}:${s.idx}`;
     const row = h('div', { class: `set-row${done ? ' done' : ''}${L.weight ? '' : ' no-weight'}`, 'data-set': key }, cells, vBtn);
     const left = flash?.key === key ? flash.until - Date.now() : 0;
     const fb = done && left > 0 ? (s.type !== 'warmup' ? feedbackLine(ex, s) : h('div', { class: 'set-fb muted', text: t('fb.warmup') })) : null;
     if (fb) { fb.classList.add('flash'); setTimeout(() => fb.remove(), left); } // removed in place: a redraw would steal the focus from the next set's input
-    // "last time" under an open set, like the best trackers (design round 5, OUR DESIGN): tap it to fill this set with it
-    const prevTxt = !done && p && p.reps != null ? (L.weight && Number(p.weight) > 0 ? t('live.prev.kg', { kg: formatKg(shownKg(p.weight, factor)), reps: repsShown(ex, p.reps) }) : t('live.prev.reps', { reps: repsShown(ex, p.reps) })) : null;
-    const prevBtn = prevTxt ? h('button', { class: 'set-prev', type: 'button', 'aria-label': t('live.prev.aria', { set: prevTxt }), onclick: () => {
-      if (L.weight && Number(p.weight) > 0) W.setField(w, entry.id, s.idx, 'weight', String(p.weight));
-      W.setField(w, entry.id, s.idx, 'reps', String(p.reps)); save(); haptic('light'); rerender();
-    } }, h('span', { class: 'set-prev-k', text: t('live.prev') }), h('span', { class: 'num', dir: 'ltr', text: prevTxt })) : null;
-    return h('div', { class: 'set-wrap' }, row, prevBtn, L.weight && (pb != null || factor === 2) ? platesEl : null, fb);
+    return h('div', { class: 'set-wrap' }, row, platesEl, fb);
   }
 
   function toggle(entry, ex, s, p) {
@@ -224,7 +234,8 @@ export function liveScreen() {
     const inSS = !!entry.supersetGroup;
     const ssFirst = inSS && prevE?.supersetGroup !== entry.supersetGroup, ssLast = inSS && nextE?.supersetGroup !== entry.supersetGroup;
     let workingNo = 0;
-    const rows = entry.sets.map((s) => { if (s.type !== 'warmup') workingNo++; return setRow(entry, ex, s, workingNo); });
+    const current = entry.sets.find((s) => !s.done); // the set you are on
+    const rows = entry.sets.map((s) => { if (s.type !== 'warmup') workingNo++; return setRow(entry, ex, s, workingNo, s === current); });
     const working = entry.sets.filter((x) => x.type !== 'warmup');
     const allDone = working.length > 0 && working.every((x) => x.done);
     // OUR DESIGN (2026-12-24): one box under the name. The bar on top, then equal squares: reps, rest, which weight to type.
@@ -246,7 +257,7 @@ export function liveScreen() {
       noteOf(ex.id) ? h('p', { class: 'ent-pnote', text: noteOf(ex.id) }) : null,
       entry.notes ? h('p', { class: 'ent-notes', text: entry.notes }) : null,
       h('div', { class: `set-head${L.weight ? '' : ' no-weight'}` },
-        h('span', { text: t('col.set') }), L.weight ? h('span', { text: t(L.weightLabel) }) : h('span'), h('span', { text: t(L.repsLabel) }), h('span')),
+        h('span', { text: t('col.set') }), h('span', { text: t('col.prev') }), L.weight ? h('span', { text: t(L.weightLabel) }) : h('span'), h('span', { text: t(L.repsLabel) }), h('span')),
       rows,
       h('button', { class: 'btn btn-ghost btn-block add-set', type: 'button', onclick: () => { if (!W.addSet(w, entry.id)) { showToast({ message: t('live.maxSets') }); return; } save(); rerender(); } }, icon('check'), t('live.addSet')));
   }

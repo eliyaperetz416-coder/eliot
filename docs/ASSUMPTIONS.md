@@ -666,3 +666,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A phone notification when a new version is out (Elia, 24.12)
 - **OUR DESIGN.** The message goes only to someone who said yes. People whose notifications are already on are asked once, a few seconds after the app opens on Today (never during a workout); closing the question counts as no. The Notifications window has an "App updates" switch, and "All notifications: no" switches it off too. The server keeps one thing: the language to write in, or nothing. One message per version and never two within 20 hours; it is sent by hand after the new version is checked live. A phone that is not reachable gets it for up to a day.
+
+## The set row on the workout screen (25.12)
+- **OUR DESIGN.** On the workout screen "Previous" (the last time) sits inside each set's row; a tap on it fills a set that is not ticked yet. The plates per side are shown only under the set you are on, and follow the number in the box, typed or grey.
