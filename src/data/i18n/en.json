@@ -1298,7 +1298,6 @@
   "set.busy.normal": "Normal",
   "set.busy.busy": "Busy",
   "set.busy.hint": "Adds waiting time for machines and bars to the workout length. The length also learns from how long your own workouts take.",
-  "live.prev": "Last time",
   "live.prev.kg": "{kg} × {reps}",
   "live.prev.reps": "× {reps}",
   "live.prev.aria": "Last time: {set}. Tap to fill this set",

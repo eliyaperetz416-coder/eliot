@@ -674,3 +674,6 @@ OUR DESIGN.
 - The first-run question is titled "Turn on notifications?" and lists what the button turns on. The crew line appears only for someone who is already in a crew.
 - When the phone blocks notifications, the notifications window says so and where to allow them.
 - The morning reminder stays daily, also on days with nothing planned (Elia's choice).
+
+## The set row on the workout screen (25.12)
+- **OUR DESIGN.** On the workout screen "Previous" (the last time) sits inside each set's row; a tap on it fills a set that is not ticked yet. The plates per side are shown only under the set you are on, and follow the number in the box, typed or grey.
