@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.62.0",
+  "he": [
+   "מסך אימון מסודר יותר, סיכום שנה בסוף השנה, יעד אישי לכל תרגיל ותזכורת לגבות את האימונים. אפשר גם לקבל התראה כשיש עדכון חדש."
+  ],
+  "en": [
+   "A tidier workout screen, a year summary at the end of the year, a personal goal for each exercise and a backup reminder. You can also get a notification when a new version is out."
+  ]
+ },
+ {
   "v": "1.61.8",
   "he": [
    "תיקוני אבטחה שמצא צוות הבדיקה שלנו."
