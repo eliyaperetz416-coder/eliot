@@ -1,0 +1,16 @@
+create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create schema extensions; create extension pgcrypto with schema extensions;
+create schema auth;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text, raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), last_sign_in_at timestamptz);
+create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create or replace function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+grant usage on schema auth, extensions to anon, authenticated; grant execute on all functions in schema auth to anon, authenticated;
+create schema net; create table net.calls (id bigserial, url text, body jsonb, at timestamptz default now());
+create or replace function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ insert into net.calls(url, body) values (url, body) returning id $$;
+create table net._http_response (id bigint, status_code int, content text, created timestamptz default now(), timed_out bool, error_msg text);
+create schema cron; create table cron.job (jobid serial, jobname text, schedule text, command text);
+create or replace function cron.schedule(n text, s text, c text) returns int language sql as $$ insert into cron.job(jobname, schedule, command) values (n, s, c) returning jobid $$;
+create or replace function cron.unschedule(n text) returns bool language sql as $$ delete from cron.job where jobname = n returning true $$;
+create schema vault; create table vault.secrets (name text primary key, secret text);
+create view vault.decrypted_secrets as select name, secret as decrypted_secret from vault.secrets;
+create or replace function vault.create_secret(s text, n text, d text default '') returns uuid language sql as $$ insert into vault.secrets values (n, s) returning gen_random_uuid() $$;
