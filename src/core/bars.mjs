@@ -1,30 +1,28 @@
-// Bar or handle per exercise (OUR DESIGN, Elia 2026-12-22). Pure.
-// An exercise entry in a workout can say which bar or handle was used (`entry.bar`, an id from BARS). Records, "last time" numbers and
-// the PR flags are kept per bar. The overall rank is NOT changed by this file: it still reads one best rating per exercise.
-// No bar chosen (`entry.bar` missing) = the exercise's own standard bar: every record saved before this feature stays there.
-// For free-weight exercises the standard bar is the Olympic bar, so the Olympic bar is never stored (it is the "no bar" bucket).
+// Bar or handle per exercise: the CHOICE was removed (Elia 2026-12-27, OUR DESIGN). Nothing on screen reads or writes it any more.
+// This file stays for the sets already logged with a bar (and for phones on an older version): `entry.bar` is kept as it is, those sets
+// keep their rating (the hex and safety bar thresholds below) and their record marks. No data is rewritten and no rank moves.
 
 /** kind: 'cable' = an attachment on a cable machine, 'free' = a barbell. std = the standard bar of its kind (stored as "no bar"). */
 export const BARS = Object.freeze([
   // cable attachments
-  { id: 'cb-rope', kind: 'cable', nameEn: 'Rope', nameHe: 'חבל' },
-  { id: 'cb-straight', kind: 'cable', nameEn: 'Short straight bar', nameHe: 'מוט ישר קצר' },
-  { id: 'cb-ez', kind: 'cable', nameEn: 'EZ bar (cable)', nameHe: 'מוט EZ (בכבל)' },
-  { id: 'cb-v', kind: 'cable', nameEn: 'V handle', nameHe: 'ידית V' },
-  { id: 'cb-single', kind: 'cable', nameEn: 'Single handle', nameHe: 'ידית יד אחת' },
-  { id: 'cb-wide', kind: 'cable', nameEn: 'Wide pulley bar', nameHe: 'מוט פולי רחב' },
-  { id: 'cb-neutral', kind: 'cable', nameEn: 'Neutral-grip pulley bar', nameHe: 'מוט פולי באחיזה ניטרלית' },
-  { id: 'cb-vtri', kind: 'cable', nameEn: 'V triceps bar', nameHe: 'מוט V לפשיטת מרפקים' },
-  { id: 'cb-multi', kind: 'cable', nameEn: 'Multi-grip handle', nameHe: 'ידית רב-אחיזה' },
-  { id: 'cb-ankle', kind: 'cable', nameEn: 'Ankle strap', nameHe: 'רצועת קרסול' },
+  { id: 'cb-rope', kind: 'cable' },
+  { id: 'cb-straight', kind: 'cable' },
+  { id: 'cb-ez', kind: 'cable' },
+  { id: 'cb-v', kind: 'cable' },
+  { id: 'cb-single', kind: 'cable' },
+  { id: 'cb-wide', kind: 'cable' },
+  { id: 'cb-neutral', kind: 'cable' },
+  { id: 'cb-vtri', kind: 'cable' },
+  { id: 'cb-multi', kind: 'cable' },
+  { id: 'cb-ankle', kind: 'cable' },
   // free-weight bars
-  { id: 'fw-olympic', kind: 'free', std: true, nameEn: 'Olympic bar', nameHe: 'מוט אולימפי' },
-  { id: 'fw-ez', kind: 'free', nameEn: 'EZ bar', nameHe: 'מוט EZ' },
-  { id: 'fw-hex', kind: 'free', nameEn: 'Hex (trap) bar', nameHe: 'מוט משושה' },
-  { id: 'fw-swiss', kind: 'free', nameEn: 'Swiss (multi-grip) bar', nameHe: 'מוט שוויצרי (רב-אחיזה)' },
-  { id: 'fw-safety', kind: 'free', nameEn: 'Safety squat bar', nameHe: 'מוט בטיחות לסקוואט' },
-  { id: 'fw-cambered', kind: 'free', nameEn: 'Cambered bar', nameHe: 'מוט קמור' },
-  { id: 'fw-duffalo', kind: 'free', nameEn: 'Duffalo (bent) bar', nameHe: 'מוט דאפלו' },
+  { id: 'fw-olympic', kind: 'free', std: true },
+  { id: 'fw-ez', kind: 'free' },
+  { id: 'fw-hex', kind: 'free' },
+  { id: 'fw-swiss', kind: 'free' },
+  { id: 'fw-safety', kind: 'free' },
+  { id: 'fw-cambered', kind: 'free' },
+  { id: 'fw-duffalo', kind: 'free' },
 ]);
 
 const BAR_BY_ID = new Map(BARS.map((b) => [b.id, b]));
@@ -76,7 +74,7 @@ const FREE = {
 // A bar or handle already named in the exercise ("Rope Straight-Arm Pulldown", "EZ-Bar Curl", "T-Bar Row", "One-Arm ...") is not a choice.
 const NAMED = /\b(rope|v-bar|ez|t-bar|one[- ]arm|single|handle|hex|trap[- ]bar|smith|sumo|dumbbell|zercher|jefferson|hanging|sissy|guillotine|neck press|overhead squat)\b/i;
 
-/** The bars that fit an exercise, in the order the picker shows them. [] = no choice for this exercise. */
+/** The bars that fit an exercise. [] = none. Used to check a stored value. */
 export function barsFor(ex) {
   if (!ex || typeof ex !== 'object' || ex.type !== 'weight' || ex.ranked === false) return [];
   if (NAMED.test(String(ex.nameEn ?? ''))) return [];
@@ -87,7 +85,7 @@ export function barsFor(ex) {
   else if (ex.equipment === 'barbell') ids = Object.hasOwn(FREE, fam) ? FREE[fam] : null;
   if (!ids) return [];
   const list = ids.map(barById).filter(Boolean);
-  if (ex.equipment === 'barbell') list.unshift(barById('fw-olympic')); // the standard one, shown first, stored as "no bar"
+  if (ex.equipment === 'barbell') list.unshift(barById('fw-olympic')); // the standard one, stored as "no bar"
   return list;
 }
 
@@ -131,58 +129,3 @@ export const statKey = (exerciseId, bar) => (bar ? `${exerciseId}@${bar}` : exer
 /** The bar of a workout entry as it counts (a made-up or wrong value counts as no bar). */
 export const entryBar = (entry, ex) => cleanBar(ex, entry?.bar);
 export const entryKey = (entry, ex) => statKey(entry.exerciseId, entryBar(entry, ex));
-
-/** Name for a tag, '' for the standard bucket. */
-export function barName(bar, lang = 'en') {
-  const b = barById(bar);
-  return b ? (lang === 'he' ? b.nameHe : b.nameEn) : '';
-}
-
-/** The bar you used the last time you did this exercise (a posted workout, newest first). null when none or the standard. */
-export function lastBarOf(workouts, ex) {
-  let best = null;
-  for (const w of workouts) {
-    for (const e of w.entries ?? []) {
-      if (e.exerciseId !== ex.id || !(e.sets ?? []).some((s) => s.done)) continue;
-      if (!best || w.startedMs > best.ms) best = { ms: w.startedMs, bar: entryBar(e, ex) };
-    }
-  }
-  return best?.bar ?? null;
-}
-
-/** Best rating per exercise-and-bar: { statKey: { rating, oneRM, ... } }. Separate from `bests`, which the rank reads. */
-export function barBestsFrom(workouts, byId, isWorking) {
-  const bests = {};
-  for (const w of workouts) for (const e of w.entries ?? []) {
-    const ex = byId[e.exerciseId];
-    if (!ex) continue;
-    const key = entryKey(e, ex);
-    for (const s of e.sets ?? []) {
-      if (!isWorking(s) || !(s.rating > 0)) continue;
-      const cur = bests[key];
-      if (!cur || s.rating > cur.rating) bests[key] = { rating: s.rating, oneRM: s.oneRM, dateKey: w.dateKey, workoutId: w.id, weight: s.weight, reps: s.reps, bar: entryBar(e, ex) };
-    }
-  }
-  return bests;
-}
-
-/**
- * A fresh draft: a bar already on an entry (from the saved workout) is checked against the exercise (a wrong one is dropped); an entry with no bar
- * at all takes the bar you used last time for that exercise (so rope stays rope). `bar: null` is a deliberate "standard bar" and is kept. Mutates and returns the workout.
- */
-export function applyLastBars(w, workouts, byId) {
-  for (const e of w.entries ?? []) {
-    const ex = byId[e.exerciseId];
-    if (!ex) continue;
-    if (e.bar !== undefined) {
-      if (e.bar === null || barsFor(ex).length === 0) { if (barsFor(ex).length === 0) delete e.bar; continue; }
-      const clean = cleanBar(ex, e.bar);
-      if (clean) e.bar = clean; else if (barById(e.bar)?.std) e.bar = null; else delete e.bar;
-      if (e.bar !== undefined) continue;
-    }
-    if (barsFor(ex).length === 0) continue;
-    const bar = lastBarOf(workouts, ex);
-    if (bar) e.bar = bar;
-  }
-  return w;
-}

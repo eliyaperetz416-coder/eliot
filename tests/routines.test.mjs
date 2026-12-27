@@ -200,8 +200,4 @@ test('bumpAllPlannedWeights raises every saved workout that plans less, the star
   // a workout that did not start from a saved workout raises them too
   const E = { id: 'E', entries: [mk('bp', 50)], updatedMs: 0 };
   assert.equal(R.bumpAllPlannedWeights([E], { routineId: null, entries: w.entries }).length, 1);
-  // sameBar: an entry done with another bar is ignored
-  const F = { id: 'F', entries: [mk('bp', 50)], updatedMs: 0 };
-  assert.deepEqual(R.bumpAllPlannedWeights([F], { entries: [{ exerciseId: 'bp', bar: 'rope', sets: [set(90)] }] }, { sameBar: (e) => !e.bar }), []);
-  assert.equal(F.entries[0].weight, 50);
 });
