@@ -1379,10 +1379,14 @@ for (const lang of ['he', 'en']) {
   await check(`${lang}: saved workout with a planned weight starts with that weight`, async () => {
     await page.goto(`${base}#/workout`);
     const entryId = 'e-weight-test', rid = 'r-weight-test';
-    await page.evaluate(async ({ entryId, rid }) => {
+    // an exercise no earlier check lifts: the weight follows the exercise (a heavier last time wins over the planned one), so with
+    // the bench press this check depended on which checks ran before it (failed with 100 instead of 62.5 under ONLY="saved workout")
+    const exId = 'barbell-incline-bench-press-medium-grip';
+    assert.equal(await page.evaluate(async (exId) => (await (await import('./src/ui/db.js')).dbAll('workouts')).filter((w) => w.entries?.some((e) => e.exerciseId === exId)).length, exId), 0, 'no history for the exercise of this check');
+    await page.evaluate(async ({ entryId, rid, exId }) => {
       const { dbPut } = await import('./src/ui/db.js');
-      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Weight test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: entryId, exerciseId: 'barbell-bench-press-medium-grip', sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }] });
-    }, { entryId, rid });
+      await dbPut('routines', { id: rid, schemaVersion: 1, name: 'Weight test', folderId: null, notes: '', createdMs: Date.now(), updatedMs: Date.now(), entries: [{ id: entryId, exerciseId: exId, sets: 3, repsMin: 6, repsMax: 8, restSec: 90, weight: null, notes: '' }] });
+    }, { entryId, rid, exId });
     // flaked twice on GitHub runners (the editor never showed, 1382): wait for the app that was really reloaded to have booted and
     // to hold the saved workout, not only for the page's "load" (a reload cut short leaves the old page, without it, on screen)
     const freshApp = async () => {
@@ -1408,14 +1412,17 @@ for (const lang of ['he', 'en']) {
     await page.waitForFunction(async (rid) => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('routines')).find((r) => r.id === rid)?.entries?.[0]?.weight == 62.5; }, rid, { timeout: 10000 });
     await freshApp();
     await page.waitForSelector(`#rw-${entryId}`);
-    assert.equal(await page.inputValue(`#rw-${entryId}`), '62.5');
+    // the values go into the message: only its first line is printed, and this failed once (27.12) without saying what it showed
+    const shown = await page.inputValue(`#rw-${entryId}`);
+    assert.equal(shown, '62.5', `planned weight in the editor shows "${shown}", saved: ${await page.evaluate(async (rid) => (await (await import('./src/ui/db.js')).dbAll('routines')).find((r) => r.id === rid)?.entries?.[0]?.weight, rid)}`);
     // a picture only (no assertion): right after a reload headless Chromium sometimes hangs on it for 30 s on a slow runner (flaked 4 times in CI)
     await page.screenshot({ path: `${shots}${lang}-routine-weight.png`, fullPage: true, timeout: 6000 }).catch(() => {});
     await page.locator('main .btn-primary').first().click();
     await page.waitForSelector('.set-row');
     // the row shows before its planned weight is filled in: wait for the value (a slow runner read it empty)
     await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '62.5', null, { timeout: 8000 }).catch(() => {});
-    assert.equal(await page.locator('.set-row .set-input').first().inputValue(), '62.5');
+    const first = await page.locator('.set-row .set-input').first().inputValue();
+    assert.equal(first, '62.5', `the started workout shows "${first}" instead of the planned 62.5`);
     await page.evaluate(async () => { const { dbDelete, dbAll } = await import('./src/ui/db.js'); await dbDelete('draft', 'current'); for (const r of await dbAll('routines')) if (r.id === 'r-weight-test') await dbDelete('routines', r.id); localStorage.removeItem('dg.draft'); });
     await page.goto(`${base}#/workout`); await page.reload();
     await page.waitForSelector('main .btn-primary');
@@ -2397,7 +2404,11 @@ for (const lang of ['he', 'en']) {
     await page.fill('.sheet input', T('מחיקה', 'DELETE'));
     await page.screenshot({ path: `${shots}${lang}-delete-account.png` });
     await page.locator('.sheet .btn-danger').click();
-    await page.waitForSelector('#google', { timeout: 8000 });
+    // failed once on GitHub (27.12) and every Hebrew check after it went down too: say what was on screen
+    await page.waitForSelector('#google', { timeout: 8000 }).catch(async (e) => {
+      console.error('delete account: no sign-in screen', account.deletes, page.url(), await page.evaluate(() => JSON.stringify({ ready: document.documentElement.dataset.ready, sheet: document.querySelector('.sheet')?.innerText.slice(0, 200) ?? null, toast: document.querySelector('.toast')?.innerText ?? null, main: document.querySelector('main')?.innerText.slice(0, 300) ?? null })).catch(() => 'page not answering'));
+      throw e;
+    });
     assert.equal(account.deletes, 1, 'the server deleted the account');
     assert.equal(await page.evaluate(async () => { const { dbAll } = await import('./src/ui/db.js'); return (await dbAll('workouts')).length; }), 0);
     // sign back in: the (fake) account still has the data, so the next checks keep their workouts
