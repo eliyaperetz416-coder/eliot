@@ -69,7 +69,14 @@ const recoverPage = async () => {
     new Promise((res) => setTimeout(res, 15000)),
   ]).catch(() => {});
 };
-const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
+// From 31 December to 6 January the year summary opens by itself once, over whatever a check is doing (all of 31.12 went red on it).
+// Every check starts with it marked as seen; the year check clears that mark and tests the pop-up itself, with its own dates.
+const quietYearStory = () => lastPage?.evaluate(async () => {
+  const { dbPut } = await import('/src/ui/db.js');
+  const d = new Date();
+  await dbPut('kv', d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, 'yearseen');
+}).catch(() => {});
+const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, Promise.resolve(quietYearStory()).then(fn))).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
 // Settings (simplify round, 17.12): rest alerts, morning reminder, pause, simple mode, stretches and more options are rows that open a sheet
 // The store has three tabs (0 boosts, 1 look, 2 titles and sounds); the tab is remembered while the app is open, so a check picks it each time
@@ -1908,7 +1915,7 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-bell');
     const year = await page.evaluate(async () => (await import('/src/ui/store.js')).todayKey().slice(0, 4));
-    assert.equal(await page.evaluate(async () => (await import('/src/ui/year-story.js')).storyYear()), null, 'outside its week: nothing to show');
+    assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).storyYear(`${y}-06-15`), year), null, 'outside its week: nothing to show');
     await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
     await page.waitForSelector('.sheet .year-story', { timeout: 8000 });
     assert.equal(await page.locator('.recap-month').count(), 12, 'twelve months');
