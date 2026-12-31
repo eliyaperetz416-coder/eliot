@@ -2,10 +2,10 @@
  {
   "v": "1.62.0",
   "he": [
-   "הורדנו את בחירת המוט. כל מה שרשמתם נשמר. תוקן מצב נדיר שבו שינוי מיד אחרי פתיחת האפליקציה היה יכול להידרס. תיקון אבטחה אחד."
+   "הורדנו את בחירת המוט. כל מה שרשמתם נשמר. תוקן מצב נדיר שבו שינוי מיד אחרי פתיחת האפליקציה היה יכול להידרס. 3 תיקוני אבטחה."
   ],
   "en": [
-   "Bar choice removed. Everything you logged is kept. Fixed a rare case where a change made right after opening the app could be overwritten. One security fix."
+   "Bar choice removed. Everything you logged is kept. Fixed a rare case where a change made right after opening the app could be overwritten. 3 security fixes."
   ]
  },
  {
