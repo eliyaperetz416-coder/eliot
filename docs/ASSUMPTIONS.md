@@ -659,3 +659,7 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A change typed while the sync is working is kept (OUR DESIGN, 2026-12-31)
 The sync prepares a merged copy and then replaces the phone's data with it. It now writes only if nothing was saved in between; otherwise it starts the round again.
+
+## The bell and one notifications window (Elia, 31.12)
+- **OUR DESIGN.** The bell is called "Waiting for you". A downloaded update shows one card with what is in it and "Update now". After installing, a "New in the app" card shows once, only when something was added; an update with security fixes only shows no card and no dot. There is no list of past updates.
+- **OUR DESIGN.** Every phone notification has one row in Settings, Notifications: its name, one line, and a switch. The morning reminder's time and words open from its row. One button turns all of them off.
