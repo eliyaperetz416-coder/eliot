@@ -284,20 +284,22 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.today-week .day.today').count(), 1);
     assert.equal(await page.locator('.today-next').count(), 0, 'nothing planned yet: no next-workout row');
     assert.ok(await page.locator('.today-start.choose-other').count() === 1, 'start opens the chooser while nothing is planned');
-    // what is new (Elia 27.11): a card behind the bell for everyone, with a dot until its details were seen once
+    // what is new (Elia 31.12): a card behind the bell until it was seen once, with a dot; no list of past updates
     assert.equal(await page.locator('.today-bell .bell-dot').count(), 1, 'the update notice puts a dot on the bell');
     await page.click('.today-bell');
-    await page.waitForSelector('.sheet .bell-list .news-card.card-accent');
-    await page.click('.sheet .news-card .btn');
-    await page.waitForSelector('.sheet .news-list');
-    const newsCount = (await (await fetch(`${base}src/data/news.json`)).json()).length;
-    assert.equal(await page.locator('.sheet .news-all .news-list').count(), newsCount, 'every update, each under its version, as one paragraph (v1.56, 10.12)');
+    await page.waitForSelector('.sheet .bell-list .news-card');
+    assert.match(await page.textContent('.sheet .news-card'), new RegExp(lang === 'he' ? 'חדש באפליקציה' : 'New in the app'));
+    assert.equal(await page.locator('.sheet .news-card .btn').count(), 1, '"got it" only: no list of past updates');
     await page.screenshot({ path: `${shots}${lang}-whats-new.png` });
+    await page.click('.sheet .news-card .btn');
+    assert.equal(await page.locator('.sheet .news-card').count(), 0, '"got it" removes the card');
+    assert.equal(await page.locator('.sheet .bell-list > p').count(), 1, 'nothing else waits: the empty line');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
     assert.equal(await page.locator('.today-bell .bell-dot').count(), 0, 'seen: no dot');
     await page.click('.today-bell');
-    await page.waitForSelector('.sheet .bell-list .news-card:not(.card-accent)');
+    await page.waitForSelector('.sheet .bell-list');
+    assert.equal(await page.locator('.sheet .news-card').count(), 0, 'seen once: the card does not come back');
     await page.keyboard.press('Escape');
     await page.click('.today-quests');
     await page.waitForSelector('.sheet .quests');
@@ -2548,7 +2550,9 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary');
     // your own morning text: the workout's name goes in, the preview shows it, it is saved, and it can go back to the app's text
     await page.goto(`${base}#/settings`);
-    await openSetRow(page, T('תזכורת בוקר', 'Morning reminder'));
+    await openSetRow(page, T('התראות', 'Notifications'));
+    await page.click('.sheet [data-notify="morning"] .notify-main');
+    await page.waitForSelector('#morning-time');
     await page.locator('.sheet .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
     await page.waitForSelector('#mt-train-t');
     await page.fill('#mt-train-t', T('יאללה ', 'Go '));
@@ -2558,12 +2562,12 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.morning-preview b').first().textContent(), T('יאללה רגליים', 'Go Legs'));
     await page.screenshot({ path: `${shots}${lang}-morning-edit.png`, fullPage: true });
     await page.locator('.sheet').getByRole('button', { name: T('שמירה', 'Save') }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1); // back in the morning-reminder sheet
+    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 2); // back in the morning-reminder sheet, over the notifications window
     const saved = await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom);
     assert.equal(saved?.train?.title, T('יאללה {אימון}', 'Go {workout}'));
     await page.locator('.sheet .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
     await page.locator('.sheet').getByRole('button', { name: T('חזרה לטקסט של האפליקציה', "Back to the app's text") }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 2);
     assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom), null);
     // an update that is waiting shows a card behind the bell
     await page.goto(`${base}#/workout`); await page.waitForSelector('.today-top');
@@ -2582,7 +2586,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.today-bell'); await page.locator('.today-bell').click();
     const pending = page.locator('.sheet .update-card:has(.news-pending)');
     await pending.waitFor({ timeout: 5000 });
-    assert.match(await pending.textContent(), /9\.9\.9/);
+    assert.ok(!(await pending.textContent()).includes('9.9.9'), 'no version numbers behind the bell (Elia, 31.12)');
     assert.match(await pending.textContent(), new RegExp(T('שורה לבדיקה', 'A test line')));
     await page.keyboard.press('Escape');
     await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady(null); });
@@ -3100,14 +3104,15 @@ await check('accounts: the notifications window switches each notification off, 
     location.hash = '#/settings';
   });
   await p.locator('.row', { hasText: 'התראות' }).first().click();
-  const sw = (k, yes) => p.locator(`.sheet [data-notify="${k}"] button`).nth(yes ? 0 : 1);
-  const isOn = async (k) => (await sw(k, true).getAttribute('aria-pressed')) === 'true';
+  const sw = (k) => p.locator(`.sheet [data-notify="${k}"] .switch`);
+  const isOn = async (k) => (await sw(k).getAttribute('aria-checked')) === 'true';
+  const allOff = () => p.locator('.sheet [data-notify="all"] button');
   const settings = () => p.evaluate(async () => { const s = (await import('./src/ui/storage.js')).getSettings(); return [s.restPush, s.morningReminder]; });
   const last = (key) => acct.pushes.filter((x) => x && key in x).at(-1)?.[key];
   await p.waitForSelector('.sheet [data-notify="crew"]');
-  assert.deepEqual([await isOn('all'), await isOn('rest'), await isOn('morning'), await isOn('crew')], [true, true, true, true]);
+  assert.deepEqual([await allOff().count(), await isOn('rest'), await isOn('morning'), await isOn('crew')], [1, true, true, true]);
   await p.screenshot({ path: `${shots}he-notifications.png` });
-  await sw('rest', false).click();
+  await sw('rest').click();
   await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().restPush === false);
   await p.waitForTimeout(500);
   assert.equal(last('rest_enabled'), false, 'the server was told: no rest reminder');
@@ -3118,21 +3123,21 @@ await check('accounts: the notifications window switches each notification off, 
   assert.equal(acct.pushes.slice(sent).some((x) => x?.rest_enabled === true), false);
   assert.equal(acct.alarms.some((a) => a.method === 'POST'), false, 'no reminder is scheduled');
   // the server does not answer for the crew: the switch stays on and says so, then works
-  await sw('crew', false).click();
+  await sw('crew').click();
   await p.locator('.toast', { hasText: 'אין חיבור' }).waitFor();
   assert.equal(await isOn('crew'), true);
   crewOk = true;
-  await sw('crew', false).click();
-  await p.waitForFunction(() => document.querySelector('.sheet [data-notify="crew"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
-  await sw('all', false).click();
+  await sw('crew').click();
+  await p.waitForFunction(() => document.querySelector('.sheet [data-notify="crew"] .switch')?.getAttribute('aria-checked') === 'false');
+  await allOff().click();
   await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().morningReminder === false);
   await p.waitForTimeout(500);
   assert.deepEqual(await settings(), [false, false]);
   assert.equal(last('morning_on'), false);
   assert.equal(last('rest_enabled'), false);
-  assert.equal(await isOn('all'), false);
+  assert.equal(await allOff().count(), 0, 'nothing is on: no "turn all off"');
   // one back on: only that one
-  await sw('morning', true).click();
+  await sw('morning').click();
   await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().morningReminder !== false);
   await p.waitForTimeout(500);
   assert.equal(last('morning_on'), true);
@@ -3184,7 +3189,7 @@ await check('accounts: the morning reminder gets the seven messages from the wee
   assert.match(last.morning_msgs[new Date().getDay()].title, /יום רגליים/, "today's message names the planned workout");
   assert.equal(last.morning_minute, 480, '08:00 by default');
   assert.ok(last.tz && !('morning_on' in last), 'a phone with no push address never switches the reminder on');
-  await p.goto(`${base}#/settings`); await p.locator('button.row', { hasText: 'תזכורת בוקר' }).first().click(); await p.waitForSelector('#morning-time');
+  await p.goto(`${base}#/settings`); await p.locator('button.row', { hasText: 'התראות' }).first().click(); await p.click('.sheet [data-notify="morning"] .notify-main'); await p.waitForSelector('#morning-time');
   await p.fill('#morning-time', '07:30'); await p.locator('#morning-time').dispatchEvent('change');
   await p.waitForTimeout(3000);
   assert.equal(msgs().at(-1).morning_minute, 450, 'the new time');

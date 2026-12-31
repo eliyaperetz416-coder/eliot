@@ -1,7 +1,7 @@
 import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
-import { button, list, listRow, openSheet, segmented, showToast, backLink, miniStepper } from './components.js';
+import { button, list, listRow, openSheet, segmented, toggle, showToast, backLink, miniStepper } from './components.js';
 import { activePause, canStartPause, startPause, endPause, pausesUsed, PAUSE_MAX_DAYS, PAUSE_MAX_PER_YEAR } from '../core/pause.mjs';
 import { formatDate } from './format.js';
 import { getSettings, updateSettings } from './storage.js';
@@ -16,7 +16,7 @@ import { signedInWithin, REAUTH_S } from '../core/pkce.mjs';
 import { syncNow, syncState, onSync, markCleanSignOut } from './sync.js';
 import { usageOf, WARN_AT } from '../core/sync.mjs';
 import { dbGet, dbPut, dbDelete } from './db.js';
-import { enablePush, setRestPush, saveAccountPush, cancelRestAlarm, pauseAccountPush } from './push.js';
+import { enablePush, saveAccountPush, cancelRestAlarm, pauseAccountPush } from './push.js';
 import { morningMessages, cleanCustom, CASES, TITLE_MAX, BODY_MAX, WORKOUT_TOKENS } from '../core/morning.mjs';
 import { crew, leaveCrew, enablePush as enableCrewPush, disablePush as disableCrewPush } from './crew-state.js';
 
@@ -175,17 +175,6 @@ export function settingsScreen({ onLanguage }) {
         listRow({ title: t('set.rest'), icon: 'bolt', end: restSummary(s), onClick: () => settingsSheet(t('set.rest'), (refresh) => [
           h('div', { class: 'field' }, h('label', { text: t('set.rest.sound') }), yesNo(t('set.rest.sound'), 'restSound', refresh)),
           h('div', { class: 'field' }, h('label', { text: t('set.rest.vibrate') }), yesNo(t('set.rest.vibrate'), 'restVibrate', refresh)),
-          h('div', { class: 'field' }, h('label', { text: t('set.rest.push') }), yesNo(t('set.rest.push'), 'restPush', (on) => { setRestPush(on); refresh(); })),
-        ], draw) }),
-        listRow({ title: t('set.morning'), icon: 'bolt', end: s.morningReminder === false ? t('set.no') : (s.morningTime ?? '08:00'), onClick: () => settingsSheet(t('set.morning'), (refresh) => [
-          h('div', { class: 'field' }, h('label', { text: t('set.morning') }), yesNo(t('set.morning'), 'morningReminder', refresh)),
-          getSettings().morningReminder === false ? null : h('div', { class: 'field' }, h('label', { for: 'morning-time', text: t('set.morning.time') }),
-            h('div', { class: 'field-box' }, (() => {
-              const el = h('input', { class: 'text-input', type: 'time', id: 'morning-time', value: getSettings().morningTime ?? '08:00', step: 300, dir: 'ltr' });
-              el.addEventListener('change', async () => { if (/^\d{2}:\d{2}$/.test(el.value)) { await updateSettings({ morningTime: el.value }); draw(); } });
-              return el;
-            })())),
-          getSettings().morningReminder === false ? null : list([listRow({ title: t('set.morning.edit'), icon: 'edit', onClick: () => morningTextSheet(refresh) })]),
         ], draw) }),
         listRow({ title: t('set.pause'), icon: 'refresh', end: activePause(s.pauses ?? [], todayKey()) ? t('set.pause.on', { date: pauseDate(activePause(s.pauses ?? [], todayKey()).to) }) : t('set.pause.count.short', { n: pausesUsed(s.pauses ?? [], todayKey()), k: PAUSE_MAX_PER_YEAR }), onClick: () => settingsSheet(t('set.pause'), pauseBody, draw) }),
       ]),
@@ -222,7 +211,7 @@ export function settingsScreen({ onLanguage }) {
 
       h('div', { class: 'section-label', text: t('set.perm') }),
       list([
-        listRow({ title: t('set.notify'), icon: 'bolt', end: t(Object.values(notifyState()).some(Boolean) ? 'set.yes' : 'set.no'), onClick: () => settingsSheet(t('set.notify'), notifyBody, draw) }),
+        listRow({ title: t('set.notify'), icon: 'bell', end: t(Object.values(notifyState()).some(Boolean) ? 'set.yes' : 'set.no'), onClick: () => settingsSheet(t('set.notify.title'), notifyBody, draw) }),
         listRow({ title: t('set.download'), icon: 'download', onClick: async () => {
           try { const r = await exportBackup(); if (r !== 'cancelled') showToast({ message: t('set.download.done') }); } catch { showToast({ message: t('set.download.failed') }); }
         } }),
@@ -273,30 +262,46 @@ async function setNotify(kinds, on) {
 let notifyBusy = false;
 function notifyBody(refresh) {
   const state = notifyState(), kinds = Object.keys(state);
-  const row = (label, value, which) => h('div', { class: 'field', 'data-notify': which.length > 1 ? 'all' : which[0] }, h('label', { text: label }),
-    segmented({ label, value: value ? 'yes' : 'no', options: [{ value: 'yes', label: t('set.yes') }, { value: 'no', label: t('set.no') }], onChange: async (v) => {
-      if (notifyBusy) { refresh(); return; }
-      notifyBusy = true;
-      try { const msg = await setNotify(which, v === 'yes'); if (msg) showToast({ message: t(msg), duration: 5000 }); }
-      finally { notifyBusy = false; refresh(); }
-    } }));
+  const change = async (which, on) => {
+    if (notifyBusy) { refresh(); return; }
+    notifyBusy = true;
+    try { const msg = await setNotify(which, on); if (msg) showToast({ message: t(msg), duration: 5000 }); }
+    finally { notifyBusy = false; refresh(); }
+  };
+  // the morning reminder's row also opens its time and words
+  const main = (k) => {
+    const morning = k === 'morning';
+    const text = [h('div', { class: 'row-title', text: t(`set.notify.${k}`) }),
+      h('div', { class: 'row-sub', text: t(`set.notify.${k}.hint`, morning ? { time: getSettings().morningTime ?? '08:00' } : {}) })];
+    return morning ? h('button', { class: 'notify-main', type: 'button', onclick: () => settingsSheet(t('set.morning'), morningBody, refresh) }, text) : h('div', { class: 'notify-main' }, text);
+  };
   return [
-    row(t('set.notify.all'), Object.values(state).some(Boolean), kinds),
-    ...kinds.map((k) => row(t(`set.notify.${k}`), state[k], [k])),
+    list(kinds.map((k) => h('div', { class: 'row', 'data-notify': k }, main(k), toggle({ label: t(`set.notify.${k}`), checked: state[k], onChange: (on) => change([k], on) })))),
+    Object.values(state).some(Boolean) ? h('div', { 'data-notify': 'all' }, button({ label: t('set.notify.off'), variant: 'ghost', block: true, onClick: () => change(kinds, false) })) : null,
   ];
 }
 
-/** A settings row opens one small sheet (OUR DESIGN, Elia 17.12: a shorter Settings screen). build(refresh) -> the sheet's children; refresh redraws the sheet and the screen behind it. */
+/** The morning reminder's time and words (its switch is in the notifications window). */
+function morningBody(refresh, redrawBehind) {
+  const time = h('input', { class: 'text-input', type: 'time', id: 'morning-time', value: getSettings().morningTime ?? '08:00', step: 300, dir: 'ltr' });
+  time.addEventListener('change', async () => { if (/^\d{2}:\d{2}$/.test(time.value)) { await updateSettings({ morningTime: time.value }); redrawBehind?.(); } }); // the sheet itself is not redrawn: that would close the phone's time wheel
+  return [
+    h('div', { class: 'field' }, h('label', { for: 'morning-time', text: t('set.morning.time') }), h('div', { class: 'field-box' }, time)),
+    list([listRow({ title: t('set.morning.edit'), icon: 'edit', onClick: () => morningTextSheet(refresh) })]),
+  ];
+}
+
+/** A settings row opens one small sheet (OUR DESIGN, Elia 17.12: a shorter Settings screen). build(refresh, redrawBehind) -> the sheet's children; refresh redraws the sheet and the screen behind it. */
 function settingsSheet(title, build, redrawScreen) {
   const body = h('div', { class: 'stack' });
-  const fill = () => body.replaceChildren(...build(refresh).filter(Boolean));
+  const fill = () => body.replaceChildren(...build(refresh, redrawScreen).filter(Boolean));
   const refresh = () => { fill(); redrawScreen?.(); };
   fill();
   return openSheet({ title, content: body });
 }
 
 function restSummary(s) {
-  const on = [s.restSound !== false ? t('set.rest.s.sound') : null, s.restVibrate !== false ? t('set.rest.s.vibrate') : null, s.restPush !== false ? t('set.rest.s.push') : null].filter(Boolean);
+  const on = [s.restSound !== false ? t('set.rest.s.sound') : null, s.restVibrate !== false ? t('set.rest.s.vibrate') : null].filter(Boolean);
   return on.length ? on.join(' · ') : t('set.no');
 }
 const pauseDate = (key) => formatDate(new Date(`${key}T12:00:00`).getTime(), { day: 'numeric', month: 'short' });
