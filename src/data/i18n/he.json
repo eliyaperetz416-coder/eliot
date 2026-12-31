@@ -1467,5 +1467,15 @@
   "otheracct.back": "להיכנס עם החשבון הקודם",
   "otheracct.erase": "למחוק את הטלפון",
   "otheracct.erase.body": "כל מה שבטלפון הזה יימחק, כולל שינויים שלא נשמרו בחשבון השני. אי אפשר לבטל.",
-  "otheracct.erase.go": "כן, למחוק"
+  "otheracct.erase.go": "כן, למחוק",
+  "year.hours": "{n} שע׳",
+  "year.heaviest": "הסט הכבד ביותר: {name}",
+  "year.heaviest.none": "הסט הכבד ביותר",
+  "year.story.title": "ה-{y} שלך",
+  "year.story.lead": "שנה של אימונים",
+  "year.card.title": "ה-{y} שלך מוכנה",
+  "year.card.body": "סיכום השנה שלך. הוא כאן לשבוע אחד.",
+  "year.card.open": "פתח",
+  "year.share": "שיתוף השנה",
+  "year.share.title": "{y} שלי ב-Demigod"
 }
