@@ -1,5 +1,14 @@
 [
  {
+  "v": "1.62.0",
+  "he": [
+   "הורדנו את בחירת המוט. כל מה שרשמתם נשמר. תוקן מצב נדיר שבו שינוי מיד אחרי פתיחת האפליקציה היה יכול להידרס. תיקון אבטחה אחד."
+  ],
+  "en": [
+   "Bar choice removed. Everything you logged is kept. Fixed a rare case where a change made right after opening the app could be overwritten. One security fix."
+  ]
+ },
+ {
   "v": "1.61.8",
   "he": [
    "תיקוני אבטחה שמצא צוות הבדיקה שלנו."

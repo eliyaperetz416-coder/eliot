@@ -656,3 +656,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 - Without such a sign-out (an expired session), a different account wipes the phone only if nothing changed since the last sync. Otherwise nothing is shown: a screen offers to sign in with the previous account, or to erase the phone (with a confirmation). Signing back in with the same account works as before.
 - A sign-out made before this update is not remembered, so such a phone may show that screen instead of wiping.
 - **OUR DESIGN.** The wipe keeps only the language: all other settings go back to the defaults, the push address of the phone is given up, and nothing still held in memory (this window or another open one) can be written back before the reload. A sign-out with an open workout does not count as clean, so another account gets the blocking screen instead of losing that workout.
+
+## A change typed while the sync is working is kept (OUR DESIGN, 2026-12-31)
+The sync prepares a merged copy and then replaces the phone's data with it. It now writes only if nothing was saved in between; otherwise it starts the round again.

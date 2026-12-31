@@ -9,6 +9,21 @@ const H = { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "applic
 const rest = (path: string, init: RequestInit = {}) => fetch(`${BASE}/rest/v1/${path}`, { ...init, headers: { ...H, ...((init.headers as Record<string, string>) ?? {}) } });
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 
+// Security review 2026-12-01 (OUR DESIGN, same checks as rest-push): only the real push services get a crew push,
+// and the secret is compared in constant time.
+const ENDPOINT = /^https:\/\/(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)\//;
+
+/** Compares two secrets in time that does not depend on where they differ (both are hashed first, so length leaks nothing either). */
+async function sameSecret(given: string | null, expected: string): Promise<boolean> {
+  if (!given) return false;
+  const enc = new TextEncoder();
+  const [a, b] = await Promise.all([given, expected].map((x) => crypto.subtle.digest("SHA-256", enc.encode(x))));
+  const x = new Uint8Array(a), y = new Uint8Array(b);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
 async function cfg(key: string): Promise<string | null> {
   const r = await rest(`app_config?key=eq.${key}&select=value`);
   const j = await r.json();
@@ -32,7 +47,7 @@ async function vapid(): Promise<{ pub: string; priv: string }> {
 
 Deno.serve(async (req) => {
   const secret = await cfg("notify_secret");
-  if (!secret || req.headers.get("x-notify-secret") !== secret) return json({ error: "forbidden" }, 403);
+  if (!secret || !(await sameSecret(req.headers.get("x-notify-secret"), secret))) return json({ error: "forbidden" }, 403);
   const body = await req.json().catch(() => ({}));
   const keys = await vapid();
   if (body.init) return json({ ok: true, public: keys.pub });
@@ -49,7 +64,8 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails("https://eliot-three.vercel.app", keys.pub, keys.priv);
   const payload = JSON.stringify({ title: gr?.[0]?.name ?? "Demigod", body: `${msg.nickname}: ${msg.body}`.slice(0, 180), tag: `crew-${msg.group_id}`, url: "#/crew" });
   let sent = 0;
-  await Promise.all((subs ?? []).map(async (s: { member_id: string; sub: webpush.PushSubscription }) => {
+  const real = (Array.isArray(subs) ? subs : []).filter((s: { sub?: { endpoint?: unknown } }) => typeof s?.sub?.endpoint === "string" && ENDPOINT.test(s.sub.endpoint));
+  await Promise.all(real.map(async (s: { member_id: string; sub: webpush.PushSubscription }) => {
     try { await webpush.sendNotification(s.sub, payload, { TTL: 3600 }); sent++; }
     catch (e) {
       const code = (e as { statusCode?: number }).statusCode;

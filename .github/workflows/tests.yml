@@ -20,6 +20,13 @@ jobs:
         with:
           node-version: 22
       - run: node --test tests/*.test.mjs
+  # Who may reach what in the database, on a throwaway local Postgres (no real data). Fails when a migration changes it.
+  permissions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/db/permissions.sh
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -44,7 +51,7 @@ jobs:
   # After both pass on main (the real app), mark the commit with its version, e.g. v1.54.0, so it is easy to roll back to.
   tag:
     if: github.ref == 'refs/heads/main'
-    needs: [unit, smoke]
+    needs: [unit, permissions, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
