@@ -74,7 +74,7 @@ const recoverPage = async () => {
 const quietYearStory = () => lastPage?.evaluate(async () => {
   const { dbPut } = await import('/src/ui/db.js');
   const d = new Date();
-  await dbPut('kv', d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, 'yearseen');
+  await dbPut('kv', d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, 'yearstory');
 }).catch(() => {});
 const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, Promise.resolve(quietYearStory()).then(fn))).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
@@ -1922,7 +1922,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.today-bell');
     const year = await page.evaluate(async () => (await import('/src/ui/store.js')).todayKey().slice(0, 4));
     assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).storyYear(`${y}-06-15`), year), null, 'outside its week: nothing to show');
-    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
+    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearstory'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
     await page.waitForSelector('.year-story[data-slide="hello"]', { timeout: 8000 });
     const rtl = lang === 'he', w = page.viewportSize().width;
     const tap = (where) => page.mouse.click(where === 'next' ? (rtl ? 40 : w - 40) : (rtl ? w - 40 : 40), 420);
@@ -1968,7 +1968,7 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.evaluate(async (y) => !!(await import("/src/ui/year-story.js")).yearCard(() => {}, `${y}-12-31`), year), true, 'the bell card is there during the week');
     assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).yearCard(() => {}, `${y}-06-15`), year), null, 'and gone outside it');
     // the preview link (demo only) shows the bell card and opens the pop-up on any day; it must not use up the real once-only pop-up
-    await page.evaluate(async () => { const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); });
+    await page.evaluate(async () => { const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearstory'); });
     await page.goto(`${base}#/year-preview`);
     await page.waitForSelector('.year-card');
     await page.waitForTimeout(1000);
@@ -1977,7 +1977,7 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.year-story');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.year-story'));
-    assert.equal(await page.evaluate(async () => await (await import('/src/ui/db.js')).dbGet('kv', 'yearseen')), undefined, 'the preview does not mark the real pop-up as seen');
+    assert.equal(await page.evaluate(async () => await (await import('/src/ui/db.js')).dbGet('kv', 'yearstory')), undefined, 'the preview does not mark the real pop-up as seen');
     // the recap screen is only the weeks again
     await page.goto(`${base}#/recap`);
     await page.waitForSelector('.recap-week');

@@ -15,7 +15,7 @@ import { yearRecap, yearStats, daysOfYear, yearStoryWindow } from '../core/year.
 import { yearRows, rankText, shareRecap } from './recap.js';
 import { formatNum, fmtTime } from './format.js';
 
-const KEY = 'yearseen';
+const KEY = 'yearstory'; // a new key: whoever saw the first, plain summary gets the story by itself once too
 let seenYear = null; // the year whose story already opened by itself; null until it has been read (then the bell shows no dot)
 let loaded = false;
 const reduced = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
