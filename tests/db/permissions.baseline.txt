@@ -1,0 +1,60 @@
+function|anon|admin_export_users(text)|definer
+function|anon|admin_reset(text)|definer
+function|anon|claim_gifts(text)|definer
+function|anon|create_group(text,text,text,text)|definer
+function|anon|debug_dump(text)|definer
+function|anon|delete_push(text)|definer
+function|anon|get_member_review(text,uuid)|definer
+function|anon|get_messages(text,bigint,integer)|definer
+function|anon|get_plan_detail(text,uuid)|definer
+function|anon|get_service_key(text)|definer
+function|anon|give_drachmas(text,uuid,integer,boolean)|definer
+function|anon|join_group(text,text,text)|definer
+function|anon|kick_member(text,uuid,boolean)|definer
+function|anon|leave_group(text)|definer
+function|anon|link_get(text)|definer
+function|anon|link_put(text,jsonb)|definer
+function|anon|link_revoke(text)|definer
+function|anon|list_all_groups()|definer
+function|anon|make_leader(text,uuid,boolean)|definer
+function|anon|my_exercise_requests(text)|definer
+function|anon|my_group(text)|definer
+function|anon|new_code(text)|definer
+function|anon|post_message(text,text,text)|definer
+function|anon|record_return(text)|definer
+function|anon|rename_group(text,text)|definer
+function|anon|save_push(text,jsonb)|definer
+function|anon|set_adjust(text,uuid,integer,boolean)|definer
+function|anon|submit_exercise_request(text,text,jsonb,text,text)|definer
+function|anon|suspend_member(text,uuid,integer,boolean)|definer
+function|anon|update_plan(text,jsonb)|definer
+function|anon|update_stats(text,jsonb)|definer
+function|authenticated|admin_export_users(text)|definer
+function|authenticated|admin_reset(text)|definer
+function|authenticated|claim_gifts(text)|definer
+function|authenticated|create_group(text,text,text,text)|definer
+function|authenticated|debug_dump(text)|definer
+function|authenticated|delete_my_account()|definer
+function|authenticated|get_member_review(text,uuid)|definer
+function|authenticated|get_plan_detail(text,uuid)|definer
+function|authenticated|get_service_key(text)|definer
+function|authenticated|give_drachmas(text,uuid,integer,boolean)|definer
+function|authenticated|kick_member(text,uuid,boolean)|definer
+function|authenticated|list_all_groups()|definer
+function|authenticated|make_leader(text,uuid,boolean)|definer
+function|authenticated|my_exercise_requests(text)|definer
+function|authenticated|new_code(text)|definer
+function|authenticated|record_return(text)|definer
+function|authenticated|rename_group(text,text)|definer
+function|authenticated|set_adjust(text,uuid,integer,boolean)|definer
+function|authenticated|submit_exercise_request(text,text,jsonb,text,text)|definer
+function|authenticated|suspend_member(text,uuid,integer,boolean)|definer
+function|authenticated|update_plan(text,jsonb)|definer
+policy|authenticated|rest_alarms|rest_alarms_own|ALL|(user_id = ( SELECT auth.uid() AS uid))|(user_id = ( SELECT auth.uid() AS uid))
+policy|authenticated|user_data|user_data_own_insert|INSERT||(user_id = ( SELECT auth.uid() AS uid))
+policy|authenticated|user_data|user_data_own_select|SELECT|(user_id = ( SELECT auth.uid() AS uid))|
+policy|authenticated|user_data|user_data_own_update|UPDATE|(user_id = ( SELECT auth.uid() AS uid))|(user_id = ( SELECT auth.uid() AS uid))
+policy|authenticated|user_push|user_push_own|ALL|(user_id = ( SELECT auth.uid() AS uid))|(user_id = ( SELECT auth.uid() AS uid))
+table-access|authenticated|rest_alarms|DELETE,INSERT,SELECT,UPDATE
+table-access|authenticated|user_data|INSERT,SELECT,UPDATE
+table-access|authenticated|user_push|DELETE,INSERT,SELECT,UPDATE

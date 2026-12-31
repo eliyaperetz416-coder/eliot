@@ -5,14 +5,14 @@ import { h } from './dom.js';
 import { identityPicker } from './identity.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
-import { button, numberField, segmented } from './components.js';
+import { button, numberField, segmented, openSheet } from './components.js';
 import { emblem } from './emblem.js';
 import { validateProfile, makeProfile } from '../core/profile.mjs';
 import { nextStep, platformOf } from '../core/onboarding-flow.mjs';
 import { dbGet, dbPut } from './db.js';
 import { store, bodyweightKg } from './store.js';
 import { hasData } from './backup.js';
-import { getSession, startGoogleSignIn } from './auth.js';
+import { getSession, startGoogleSignIn, signOut } from './auth.js';
 import { syncNow, recordConsent, syncedOnce } from './sync.js';
 import { enablePush } from './push.js';
 import { crew, enablePush as enableCrewPush } from './crew-state.js';
@@ -21,6 +21,28 @@ import { PRIVACY_VERSION } from './privacy.js';
 
 const KEY = 'onboarding';
 const isStandalone = () => matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+
+/** Security nightly 2026-12-25 (OUR DESIGN): signed in as `session`, but the phone holds another account's unsaved data. Nothing of it is shown. */
+export function otherAccountScreen({ session, onErase }) {
+  const back = async () => {
+    await signOut();
+    await dbPut('kv', false, 'onboarded').catch(() => {});
+    location.hash = ''; location.reload();
+  };
+  const confirm = () => {
+    const sh = openSheet({ title: t('otheracct.erase'), content: h('div', { class: 'stack' },
+      h('p', { text: t('otheracct.erase.body') }),
+      button({ label: t('otheracct.erase.go'), variant: 'danger', block: true, onClick: () => { sh.close(); onErase(); } }),
+      button({ label: t('common.cancel'), variant: 'ghost', block: true, onClick: () => sh.close() })) });
+  };
+  return h('main', { class: 'screen onboarding' }, h('div', { class: 'ob-step', 'data-step': 'other-account' },
+    h('h1', { class: 'ob-title', text: t('otheracct.title') }),
+    h('p', { class: 'ob-lead', text: t('otheracct.body') }),
+    h('p', { class: 'row-sub', text: session?.user?.email ?? '', dir: 'ltr' }),
+    h('div', { class: 'ob-actions' },
+      button({ label: t('otheracct.back'), block: true, onClick: back }),
+      button({ label: t('otheracct.erase'), variant: 'ghost', block: true, onClick: confirm }))));
+}
 
 /** onLanguage(lang) switches the app language; onDone({ profile, weight } | null) opens the app; installPrompt() = Android's saved prompt. */
 export function onboarding({ onLanguage, onDone, installPrompt = () => null, signInFailed = false }) {

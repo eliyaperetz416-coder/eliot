@@ -3,8 +3,6 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as W from '../core/workout.mjs';
-import { entryBar, entryKey, applyLastBars } from '../core/bars.mjs';
-import { barChip } from './bar-picker.js';
 import { completeSet, reopenSet, refreshWorkout, feedbackOf, entryFinished } from '../core/live.mjs';
 import { button, emptyState, exThumb, openSheet, showToast } from './components.js';
 import { data } from './data.js';
@@ -62,11 +60,9 @@ export function liveScreen() {
   let openId = null, flash = null;
   const finished = entryFinished;
   const prevCache = new Map();
-  // "last time" follows the bar you picked: rope numbers are not shown next to a straight bar (OUR DESIGN, 2026-12-22)
   const prevOf = (entry) => {
-    const key = entryKey(entry, byId[entry.exerciseId]);
-    if (!prevCache.has(key)) prevCache.set(key, W.previousPerformance(store.workouts, entry.exerciseId, Infinity, entryBar(entry, byId[entry.exerciseId])));
-    return prevCache.get(key);
+    if (!prevCache.has(entry.exerciseId)) prevCache.set(entry.exerciseId, W.previousPerformance(store.workouts, entry.exerciseId));
+    return prevCache.get(entry.exerciseId);
   };
 
   const save = () => touchDraft();
@@ -99,7 +95,7 @@ export function liveScreen() {
     const body = h('div');
     const sh = openSheet({ title: nameOf(ex), content: body });
     const act = (label, ic, fn, cls = '') => h('button', { class: `row ${cls}`, type: 'button', onclick: () => { sh.close(); fn(); } }, h('span', { class: 'row-icon' }, icon(ic)), h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: label })));
-    const notes = h('textarea', { class: 'notes-input', rows: 3, placeholder: t('entry.notes'), 'aria-label': t('entry.notes') }, entry.notes ?? '');
+    const notes = h('textarea', { class: 'notes-input', rows: 3, maxlength: 2000, placeholder: t('entry.notes'), 'aria-label': t('entry.notes') }, entry.notes ?? '');
     notes.addEventListener('input', () => { entry.notes = notes.value; save(); });
     notes.addEventListener('change', rerender);
     const linked = !!entry.supersetGroup;
@@ -123,10 +119,6 @@ export function liveScreen() {
   }
 
   /** The bar or handle chip: only the bars that fit this exercise. Picking one never deletes anything: records are kept per bar. */
-  const barChipFor = (entry, ex) => {
-    return barChip({ ex, cur: entryBar(entry, ex), onPick: (bar) => { W.setEntryBar(w, entry.id, ex, bar); refreshDone(); } });
-  };
-
   function setRow(entry, ex, s, workingNo) {
     const L = layoutOf(ex);
     const p = prevOf(entry)[s.idx];
@@ -227,10 +219,9 @@ export function liveScreen() {
     const rows = entry.sets.map((s) => { if (s.type !== 'warmup') workingNo++; return setRow(entry, ex, s, workingNo); });
     const working = entry.sets.filter((x) => x.type !== 'warmup');
     const allDone = working.length > 0 && working.every((x) => x.done);
-    // OUR DESIGN (2026-12-24): one box under the name. The bar on top, then equal squares: reps, rest, which weight to type.
+    // OUR DESIGN (2026-12-24): one box under the name, equal squares: reps, rest, which weight to type.
     const fact = (label, value) => [h('span', { class: 'ent-fact-label', text: label }), h('span', { class: 'ent-fact-value', dir: 'auto', text: value })];
     const info = h('div', { class: 'target-line ent-setup' },
-      barChipFor(entry, ex),
       h('div', { class: 'ent-facts' },
         entry.target ? h('span', { class: 'ent-fact' }, fact(t('col.reps'), `${entry.target.repsMin}-${entry.target.repsMax}`)) : null,
         h('button', { class: 'ent-fact rest-chip', type: 'button', onclick: () => entryMenu(entry, i) }, fact(t('entry.rest'), formatClock(entry.restSec))),
@@ -285,7 +276,7 @@ export function liveScreen() {
   const tick = () => { elapsed.textContent = formatDuration(Math.max(0, Math.round((Date.now() - w.startedMs) / 1000))); };
   tick();
   const iv = setInterval(tick, 1000);
-  const notes = h('textarea', { class: 'notes-input', rows: 3, placeholder: t('live.notes'), 'aria-label': t('live.notes') }, w.notes ?? '');
+  const notes = h('textarea', { class: 'notes-input', rows: 3, maxlength: 2000, placeholder: t('live.notes'), 'aria-label': t('live.notes') }, w.notes ?? '');
   notes.addEventListener('input', () => { w.notes = notes.value; save(); });
 
   const moreSheet = () => openSheet({ title: t('live.more'), content: h('div', { class: 'stack' },

@@ -1,11 +1,12 @@
 // Export / import / reset. All-or-nothing: an import is one IndexedDB transaction, so a failure leaves the old data untouched.
-import { dbAll, dbGet, dbBatch, openDb, STORES } from './db.js';
+import { dbAll, dbGet, dbBatch, dbWipe, openDb, STORES } from './db.js';
 import { store } from './store.js';
-import { getSettings, updateSettings } from './storage.js';
+import { getSettings, updateSettings, forgetSettings } from './storage.js';
 import { cleanPauses } from '../core/pause.mjs';
 import { cleanNotes } from '../core/notes.mjs';
+import { stripCoercers } from '../core/draft.mjs';
 import { APP_VERSION } from '../version.js';
-import { buildBackup, mergeData, validateBackup, cleanRenames, cleanBases } from '../core/backup.mjs';
+import { buildBackup, mergeData, validateBackup, cleanRenames, cleanBases, repairWorkout } from '../core/backup.mjs';
 
 const blobToDataUrl = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 /** A stored photo comes back as a data: URL. Decoded here (fetch(data:) is blocked by the CSP); anything else is ignored (v1.51.2). */
@@ -20,7 +21,7 @@ function dataUrlToBlob(url) {
   } catch { return null; }
 }
 /** Settings that belong to the person (they travel with the account); device-only ones (export dates) stay on the phone. */
-const SYNCED_SETTINGS = ['lang', 'theme', 'rankAccent', 'reducedMotion', 'dumbbellTotal', 'sharePlan', 'weeklyGoal', 'autoRoutineWeight', 'restSound', 'restVibrate', 'restPush', 'morningReminder', 'morningTime', 'morningCustom', 'pauses', 'updatePush'];
+const SYNCED_SETTINGS = ['lang', 'theme', 'rankAccent', 'reducedMotion', 'dumbbellTotal', 'sharePlan', 'weeklyGoal', 'autoRoutineWeight', 'restSound', 'restVibrate', 'restPush', 'morningReminder', 'morningTime', 'morningCustom', 'pauses'];
 const pickSettings = (src) => Object.fromEntries(SYNCED_SETTINGS.filter((k) => src?.[k] !== undefined).map((k) => [k, k === 'pauses' ? cleanPauses(src[k]) : src[k]])); // pause days are cleaned: a changed file cannot add days
 
 /** Everything that belongs to the user, as plain JSON (photos become data URLs). The draft is not included. */
@@ -64,8 +65,8 @@ export async function readBackupFile(file) {
 }
 
 /** mode: 'replace' | 'merge'. Throws if the transaction fails (then nothing was changed). */
-export async function applyImport(backup, mode) {
-  const incoming = backup.data;
+export async function applyImport(backup, mode, { since = null } = {}) {
+  const incoming = stripCoercers(backup.data);
   const data = mode === 'merge' ? mergeData(await collectData(), incoming) : incoming;
   const blobs = {};
   for (const [id, url] of Object.entries(data.blobs ?? {})) { const b = dataUrlToBlob(url); if (b) blobs[id] = b; }
@@ -73,14 +74,14 @@ export async function applyImport(backup, mode) {
   if (mode === 'replace') for (const s of Object.keys(STORES)) if (s !== 'kv') ops.push(['clear', s]);
   if (data.profile) ops.push(['put', 'profile', data.profile, 'me']);
   for (const e of data.bodyweight ?? []) ops.push(['put', 'bodyweight', e]);
-  for (const w of data.workouts ?? []) ops.push(['put', 'workouts', w]);
+  for (const w of data.workouts ?? []) ops.push(['put', 'workouts', repairWorkout(w)]);
   for (const k of ['routines', 'folders', 'plans', 'custom']) for (const x of data[k] ?? []) ops.push(['put', k, x]);
   for (const [id, b] of Object.entries(blobs)) ops.push(['put', 'blobs', b, id]);
   if (data.game) ops.push(['put', 'game', data.game, 'me']);
   ops.push(['put', 'kv', data.renames ?? {}, 'renames'], ['put', 'kv', data.requests ?? [], 'requests'], ['put', 'kv', data.bases ?? {}, 'bases'], ['put', 'kv', cleanNotes(data.notes), 'notes'], ['put', 'kv', data.schedule ?? null, 'schedule'], ['put', 'kv', { workouts: Array.isArray(data.deleted?.workouts) ? data.deleted.workouts : [] }, 'deleted']);
   if (data.crew) ops.push(['put', 'kv', data.crew, 'crew']);
   await openDb();
-  await dbBatch(ops);
+  if (await dbBatch(ops, { since }) === false) return false; // something was written while this was prepared
   try { localStorage.removeItem('dg.draft'); } catch { /* ignore */ }
   if (mode === 'replace' && backup.data.settings) {
     const next = pickSettings(backup.data.settings);
@@ -89,11 +90,16 @@ export async function applyImport(backup, mode) {
   }
 }
 
-/** Wipes every store and every dg.* key. The caller reloads the page afterwards. */
-export async function resetAll() {
-  await openDb();
-  await dbBatch(Object.keys(STORES).map((s) => ['clear', s]));
-  try { Object.keys(localStorage).filter((k) => k.startsWith('dg.')).forEach((k) => localStorage.removeItem(k)); } catch { /* ignore */ }
+/** Wipes every store and every dg.* key. Nothing in memory can be written back afterwards, so the caller must reload the page.
+ *  `lang` and `kv` are the only things that are put on the clean phone. */
+export async function resetAll({ lang = null, kv = {} } = {}) {
+  const settings = forgetSettings(lang);
+  await dbWipe(lang ? { ...kv, 'dg.settings': settings } : kv);
+  try {
+    Object.keys(localStorage).filter((k) => k.startsWith('dg.')).forEach((k) => localStorage.removeItem(k));
+    if (lang) localStorage.setItem('dg.settings', JSON.stringify(settings));
+    localStorage.setItem('dg.wiped', String(Date.now()));
+  } catch { /* ignore */ }
 }
 
 export const hasData = () => store.workouts.length > 0 || store.routines.length > 0 || store.plans.length > 0 || store.custom.length > 0;
