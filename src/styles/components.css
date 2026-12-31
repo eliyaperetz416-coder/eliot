@@ -1358,10 +1358,74 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 
 
 /* The year in numbers, in its one week (OUR DESIGN, 21.12) */
-.year-story { overflow-y: auto; padding-block-end: var(--s-4); }
-.ys-lead { margin: 0; text-align: center; color: var(--text-dim); font-weight: 600; }
-.ys-hero { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); text-align: center; }
-.ys-hero-col { display: grid; gap: 2px; padding-block: var(--s-3); border-radius: var(--r-md); background: var(--surface-2); }
-.ys-big { font-size: 44px; line-height: 1.05; color: var(--accent); }
+/* The story (OUR DESIGN, Elia 31.12: cinematic): a full dark stage, one scene at a time, each in its own light (--c: r g b) */
+.year-story { --c: 255 196 61; --surface-1: rgb(255 255 255 / .07); --surface-3: rgb(255 255 255 / .12); --line: rgb(255 255 255 / .16); --text: #f4f5fa; --text-dim: #d3d6e6; --text-mute: #a9aec6; /* always a dark stage, also on the light theme */
+  outline: none; position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; overflow: hidden; color: #f4f5fa; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) 20px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  background: radial-gradient(120% 70% at 50% 8%, rgb(var(--c) / .34), transparent 62%), radial-gradient(90% 55% at 50% 108%, rgb(var(--c) / .24), transparent 70%), #07070d; animation: ys-open .45s ease-out both; }
+.year-story::before { content: ''; position: absolute; left: 50%; top: 42%; width: 180vmax; height: 180vmax; margin: -90vmax 0 0 -90vmax; pointer-events: none;
+  background: repeating-conic-gradient(rgb(var(--c) / .09) 0 5deg, transparent 5deg 18deg); -webkit-mask-image: radial-gradient(closest-side, #000, transparent 72%); mask-image: radial-gradient(closest-side, #000, transparent 72%); animation: spin 60s linear infinite; }
+.ys-sparks { position: absolute; inset: 0; pointer-events: none; }
+.ys-sparks i { position: absolute; bottom: -8px; border-radius: 50%; background: rgb(var(--c)); box-shadow: 0 0 8px rgb(var(--c)); opacity: 0; animation-name: ys-rise; animation-timing-function: linear; animation-iteration-count: infinite; }
+.ys-progress { position: relative; display: flex; gap: 4px; }
+.ys-progress span { flex: 1; height: 3px; border-radius: 2px; background: rgb(255 255 255 / .22); overflow: hidden; }
+.ys-progress i { display: block; width: 100%; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
+[dir="rtl"] .ys-progress i { transform-origin: right; }
+.ys-progress .done i { transform: none; }
+.ys-progress .now i { animation-name: bar-grow; animation-timing-function: linear; animation-fill-mode: forwards; }
+.ys-top { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.ys-brand { font-size: 13px; letter-spacing: .28em; color: rgb(var(--c)); }
+.ys-close { color: #fff; }
+.ys-scene { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; text-align: center; }
+.ys-scene > * { flex: none; margin: 0; max-width: 100%; }
+.ys-in { animation: ys-in .7s cubic-bezier(.2, .8, .2, 1) both; }
+.ys-pop { display: inline-block; animation: ys-pop .6s cubic-bezier(.2, .9, .3, 1.4) both; }
+.ys-kicker { font-size: 18px; font-weight: 700; color: rgb(var(--c)); letter-spacing: .02em; }
+.ys-huge { font-size: clamp(64px, 24vw, 132px); line-height: 1; font-weight: 800; color: #fff; text-shadow: 0 0 34px rgb(var(--c) / .85), 0 4px 0 rgb(var(--c) / .35); }
+.ys-title { font-size: clamp(30px, 9vw, 46px); line-height: 1.15; color: #fff; text-shadow: 0 0 26px rgb(var(--c) / .7); overflow-wrap: anywhere; }
+.ys-label { font-size: 24px; font-weight: 700; }
+.ys-sub { font-size: 18px; color: #d3d6e6; }
+.ys-small { font-size: 14px; color: #a9aec6; }
+.ys-year { font-size: clamp(96px, 34vw, 190px); line-height: 1; font-weight: 800; background: linear-gradient(100deg, #8a6416 0%, #ffd873 30%, #fff6da 46%, #ffc43d 62%, #8a6416 100%); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 30px rgb(var(--c) / .55)); animation: ys-zoom 1.1s cubic-bezier(.16, .9, .2, 1) both, ys-shine 2.6s .7s ease-in-out infinite alternate; }
+.ys-name { font-size: 22px; font-weight: 700; }
+.ys-hint { margin-block-start: 28px; font-size: 13px; color: #a9aec6; }
+.ys-wall { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 4px; width: min(100%, 360px); padding-block: 8px; }
+.ys-wall i { aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / .1); }
+.ys-wall i.on { background: rgb(var(--c)); box-shadow: 0 0 8px rgb(var(--c) / .9); animation: ys-light .5s ease-out both; }
+.ys-scene .ys-wall ~ .ys-huge { font-size: clamp(48px, 16vw, 80px); }
+.ys-crowd { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 40px; max-width: 320px; }
+.ys-bars { display: flex; align-items: flex-end; justify-content: center; gap: 6px; width: min(100%, 360px); height: 190px; }
+.ys-bar { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 6px; }
+.ys-bar i { display: block; width: 100%; min-height: 3px; border-radius: 6px 6px 2px 2px; background: rgb(var(--c) / .4); transform-origin: bottom; animation: ys-grow .7s cubic-bezier(.2, .8, .2, 1) both; }
+.ys-bar.best i { background: rgb(var(--c)); box-shadow: 0 0 18px rgb(var(--c) / .8); }
+.ys-bar b { font-size: 11px; color: #a9aec6; font-weight: 600; }
+.ys-rows { display: grid; gap: 18px; width: min(100%, 340px); }
+.ys-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: baseline; text-align: start; }
+.ys-row-name { font-size: 24px; font-weight: 800; }
+.ys-row-n { font-size: 14px; color: #a9aec6; }
+.ys-meter { grid-column: 1 / -1; display: block; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgb(var(--c) / .45), rgb(var(--c))); animation: ys-wide .9s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left; }
+[dir="rtl"] .ys-meter { transform-origin: right; }
+.ys-photo { width: min(78%, 300px); aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--r-lg); border: 2px solid rgb(var(--c) / .7); box-shadow: 0 0 40px rgb(var(--c) / .45); }
+.ys-medal { font-size: 76px; }
+.ys-emblem { filter: drop-shadow(0 0 24px rgb(var(--c) / .6)); }
+.ys-grid { width: min(100%, 380px); }
+.ys-grid .recap-sub { justify-content: center; text-align: center; }
+.year-story .btn-secondary { border-color: rgb(255 255 255 / .28); }
+.ys-actions { display: grid; gap: 8px; width: min(100%, 380px); margin-block-start: 6px; }
+.ys-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ys-sr:focus-visible { width: auto; height: auto; clip-path: none; position: static; }
+.year-story.paused * { animation-play-state: paused !important; }
+.year-story.still, .year-story.still *, .year-story.still::before { animation: none !important; }
+.year-story.still .ys-sparks, .year-story.still::before { display: none; }
+@media (max-height: 700px) { .ys-wall { width: min(100%, 290px); gap: 3px; } .ys-photo { width: min(60%, 220px); } .ys-bars { height: 130px; } .ys-scene { gap: 6px; } .ys-emblem svg { width: 72px; height: 72px; } .ys-hint { margin-block-start: 8px; } }
+@keyframes ys-open { from { opacity: 0; transform: scale(1.06); } }
+@keyframes ys-in { from { opacity: 0; transform: translateY(26px) scale(.96); filter: blur(8px); } }
+@keyframes ys-pop { from { opacity: 0; transform: scale(.2) rotate(-18deg); } }
+@keyframes ys-zoom { from { opacity: 0; transform: scale(2.6); filter: blur(18px); } }
+@keyframes ys-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes ys-light { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.8); } }
+@keyframes ys-grow { from { transform: scaleY(0); } }
+@keyframes ys-wide { from { transform: scaleX(0); } }
+@keyframes ys-rise { 12% { opacity: .9; } to { transform: translateY(-105vh); opacity: 0; } }
 .year-card { display: grid; gap: 4px; }
 .year-card .btn { margin-block-start: 6px; }
