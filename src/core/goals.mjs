@@ -1,6 +1,8 @@
 // A goal for one exercise ("bench 100 kg"): the number you want your best to reach. OUR DESIGN (Elia 21.12). Pure.
 // The goal is compared with the same best number the exercise page already shows, so it never changes ranks, points or drachmas.
-// It lives on THIS phone only (IndexedDB kv key `goals`): not in the backup file, not in the account copy, nothing goes to the server.
+// Saved on the phone (IndexedDB kv key `goals`) and, with an account, in the account copy and the backup file (Elia 31.12).
+// Each goal carries `at`, the time of its last change: between two phones the latest change wins (mergeGoals). A removed goal stays
+// as { target: null, at } so that the other phone's older copy cannot bring it back.
 import { e1rmSeries } from './charts.mjs';
 
 export const GOAL_MAX = 5000; // kg, reps or seconds
@@ -14,32 +16,54 @@ export function cleanTarget(v) {
   return Math.round(n * 10) / 10;
 }
 
-/** Saved goals made safe: { exerciseId: { target, done? } }. Bad ids, bad numbers and entries past GOALS_MAX are dropped. */
+const timeOf = (v) => (Number.isFinite(v) && v > 0 && v <= 8.64e15 ? Math.floor(v) : 0);
+const validId = (id) => ID.test(id) && id !== '__proto__';
+
+/** Saved goals made safe: { exerciseId: { target, done?, at? } }; target null = removed. Bad ids and bad numbers are dropped,
+ *  at most GOALS_MAX goals and GOALS_MAX removals (the newest removals are the ones kept). */
 export function cleanGoals(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  const out = [];
+  const live = [], gone = [];
   for (const [id, g] of Object.entries(raw)) {
-    if (out.length >= GOALS_MAX) break;
-    if (!ID.test(id) || id === '__proto__' || !g || typeof g !== 'object') continue;
+    if (!validId(id) || !g || typeof g !== 'object') continue;
+    const at = timeOf(g.at);
+    if (g.target === null) { if (at) gone.push([id, { target: null, at }]); continue; }
     const target = cleanTarget(g.target);
-    if (target == null) continue;
-    out.push([id, g.done === true ? { target, done: true } : { target }]);
+    if (target == null || live.length >= GOALS_MAX) continue;
+    live.push([id, { target, ...(g.done === true ? { done: true } : {}), ...(at ? { at } : {}) }]);
   }
-  return Object.fromEntries(out); // fromEntries never touches the prototype
+  gone.sort((x, y) => y[1].at - x[1].at);
+  return Object.fromEntries([...live, ...gone.slice(0, GOALS_MAX)]); // fromEntries never touches the prototype
 }
 
-/** The goals with one exercise's goal set; a null/invalid target removes it. A new target starts "not reached yet". */
-export function withGoal(goals, id, target) {
+const liveCount = (goals) => Object.values(goals).filter((g) => g.target != null).length;
+
+/** The goals with one exercise's goal set; a null/invalid target removes it. A new target starts "not reached yet".
+ *  The change is stamped `now`, and always later than what it replaces, so it wins even after a phone with a fast clock. */
+export function withGoal(goals, id, target, now = Date.now()) {
   const cur = cleanGoals(goals);
-  if (!ID.test(String(id)) || id === '__proto__') return cur;
+  if (!validId(String(id))) return cur;
+  const had = Object.hasOwn(cur, id) ? cur[id] : null;
+  const at = Math.max(timeOf(now), (had?.at ?? 0) + 1);
   const t = cleanTarget(target);
-  const rest = Object.entries(cur).filter(([k]) => k !== id);
-  if (t == null) return Object.fromEntries(rest);
-  if (rest.length >= GOALS_MAX) return cur;
-  return Object.fromEntries([...rest, [id, { target: t }]]);
+  if (t == null) return had ? cleanGoals({ ...cur, [id]: { target: null, at } }) : cur;
+  if (had?.target == null && liveCount(cur) >= GOALS_MAX) return cur;
+  return { ...cur, [id]: { target: t, at } };
 }
 
-export const goalOf = (goals, id) => (Object.hasOwn(goals ?? {}, id) ? goals[id] : null);
+/** Two copies of the goals into one (OUR DESIGN, Elia 31.12): for each exercise the latest change wins, on a tie this phone's.
+ *  The same goal reached on either phone stays reached, so it is not celebrated twice. */
+export function mergeGoals(mine, theirs) {
+  const a = cleanGoals(mine), out = { ...a };
+  for (const [id, g] of Object.entries(cleanGoals(theirs))) {
+    const m = Object.hasOwn(a, id) ? a[id] : null;
+    if (!m || (g.at ?? 0) > (m.at ?? 0)) out[id] = g;
+    else if (g.done && m.target === g.target && (m.at ?? 0) === (g.at ?? 0)) out[id] = { ...m, done: true };
+  }
+  return cleanGoals(out);
+}
+
+export const goalOf = (goals, id) => (Object.hasOwn(goals ?? {}, id) && goals[id]?.target != null ? goals[id] : null);
 
 /** How far the best is: { pct: 0..100 (whole number), reached }. */
 export function goalProgress(best, target) {
@@ -52,7 +76,7 @@ export function goalProgress(best, target) {
 export function newlyReached(goals, workouts, byId) {
   const out = [];
   for (const [id, g] of Object.entries(cleanGoals(goals))) {
-    if (g.done || !byId[id]) continue;
+    if (g.target == null || g.done || !byId[id]) continue;
     const series = e1rmSeries(workouts, id, byId);
     const best = series.length ? Math.max(...series.map((p) => p.v)) : 0;
     if (best >= g.target) out.push({ id, target: g.target, best });

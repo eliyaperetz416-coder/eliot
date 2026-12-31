@@ -94,7 +94,7 @@ export async function initStore() {
   store.bases = cleanBases(rawBases);
   if (rawBases != null && JSON.stringify(store.bases) !== JSON.stringify(rawBases)) dbPut('kv', store.bases, 'bases').catch(() => {});
   store.notes = cleanNotes(await dbGet('kv', 'notes').catch(() => null));
-  store.goals = cleanGoals(await dbGet('kv', 'goals').catch(() => null)); // phone only (OUR DESIGN, 21.12): not in the backup or the account copy
+  store.goals = cleanGoals(await dbGet('kv', 'goals').catch(() => null)); // in the backup and the account copy since 31.12
   store.makeup = (await dbGet('kv', 'makeup').catch(() => null)) ?? null;
   store.schedule = cleanSchedule(await dbGet('kv', 'schedule').catch(() => null));
   await purgeOldModel();
@@ -351,7 +351,7 @@ export async function saveNote(exerciseId, text) {
 }
 export const noteOf = (exerciseId) => (Object.hasOwn(store.notes, exerciseId) && typeof store.notes[exerciseId] === 'string' ? store.notes[exerciseId] : ''); // security 17.12: an id like "constructor" is not a note
 
-/** The goal of an exercise (a number to reach with your best). A null/empty target removes it. Stays on this phone. */
+/** The goal of an exercise (a number to reach with your best). A null/empty target removes it. Goes to the account with the rest. */
 export async function saveGoal(exerciseId, target) {
   const next = withGoal(store.goals, exerciseId, target);
   store.goals = next;

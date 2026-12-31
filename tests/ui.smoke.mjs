@@ -1898,6 +1898,57 @@ for (const lang of ['he', 'en']) {
     assert.equal(url, 'function');
   });
 
+  await check(`${lang}: goal for an exercise: saved in the account, the latest change wins, a removed goal stays removed (Elia 31.12)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    const BENCH = 'barbell-bench-press-medium-grip';
+    const withBest = async () => { // a best to show, in memory only (a pull reloads and drops it)
+      await page.goto(`${base}#/ranks`);
+      await page.waitForSelector('.screen');
+      await page.evaluate(async (id) => {
+        const { store, todayKey } = await import('/src/ui/store.js');
+        const set = { done: true, weight: 100, reps: 5, type: 'normal', metric: 116.7, oneRM: 116.7 };
+        store.workouts.push({ id: 'smoke-goal-1', dateKey: todayKey(), startedMs: Date.now() - 5000, endedMs: Date.now() - 4000, entries: [{ exerciseId: id, sets: [set] }], stats: { workingSets: 1, volume: 500, prs: 0, durationSec: 600 } });
+      }, BENCH);
+    };
+    await withBest();
+    await page.goto(`${base}#/exercise/${BENCH}`);
+    await page.getByRole('button', { name: T('קבע יעד', 'Set a goal') }).click();
+    await page.waitForSelector('.sheet input');
+    await page.click('.sheet .btn-primary'); // empty: refused, the sheet stays
+    assert.equal(await page.locator('.sheet').count(), 1, 'an empty goal is not saved');
+    await page.fill('.sheet input', '200');
+    await page.click('.sheet .btn-primary');
+    await page.waitForSelector('.goal-row');
+    assert.equal(await page.locator('.goal-bar i').evaluate((el) => el.style.width), '58%', '116.7 of 200');
+    await page.waitForTimeout(600); // the sheet closing
+    await page.screenshot({ path: `${shots}${lang}-goal.png`, fullPage: true });
+    const sync = () => page.evaluate(async () => (await import('/src/ui/sync.js')).syncNow()).catch(() => {}); // a pull reloads the page under us
+    const onPhone = () => page.evaluate(async (id) => (await (await import('/src/ui/db.js')).dbGet('kv', 'goals'))?.[id]?.target, BENCH);
+    const until = async (fn, want, what) => { let got; for (let i = 0; i < 60; i++) { got = await fn().catch(() => 'reloading'); if (got === want) return; await page.waitForTimeout(250); } assert.equal(got, want, what); };
+    await sync();
+    await until(async () => account.remote.data.goals?.[BENCH]?.target, 200, 'the goal is in the account copy');
+    // the other phone changes it: this phone takes the newer one
+    const otherPhone = (entry) => { const { data, version, app_version } = account.remote; account.remote = { data: { ...data, goals: { ...data.goals, [BENCH]: entry } }, version: version + 1, app_version }; };
+    otherPhone({ target: 150, at: Date.now() + 1000 });
+    await sync();
+    await until(onPhone, 150, 'the other phone’s later change arrives');
+    await page.waitForSelector('html[data-ready="1"]');
+    // both changed: this phone first, the other phone (removing it) later. The removal wins and nothing brings the goal back
+    otherPhone({ target: null, at: Date.now() + 60000 });
+    await page.evaluate(async (id) => { const { saveGoal } = await import('/src/ui/store.js'); await saveGoal(id, 170); }, BENCH);
+    await sync();
+    await until(onPhone, null, 'removed on the other phone: removed here');
+    await until(async () => account.remote.data.goals[BENCH].target, null, 'and stays removed in the account');
+    await page.waitForSelector('html[data-ready="1"]');
+    await withBest();
+    await page.goto(`${base}#/exercise/plank`); // two other screens first: going straight back shows the screen kept from before
+    await page.waitForSelector('.best-host');
+    await page.goto(`${base}#/exercise/${BENCH}`);
+    await page.getByRole('button', { name: T('קבע יעד', 'Set a goal') }).waitFor({ timeout: 8000 });
+    assert.equal(await page.locator('.goal-row').count(), 0);
+    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => w.id !== 'smoke-goal-1'); });
+  });
+
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {
     const T = (he, en) => L(lang, he, en);
     // the chat refreshes every few seconds and redraws the strip: a tap that lands mid-redraw is tried again
