@@ -1452,15 +1452,5 @@
   "otheracct.back": "Sign in with the previous account",
   "otheracct.erase": "Erase this phone",
   "otheracct.erase.body": "Everything on this phone will be erased, including changes that were not saved to the other account. This cannot be undone.",
-  "otheracct.erase.go": "Yes, erase",
-  "year.hours": "{n} h",
-  "year.heaviest": "Heaviest set: {name}",
-  "year.heaviest.none": "Heaviest set",
-  "year.story.title": "Your {y}",
-  "year.story.lead": "A year of training",
-  "year.card.title": "Your {y} is ready",
-  "year.card.body": "The summary of your year. It is here for one week.",
-  "year.card.open": "Open",
-  "year.share": "Share my year",
-  "year.share.title": "My {y} on Demigod"
+  "otheracct.erase.go": "Yes, erase"
 }
