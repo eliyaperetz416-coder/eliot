@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { yearRecap, yearBest, yearStoryWindow, inYear, yearStats, daysOfYear } from '../src/core/year.mjs';
+import { yearRecap, yearBest, yearStoryWindow, inYear } from '../src/core/year.mjs';
 
 const byId = { bench: { id: 'bench', type: 'weight', ranked: true }, plank: { id: 'plank', type: 'time' }, curl: { id: 'curl', type: 'weight' } };
 const set = (weight, reps, extra = {}) => ({ done: true, weight, reps, ...extra });
@@ -46,32 +46,4 @@ test('the year story shows for one week only: 31 December to 6 January', () => {
   // exactly 7 days in a row
   let n = 0; for (let d = new Date(Date.UTC(2026, 11, 20)); d < new Date(Date.UTC(2027, 0, 20)); d.setUTCDate(d.getUTCDate() + 1)) if (yearStoryWindow(d.toISOString().slice(0, 10))) n++;
   assert.equal(n, 7);
-});
-
-test('the story numbers: months, favourite day and time, weeks in a row, muscles, the biggest jump', () => {
-  const byId = { bench: { type: 'weight', ranked: true, muscleGroup: 'chest' }, plank: { type: 'time', muscleGroup: 'abs' } };
-  const w = (day, hour, oneRM, extra = []) => ({ dateKey: day, startedMs: new Date(`${day}T${String(hour).padStart(2, '0')}:00:00`).getTime(), stats: { durationSec: 3600 }, entries: [{ exerciseId: 'bench', sets: [{ done: true, weight: 60, reps: 5, oneRM }, { done: true, type: 'warmup', weight: 20, reps: 10, oneRM: 500 }] }, ...extra] });
-  const list = [w('2026-03-01', 18, 60), w('2026-03-08', 18, 66, [{ exerciseId: 'plank', sets: [{ done: true, reps: 90 }] }]), w('2026-03-15', 7, 72), w('2026-05-03', 18, 70), w('2025-05-03', 3, 10)];
-  const s = yearStats(list, 2026, byId);
-  assert.equal(s.perMonth[2], 3);
-  assert.equal(s.perMonth[4], 1);
-  assert.equal(s.bestMonth, 2);
-  assert.equal(s.weekday, 0); // all Sundays
-  assert.equal(s.band, 'evening');
-  assert.equal(s.streakWeeks, 3);
-  assert.equal(s.reps, 20, 'held seconds and warm-ups are not reps');
-  assert.equal(s.avgMinutes, 60);
-  assert.deepEqual(s.muscles, [{ group: 'chest', sets: 4 }, { group: 'abs', sets: 1 }]);
-  assert.equal(s.tops[0].id, 'bench');
-  assert.equal(s.gain.id, 'bench');
-  assert.equal(Math.round(s.gain.pct * 100), 20);
-  assert.equal(s.trained.size, 4);
-});
-
-test('the story numbers survive an empty year and bad values', () => {
-  const s = yearStats([{ dateKey: '2026-01-02', startedMs: NaN, stats: { durationSec: 9e9 }, entries: [{ exerciseId: 'x', sets: [{ done: true, reps: 'a' }] }] }], 2026, {});
-  assert.deepEqual([s.reps, s.avgMinutes, s.band, s.gain, s.tops.length], [0, 0, null, null, 0]);
-  assert.equal(yearStats([], 2026).bestMonth, null);
-  assert.equal(daysOfYear(2026).length, 365);
-  assert.equal(daysOfYear(2028).length, 366);
 });

@@ -74,7 +74,7 @@ const recoverPage = async () => {
 const quietYearStory = () => lastPage?.evaluate(async () => {
   const { dbPut } = await import('/src/ui/db.js');
   const d = new Date();
-  await dbPut('kv', d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, 'yearstory');
+  await dbPut('kv', d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, 'yearseen');
 }).catch(() => {});
 const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, Promise.resolve(quietYearStory()).then(fn))).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
@@ -1913,76 +1913,48 @@ for (const lang of ['he', 'en']) {
       const { store, todayKey } = await import('/src/ui/store.js');
       const set = { done: true, weight: 100, reps: 5, type: 'normal', metric: 116.7, oneRM: 116.7 };
       store.workouts.push({ id: 'smoke-year-1', dateKey: todayKey(), startedMs: Date.now() - 5000, endedMs: Date.now() - 4000, entries: [{ exerciseId: id, sets: [set, set] }], stats: { workingSets: 2, volume: 1000, prs: 1, durationSec: 3600 } });
-      // older days this year, lighter then, so the story has months, weeks in a row and a jump to tell
-      const y = todayKey().slice(0, 4);
-      ['03-01', '03-08', '03-15', '05-03'].forEach((md, i) => store.workouts.unshift({ id: `smoke-year-old-${i}`, dateKey: `${y}-${md}`, startedMs: new Date(`${y}-${md}T18:00:00`).getTime(), endedMs: new Date(`${y}-${md}T19:10:00`).getTime(), entries: [{ exerciseId: id, sets: [{ ...set, weight: 60 + i * 5, metric: 70 + i * 6, oneRM: 70 + i * 6 }] }], stats: { workingSets: 1, volume: 2400, prs: 1, durationSec: 4200 } }));
     }, BENCH);
     // the year in numbers jumps in by itself in its one week (31 Dec to 6 Jan); no screen to dig for
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-bell');
     const year = await page.evaluate(async () => (await import('/src/ui/store.js')).todayKey().slice(0, 4));
     assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).storyYear(`${y}-06-15`), year), null, 'outside its week: nothing to show');
-    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearstory'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
-    await page.waitForSelector('.year-story[data-slide="hello"]', { timeout: 8000 });
-    const rtl = lang === 'he', w = page.viewportSize().width;
-    const tap = (where) => page.mouse.click(where === 'next' ? (rtl ? 40 : w - 40) : (rtl ? w - 40 : 40), 420);
-    const slide = () => page.getAttribute('.year-story', 'data-slide');
-    const count = await page.locator('.ys-progress span').count();
-    const seen = [];
-    for (let i = 0; i < count; i++) {
-      seen.push(await slide());
-      await page.waitForTimeout(2600);
-      await page.screenshot({ path: `${shots}${lang}-year-${String(i).padStart(2, '0')}-${seen.at(-1)}.png` });
-      if (i < count - 1) await tap('next');
-    }
-    for (const key of ['hello', 'workouts', 'days', 'time', 'volume', 'months', 'when', 'muscles', 'fav', 'heavy', 'gain', 'prs', 'end']) assert.ok(seen.includes(key), `the ${key} scene (${seen.join(' ')})`);
-    assert.equal(await page.locator('.year-story .recap-grid .stat').count(), 6, 'the last scene sums it up');
-    assert.match(await page.textContent('.year-story [data-stat="heaviest"] .stat-v'), /^\d[\d.,]*\s/, 'the heaviest set shows a weight (other checks may have done heavier ones)');
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('.year-story .ys-share')]); // headless Chromium cannot share files, so the picture downloads
+    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
+    await page.waitForSelector('.sheet .year-story', { timeout: 8000 });
+    assert.equal(await page.locator('.recap-month').count(), 12, 'twelve months');
+    assert.ok(await page.locator('.recap-month.on').count() >= 1, 'this month is filled');
+    assert.equal(await page.locator('.year-story .recap-grid .stat').count(), 4, 'the two big numbers above and four tiles below');
+    assert.equal(await page.locator('.year-story [data-stat="workouts"]').count(), 1, 'workouts shown once');
+    assert.match(await page.textContent('.year-story .recap-grid [data-stat="heaviest"] .stat-v'), /^\d[\d.,]*\s/, 'the heaviest set shows a weight (other checks may have done heavier ones)');
+    await page.waitForTimeout(1300); // the numbers count up, the sheet settles
+    await page.screenshot({ path: `${shots}${lang}-year-story.png` });
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('.year-story .btn-block')]); // headless Chromium cannot share files, so the picture downloads
     assert.match(dl.suggestedFilename(), /year/, 'the year picture');
     await dl.saveAs(`${shots}${lang}-year-card.png`);
-    // the stage stays dark on the light theme too
-    await page.evaluate(async () => { document.documentElement.dataset.theme = 'marble'; const { THEMES } = await import('/src/core/themes.mjs'); document.documentElement.style.setProperty('--text', THEMES.marble.text); document.documentElement.style.setProperty('--surface-1', THEMES.marble.surface1); });
-    await page.screenshot({ path: `${shots}${lang}-year-end-light.png` });
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.year-story .recap-grid .stat-v')).color), 'rgb(244, 245, 250)', 'light text on the dark stage');
-    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.style.removeProperty('--text'); document.documentElement.style.removeProperty('--surface-1'); });
-    await page.click('.year-story .ys-again');
-    assert.equal(await slide(), 'hello', 'watch again starts over');
-    await tap('next'); await tap('next'); await tap('back');
-    assert.equal(await slide(), seen[1], 'the near edge goes back');
-    // holding pauses, and letting go does not jump ahead
-    await page.mouse.move(w / 2, 420); await page.mouse.down(); await page.waitForTimeout(500);
-    assert.equal(await page.locator('.year-story.paused').count(), 1, 'held: paused');
-    await page.mouse.up();
-    assert.equal(await page.locator('.year-story.paused').count(), 0);
-    assert.equal(await slide(), seen[1], 'a hold is not a tap');
-    // left alone it moves on by itself
-    await page.waitForFunction((k) => document.querySelector('.year-story')?.dataset.slide === k, seen[2], { timeout: 9000 });
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.year-story'));
-    assert.equal(await page.evaluate(() => document.getElementById('app').inert), false, 'the app answers again');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
     // it opens by itself only once, and the bell card opens it again during the week
     await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
     await page.waitForTimeout(3200);
-    assert.equal(await page.locator('.year-story').count(), 0, 'not a second time');
+    assert.equal(await page.locator('.sheet').count(), 0, 'not a second time');
     assert.equal(await page.evaluate(async (y) => !!(await import("/src/ui/year-story.js")).yearCard(() => {}, `${y}-12-31`), year), true, 'the bell card is there during the week');
     assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).yearCard(() => {}, `${y}-06-15`), year), null, 'and gone outside it');
     // the preview link (demo only) shows the bell card and opens the pop-up on any day; it must not use up the real once-only pop-up
-    await page.evaluate(async () => { const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearstory'); });
+    await page.evaluate(async () => { const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearseen'); });
     await page.goto(`${base}#/year-preview`);
     await page.waitForSelector('.year-card');
     await page.waitForTimeout(1000);
     await page.screenshot({ path: `${shots}${lang}-year-preview.png` });
     await page.click('.year-card .btn');
-    await page.waitForSelector('.year-story');
+    await page.waitForSelector('.sheet .year-story');
     await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.year-story'));
-    assert.equal(await page.evaluate(async () => await (await import('/src/ui/db.js')).dbGet('kv', 'yearstory')), undefined, 'the preview does not mark the real pop-up as seen');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    assert.equal(await page.evaluate(async () => await (await import('/src/ui/db.js')).dbGet('kv', 'yearseen')), undefined, 'the preview does not mark the real pop-up as seen');
     // the recap screen is only the weeks again
     await page.goto(`${base}#/recap`);
     await page.waitForSelector('.recap-week');
     assert.equal(await page.locator('.seg button').count(), 2, 'this week, last week');
-    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !w.id.startsWith('smoke-year-')); });
+    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => w.id !== 'smoke-year-1'); });
   });
 
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {
