@@ -5,8 +5,6 @@ import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import * as R from '../core/routines.mjs';
 import { previousPerformance } from '../core/workout.mjs';
-import { applyLastBars, cleanBar } from '../core/bars.mjs';
-import { barChip } from './bar-picker.js';
 import { nextPlanDay, planDayId, templateRoutines, ROUTINE_TEMPLATES } from '../core/generator.mjs';
 import { suggestLoad, bestE1RM, stepFor } from '../core/progression.mjs';
 import { button, emptyState, exThumb, list, listRow, miniStepper, numberField, openSheet, showToast } from './components.js';
@@ -30,7 +28,7 @@ function weightField(e, onChange) {
 /** Warm-up sets planned ahead (v1.52): how many, and each one's weight (empty = automatic share of the working weight) and reps. */
 function warmupBox(r, e, save, redraw) {
   const n = e.warmups?.length ?? 0;
-  const base = e.weight ?? previousPerformance(store.workouts, e.exerciseId, Infinity, e.bar).find((s) => s.type !== 'warmup')?.weight ?? null;
+  const base = e.weight ?? previousPerformance(store.workouts, e.exerciseId).find((s) => s.type !== 'warmup')?.weight ?? null;
   const pcts = R.warmupPcts(n);
   const rows = (e.warmups ?? []).map((w, i) => {
     const auto = R.warmupWeight(base, pcts[i]);
@@ -48,7 +46,7 @@ function warmupBox(r, e, save, redraw) {
 const go = (hash) => { if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = hash; };
 
 /* ---------- starting workouts ---------- */
-function begin(draft) { unlockAudio(); applyLastBars(draft, store.workouts, data().byId); setDraft(draft); keepAwake(true); go('#/workout'); }
+function begin(draft) { unlockAudio(); setDraft(draft); keepAwake(true); go('#/workout'); }
 
 export function startFromRoutine(r) {
   const prev = (id, bar) => previousPerformance(store.workouts, id, Infinity, bar);
@@ -263,7 +261,6 @@ export function routineEditScreen(id) {
             h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('entry.up'), disabled: i === 0, onclick: () => { R.moveEntry(r, e.id, -1); save(); draw(); } }, icon('chevron', 'up-chev')),
             h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('entry.down'), disabled: i === r.entries.length - 1, onclick: () => { R.moveEntry(r, e.id, 1); save(); draw(); } }, icon('chevron', 'down-chev')),
             h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('entry.remove'), onclick: () => { R.removeEntry(r, e.id); save(); draw(); } }, icon('trash')))),
-        barChip({ ex, cur: e.bar === undefined ? undefined : cleanBar(ex, e.bar), auto: true, onPick: (bar) => { R.setRoutineBar(r, e.id, ex, bar); save(); draw(); } }),
         h('div', { class: 'ms-grid' },
           miniStepper({ label: t('routines.sets'), value: e.sets, min: 1, max: 10, onChange: (v) => { R.updateEntry(r, e.id, { sets: v }); save(); } }),
           miniStepper({ label: t('routines.repsMin'), value: e.repsMin, min: 1, max: 60, onChange: (v) => { R.updateEntry(r, e.id, { repsMin: v }); save(); } }),
