@@ -659,3 +659,6 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A change typed while the sync is working is kept (OUR DESIGN, 2026-12-31)
 The sync prepares a merged copy and then replaces the phone's data with it. It now writes only if nothing was saved in between; otherwise it starts the round again.
+
+## Year summary (Elia 21.12)
+- **OUR DESIGN.** The year in numbers works like Spotify's yearly recap (Elia 21.12): it opens by itself once, for ONE week only, from 31 December to 6 January (in the first days of January it is the year that just ended), and a card behind the bell opens it again during that week; after it, it is gone until next year. There is no screen to dig for. It shows workouts and kilograms lifted as big counting numbers, 12 month dots, four tiles (days trained, records, hours, the heaviest set: never above 1000 kg, never time or cardio moves, warm-ups skipped) and a share picture. It never opens over another sheet, a rank-up, the first-run screens or a workout in progress, and it is skipped for a year without workouts. Only what saved workouts already hold is read, so ranks, points and drachmas never change. The rank journey of the year is not shown: the app does not store the rank after each workout.
