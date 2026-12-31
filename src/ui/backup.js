@@ -21,7 +21,7 @@ function dataUrlToBlob(url) {
   } catch { return null; }
 }
 /** Settings that belong to the person (they travel with the account); device-only ones (export dates) stay on the phone. */
-const SYNCED_SETTINGS = ['lang', 'theme', 'rankAccent', 'reducedMotion', 'dumbbellTotal', 'sharePlan', 'weeklyGoal', 'autoRoutineWeight', 'restSound', 'restVibrate', 'restPush', 'morningReminder', 'morningTime', 'morningCustom', 'pauses', 'updatePush'];
+const SYNCED_SETTINGS = ['lang', 'theme', 'rankAccent', 'reducedMotion', 'dumbbellTotal', 'sharePlan', 'weeklyGoal', 'autoRoutineWeight', 'restSound', 'restVibrate', 'restPush', 'morningReminder', 'morningTime', 'morningCustom', 'pauses'];
 const pickSettings = (src) => Object.fromEntries(SYNCED_SETTINGS.filter((k) => src?.[k] !== undefined).map((k) => [k, k === 'pauses' ? cleanPauses(src[k]) : src[k]])); // pause days are cleaned: a changed file cannot add days
 
 /** Everything that belongs to the user, as plain JSON (photos become data URLs). The draft is not included. */
@@ -65,7 +65,7 @@ export async function readBackupFile(file) {
 }
 
 /** mode: 'replace' | 'merge'. Throws if the transaction fails (then nothing was changed). */
-export async function applyImport(backup, mode) {
+export async function applyImport(backup, mode, { since = null } = {}) {
   const incoming = stripCoercers(backup.data);
   const data = mode === 'merge' ? mergeData(await collectData(), incoming) : incoming;
   const blobs = {};
@@ -81,7 +81,7 @@ export async function applyImport(backup, mode) {
   ops.push(['put', 'kv', data.renames ?? {}, 'renames'], ['put', 'kv', data.requests ?? [], 'requests'], ['put', 'kv', data.bases ?? {}, 'bases'], ['put', 'kv', cleanNotes(data.notes), 'notes'], ['put', 'kv', data.schedule ?? null, 'schedule'], ['put', 'kv', { workouts: Array.isArray(data.deleted?.workouts) ? data.deleted.workouts : [] }, 'deleted']);
   if (data.crew) ops.push(['put', 'kv', data.crew, 'crew']);
   await openDb();
-  await dbBatch(ops);
+  if (await dbBatch(ops, { since }) === false) return false; // something was written while this was prepared
   try { localStorage.removeItem('dg.draft'); } catch { /* ignore */ }
   if (mode === 'replace' && backup.data.settings) {
     const next = pickSettings(backup.data.settings);

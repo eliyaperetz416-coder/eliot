@@ -1,8 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mergeData, validData, overCaps } from '../src/core/backup.mjs';
-import { migrateSettings } from '../src/core/settings.mjs';
-import { yearRecap } from '../src/core/year.mjs';
 
 const keys = (p, n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`${p}${i}`, 1]));
 
@@ -28,17 +26,3 @@ test('overCaps reports too many keys (account full, not a stuck invalid-local)',
   assert.equal(overCaps({ bases: keys('q', 2000) }), false);
 });
 
-test('migrateSettings keeps only sane backup-reminder times', () => {
-  const now = Date.now();
-  for (const bad of [1e300, 'x', {}, [], NaN, -5, now + 5 * 86400000]) assert.equal(migrateSettings({ lastExportAt: bad }).lastExportAt, null);
-  assert.equal(migrateSettings({ lastExportAt: now - 1000 }).lastExportAt, now - 1000);
-  assert.equal(migrateSettings({ reminderSnoozedUntil: 1e300 }).reminderSnoozedUntil, null);
-  const snooze = now + 7 * 86400000;
-  assert.equal(migrateSettings({ reminderSnoozedUntil: snooze }).reminderSnoozedUntil, snooze);
-});
-
-test('year recap never shows Infinity', () => {
-  const w = (stats) => ({ id: 'w' + Math.random(), dateKey: '2026-03-01', entries: [], stats });
-  const r = yearRecap([w({ volume: 1e999, workingSets: 1e300, prs: 'x', durationSec: Infinity }), w({ volume: 5, workingSets: 2 })], 2026, {});
-  for (const v of Object.values(r.current)) assert.ok(Number.isFinite(v) && v <= 1e9, String(v));
-});

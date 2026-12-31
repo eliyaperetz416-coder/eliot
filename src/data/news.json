@@ -2,10 +2,10 @@
  {
   "v": "1.62.0",
   "he": [
-   "מסך אימון מסודר יותר, סיכום שנה בסוף השנה, יעד אישי לכל תרגיל ותזכורת לגבות את האימונים. אפשר גם לקבל התראה כשיש עדכון חדש. הורדנו את בחירת המוט. כל מה שרשמתם נשמר."
+   "הורדנו את בחירת המוט. כל מה שרשמתם נשמר. תוקן מצב נדיר שבו שינוי מיד אחרי פתיחת האפליקציה היה יכול להידרס. תיקון אבטחה אחד."
   ],
   "en": [
-   "A tidier workout screen, a year summary at the end of the year, a personal goal for each exercise and a backup reminder. You can also get a notification when a new version is out. Bar choice removed. Everything you logged is kept."
+   "Bar choice removed. Everything you logged is kept. Fixed a rare case where a change made right after opening the app could be overwritten. One security fix."
   ]
  },
  {

@@ -26,7 +26,6 @@ import { privacyScreen } from './privacy.js';
 import { requestsScreen } from './requests.js';
 import { calendarScreen } from './calendar.js';
 import { recapScreen } from './recap.js';
-import { yearPreviewScreen } from './year-story.js';
 import { seasonsScreen } from './seasons.js';
 import { bodyScreen } from './body.js';
 import { crewScreen } from './crew.js';
@@ -76,7 +75,6 @@ function kit() {
 
 export function buildScreens(ctx) {
   return {
-    ...(location.hostname === 'eliot-three.vercel.app' ? {} : { 'year-preview': yearPreviewScreen }), // a look at the year summary on any day: every address except the real app (Elia 21.12)
     workout: () => (store.draft ? liveScreen() : startScreen()),
     result: resultScreen,
     history: (id) => (id ? historyDetailScreen(id) : historyScreen()),

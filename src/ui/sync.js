@@ -7,7 +7,7 @@ import { getSession, authFetch, onAuth } from './auth.js';
 import { collectData, applyImport, resetAll } from './backup.js';
 import { store, subscribe, repairLocalWorkouts } from './store.js';
 import { onSettings, getSettings } from './storage.js';
-import { dbGet, dbPut } from './db.js';
+import { writeMark, dbGet, dbPut } from './db.js';
 import { decideSync, byteLength, MAX_SYNC_BYTES, hasLocalData, snapshotHash, newerApp, otherAccount, packData, unpackData, unreadableCopy, SYNC_DEBOUNCE_MS } from '../core/sync.mjs';
 import { mergeData, validData, overCaps } from '../core/backup.mjs';
 import { stripCoercers } from '../core/draft.mjs';
@@ -79,9 +79,10 @@ let applying = false;
 let refusedVersion = null; // the server version of a copy this phone refused (see once)
 /** Replaces this phone's data with `data` unless something changed since the decision; then reloads. -> 'applied' | 'changed' */
 async function applyLocal(data, version, hashAtDecision) {
+  const since = writeMark();
   if (store.draft || snapshotHash(await collectData()) !== hashAtDecision) return 'changed';
   applying = true;
-  await applyImport({ data }, 'replace');
+  if (await applyImport({ data }, 'replace', { since }) === false) { applying = false; return 'changed'; }
   // Security nightly 2026-12-25 (OUR DESIGN): the hash of what is really on the phone is saved now, not at the next start. An offline start
   // left it pending, a workout logged then was counted as already synced, never uploaded, and deleted by the next pull.
   // What the next start repairs makes the phone "dirty" and is uploaded once. A hash that cannot be read is left empty (= dirty).

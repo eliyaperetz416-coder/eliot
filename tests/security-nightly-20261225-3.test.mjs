@@ -9,7 +9,7 @@ const stubs = {
   'backup.js': 'export const collectData = async () => structuredClone(globalThis.__f.local); export const applyImport = async (b) => { globalThis.__f.local = structuredClone(b.data); }; export const resetAll = async () => {};',
   'store.js': 'export const store = { draft: null }; export const subscribe = () => () => {}; export const repairLocalWorkouts = async () => false;',
   'storage.js': 'export const onSettings = () => () => {}; export const getSettings = () => ({}); export const saveSettings = async () => {};',
-  'db.js': 'export const dbGet = async (s, k) => globalThis.__f.kv[k] ?? null; export const dbPut = async (s, v, k) => { globalThis.__f.kv[k] = v; };',
+  'db.js': 'export const writeMark = () => 0; export const dbGet = async (s, k) => globalThis.__f.kv[k] ?? null; export const dbPut = async (s, v, k) => { globalThis.__f.kv[k] = v; };',
 };
 const hook = `const stubs = ${JSON.stringify(stubs)};
 export async function resolve(spec, ctx, next) {
