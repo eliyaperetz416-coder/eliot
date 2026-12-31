@@ -1467,5 +1467,17 @@
   "otheracct.back": "להיכנס עם החשבון הקודם",
   "otheracct.erase": "למחוק את הטלפון",
   "otheracct.erase.body": "כל מה שבטלפון הזה יימחק, כולל שינויים שלא נשמרו בחשבון השני. אי אפשר לבטל.",
-  "otheracct.erase.go": "כן, למחוק"
+  "otheracct.erase.go": "כן, למחוק",
+  "goal.set": "קבע יעד",
+  "goal.title": "יעד לתרגיל הזה",
+  "goal.line": "יעד: {n}",
+  "goal.pct": "{p}% מהדרך",
+  "goal.reached": "הגעת ליעד!",
+  "goal.new": "יעד חדש",
+  "goal.change": "שנה יעד",
+  "goal.remove": "מחק יעד",
+  "goal.ph": "המספר שאתה רוצה להגיע אליו",
+  "goal.save": "שמור יעד",
+  "goal.hint": "אותו מספר כמו השיא שלמעלה. זה אף פעם לא משנה דרגה.",
+  "goal.toast": "הגעת ליעד: {name} {n}"
 }

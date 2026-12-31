@@ -1353,3 +1353,9 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .bonus-more .bonus-row { padding-block: 4px; }
 .wod-tap { cursor: pointer; }
 
+/* Goal for one exercise (OUR DESIGN, 21.12) */
+.goal-row { display: grid; gap: 6px; width: 100%; padding: 10px 0 2px; background: none; border: 0; color: var(--text); text-align: start; font: inherit; cursor: pointer; }
+.goal-text { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.goal-bar { display: block; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.goal-row.reached .goal-text { color: var(--accent); }
