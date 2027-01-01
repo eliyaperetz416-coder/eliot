@@ -493,6 +493,7 @@
   "recovery.last": "אימון אחרון: {date}",
   "recovery.disclaimer": "הערכה גסה בלבד, לא ייעוץ רפואי.",
   "need.title": "כמה צריך להרים?",
+  "need.title.duration": "כמה זמן צריך?",
   "need.reps": "חזרות",
   "need.current": "עכשיו",
   "need.noBest": "עוד אין סט מדורג",
