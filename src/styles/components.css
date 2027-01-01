@@ -1382,3 +1382,13 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .notify-main > div { display: block; }
 button.notify-main { min-height: 44px; }
 
+/* Stopwatch for holds (OUR DESIGN, Elia 1.1) */
+.set-row.no-weight.timed, .set-head.no-weight.timed { grid-template-columns: 34px minmax(0, 1.1fr) 52px minmax(0, 1.4fr) 52px; }
+.set-hold { width: 52px; height: 52px; padding: 0; border-radius: 14px; border: 1px solid rgb(var(--accent-rgb) / .45); background: rgb(var(--accent-rgb) / .12); color: var(--accent); display: grid; place-items: center; }
+.set-hold svg { width: 26px; height: 26px; }
+.hold { position: fixed; inset: 0; z-index: 65; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); padding: calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 24px); background: var(--bg); color: var(--text); text-align: center; }
+.hold-name { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-dim); }
+.hold-state { margin: 0; font-size: 22px; font-weight: 800; }
+.hold-big { margin: 0; font-size: clamp(96px, 32vw, 180px); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hold-stop { width: 100%; max-width: 340px; min-height: 96px; font-size: 30px; }
+.hold-cancel { min-width: 140px; }

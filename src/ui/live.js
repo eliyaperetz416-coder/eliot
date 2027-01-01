@@ -10,6 +10,7 @@ import { store, touchDraft, bodyweightKg, baseOf, noteOf } from './store.js';
 import { noteBox } from './exercise-note.js';
 import { openExercisePicker } from './picker.js';
 import { startRestTimer, unlockAudio } from './rest-timer.js';
+import { openHold } from './hold-timer.js';
 import { haptic } from './feel.js';
 import { openFinishSheet } from './post-ui.js';
 import { openRenameSheet } from './rename.js';
@@ -151,11 +152,13 @@ export function liveScreen() {
     const cells = [typeBtn, prevCell];
     const typedNow = shownKg(s.weight, factor);
     if (L.weight) cells.push(numInput({ value: typedNow == null ? '' : String(typedNow), placeholder: p && Number(p.weight) > 0 ? formatKg(shownKg(p.weight, factor)) : '', label: t(L.weightLabel), onInput: (v) => { const n = v === '' ? null : Number(String(v).replace(',', '.')); setNum('weight', n == null || !Number.isFinite(n) ? '' : String(storedKg(n, factor))); drawPlates(); }, onChange: () => s.done && refreshDone() }));
-    else cells.push(h('span'));
+    else if (ex.type === 'time' && !done) { // stopwatch for holds (OUR DESIGN, Elia 1.1): it writes the seconds, the V stays yours
+      cells.push(h('button', { class: 'set-hold', type: 'button', 'aria-label': t('hold.start'), onclick: () => openHold(nameOf(ex), (sec) => { W.setField(w, entry.id, s.idx, 'reps', String(sec)); save(); haptic('success'); rerender(); }) }, icon('stopwatch')));
+    } else cells.push(h('span'));
     cells.push(numInput({ value: repsShown(ex, s.reps), placeholder: p?.reps != null ? repsShown(ex, p.reps) : '', integer: !L.minutes, label: t(L.repsLabel), onInput: (v) => setNum('reps', v), onChange: () => s.done && refreshDone() }));
     const vBtn = h('button', { class: `set-v${done ? ' on' : ''}`, type: 'button', 'aria-pressed': String(done), 'aria-label': t('set.done'), onclick: () => toggle(entry, ex, s, p) }, icon('check'));
     const key = `${entry.id}:${s.idx}`;
-    const row = h('div', { class: `set-row${done ? ' done' : ''}${L.weight ? '' : ' no-weight'}`, 'data-set': key }, cells, vBtn);
+    const row = h('div', { class: `set-row${done ? ' done' : ''}${L.weight ? '' : ' no-weight'}${ex.type === 'time' ? ' timed' : ''}`, 'data-set': key }, cells, vBtn);
     const left = flash?.key === key ? flash.until - Date.now() : 0;
     const fb = done && left > 0 ? (s.type !== 'warmup' ? feedbackLine(ex, s) : h('div', { class: 'set-fb muted', text: t('fb.warmup') })) : null;
     if (fb) { fb.classList.add('flash'); setTimeout(() => fb.remove(), left); } // removed in place: a redraw would steal the focus from the next set's input
@@ -247,7 +250,7 @@ export function liveScreen() {
       info,
       noteOf(ex.id) ? h('p', { class: 'ent-pnote', text: noteOf(ex.id) }) : null,
       entry.notes ? h('p', { class: 'ent-notes', text: entry.notes }) : null,
-      h('div', { class: `set-head${L.weight ? '' : ' no-weight'}` },
+      h('div', { class: `set-head${L.weight ? '' : ' no-weight'}${ex.type === 'time' ? ' timed' : ''}` },
         h('span', { text: t('col.set') }), h('span', { text: t('col.prev') }), L.weight ? h('span', { text: t(L.weightLabel) }) : h('span'), h('span', { text: t(L.repsLabel) }), h('span')),
       rows,
       h('button', { class: 'btn btn-ghost btn-block add-set', type: 'button', onclick: () => { if (!W.addSet(w, entry.id)) { showToast({ message: t('live.maxSets') }); return; } save(); rerender(); } }, icon('check'), t('live.addSet')));

@@ -680,3 +680,6 @@ OUR DESIGN.
 
 ## Records by reps (Elia 1.1.2027)
 - **OUR DESIGN.** The exercise page shows a table with rows for 3, 5, 8, 10 and 12 reps: the heaviest weight lifted for at least that many reps, from the whole history, with the date. Done working sets only (no warm-ups), weights above 0 and up to 1000 kg. Bodyweight moves show the weight added. Exercises measured in time have no table, and it appears only once there is something in it. It changes no ranks or points.
+
+## Stopwatch for holds (Elia 1.1.2027)
+- **OUR DESIGN.** In exercises measured in time (plank, side bridge) every set that is not ticked has a stopwatch button. It opens full screen: 3 seconds to get ready, a sound, then it counts up. "Stop" writes the whole seconds into the set; ticking the set stays a separate tap. "Cancel" or leaving the screen records nothing. A rest that is still running ends when the hold starts. The sound follows the rest-sound setting.
