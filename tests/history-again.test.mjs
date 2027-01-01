@@ -33,3 +33,10 @@ test('do it again: set types and supersets as they were, weights from the last t
   assert.notEqual(w.entries[0].supersetGroup, 'g1');
   assert.equal(w.entries.length, 2);
 });
+
+test('repeat the last workout skips a WOD and a workout with nothing to repeat', () => {
+  const wod = { wod: { id: 'x' }, entries: [] };
+  const gone = { entries: [{ exerciseId: 'gone', sets: [set('normal', 1, 1)] }] };
+  assert.equal(R.lastRepeatable([old, wod, gone], byId), old);
+  assert.equal(R.lastRepeatable([wod, gone], byId), null);
+});
