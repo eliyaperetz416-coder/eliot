@@ -606,6 +606,47 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.live-head', { state: 'detached' });
   });
 
+  await check(`${lang}: stopwatch for holds: get ready, count, "stop" writes the seconds into the set (Elia 1.1)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, T('פלאנק', 'plank'));
+    await page.waitForSelector('.set-row.timed .set-hold');
+    const row = page.locator('.set-row.timed').first();
+    const value = () => row.locator('.set-input').inputValue();
+    const before = await page.locator('.set-hold').count();
+    // cancelled during the get-ready: nothing is written
+    await row.locator('.set-hold').click();
+    await page.waitForSelector('.hold');
+    assert.equal(await page.locator('.hold-state').textContent(), T('להתכונן', 'Get ready'));
+    assert.equal(await page.locator('.hold-stop').isVisible(), false, 'nothing to stop yet');
+    await page.click('.hold-cancel');
+    assert.equal(await page.locator('.hold').count(), 0);
+    assert.equal(await value(), '');
+    await row.locator('.set-hold').click();
+    await page.screenshot({ path: `${shots}${lang}-hold-ready.png` });
+    await page.waitForSelector('.hold-stop', { state: 'visible', timeout: 8000 });
+    await page.waitForFunction(() => document.querySelector('.hold-big')?.textContent === '0:02', null, { timeout: 8000 });
+    await page.screenshot({ path: `${shots}${lang}-hold-running.png` });
+    await page.click('.hold-stop');
+    assert.equal(await page.locator('.hold').count(), 0);
+    assert.equal(await value(), '2', 'the seconds are in the set');
+    assert.equal(await row.locator('.set-v.on').count(), 0, 'ticking stays a separate tap');
+    await page.screenshot({ path: `${shots}${lang}-hold-row.png` });
+    await row.locator('.set-v').click();
+    await page.waitForSelector('.set-row.timed.done');
+    assert.equal(await page.locator('.set-hold').count(), before - 1, 'a ticked set has no stopwatch');
+    // leaving the workout closes it without writing
+    await page.locator('.set-row.timed:not(.done) .set-hold').first().click();
+    await page.evaluate(() => { location.hash = '#/ranks'; });
+    await page.waitForSelector('.hold', { state: 'detached' });
+    await page.goto(`${base}#/workout`);
+    await page.click('.live-head .btn-finish');
+    await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.live-head', { state: 'detached' });
+  });
+
   await check(`${lang}: discard keeps nothing; empty finish cannot post`, async () => {
     await page.goto(`${base}#/workout`);
     await startEmpty(page);

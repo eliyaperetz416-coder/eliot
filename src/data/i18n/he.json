@@ -1490,5 +1490,9 @@
   "records.hint": "המשקל הכי כבד שהרמת לפחות במספר החזרות הזה.",
   "records.hint.added": "התוספת הכי כבדה לפחות במספר החזרות הזה.",
   "records.reps": "{n} חזרות",
+  "hold.start": "הפעלת שעון עצר",
+  "hold.ready": "להתכונן",
+  "hold.running": "מחזיקים",
+  "hold.stop": "עצור",
   "goal.toast": "הגעת ליעד: {name} {n}"
 }

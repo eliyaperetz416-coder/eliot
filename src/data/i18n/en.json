@@ -1475,5 +1475,9 @@
   "records.hint": "The heaviest weight you lifted for at least this many reps.",
   "records.hint.added": "The heaviest added weight for at least this many reps.",
   "records.reps": "{n} reps",
+  "hold.start": "Start stopwatch",
+  "hold.ready": "Get ready",
+  "hold.running": "Hold",
+  "hold.stop": "Stop",
   "goal.toast": "Goal reached: {name} {n}"
 }
