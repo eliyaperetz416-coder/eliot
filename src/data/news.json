@@ -2,10 +2,10 @@
  {
   "v": "1.63.0",
   "he": [
-   "אפשר לקבוע יעד לכל תרגיל, והוא נשמר בחשבון. סידרנו מחדש את הפעמון ואת חלון ההתראות. מספר על הסמל כשמחכות הודעות מהקבוצה."
+   "אפשר לקבוע יעד לתרגיל, ויש טבלת שיאים לפי חזרות וסטופר לתרגילי החזקה. שורת הסט, הפעמון וההתראות מסודרים יותר, ומספר על הסמל כשמחכות הודעות מהקבוצה."
   ],
   "en": [
-   "Set a goal for any exercise, saved in your account. The bell and the notifications window are tidier. A number on the app icon for unread crew messages."
+   "Goals per exercise, a records-by-reps table and a stopwatch for holds. A tidier set row, bell and notifications, and unread crew messages counted on the app icon."
   ]
  },
  {

@@ -110,3 +110,24 @@ export function areaPath(points, baseY) {
   if (!points.length) return '';
   return `${linePath(points)} L${points[points.length - 1].x.toFixed(1)} ${baseY.toFixed(1)} L${points[0].x.toFixed(1)} ${baseY.toFixed(1)} Z`;
 }
+
+/** Records by reps (OUR DESIGN, Elia 1.1): for each row, the heaviest weight lifted for AT LEAST that many reps, over the whole history.
+ *  -> [{ reps, best: { weight, done, t } | null }]. Done working sets only; on a tie the one with more reps, then the earlier one. */
+export const RECORD_REPS = [3, 5, 8, 10, 12];
+export function repRecords(workouts, exerciseId) {
+  const rows = RECORD_REPS.map((reps) => ({ reps, best: null }));
+  for (const w of workouts) {
+    for (const e of w.entries) {
+      if (e.exerciseId !== exerciseId) continue;
+      for (const s of e.sets) {
+        const weight = Number(s.weight), done = Number(s.reps);
+        if (!s.done || s.type === 'warmup' || !(weight > 0) || weight > 1000 || !(done > 0) || done > 1000) continue;
+        for (const row of rows) {
+          const b = row.best;
+          if (done >= row.reps && (!b || weight > b.weight || (weight === b.weight && (done > b.done || (done === b.done && w.startedMs < b.t))))) row.best = { weight, done, t: w.startedMs };
+        }
+      }
+    }
+  }
+  return rows;
+}

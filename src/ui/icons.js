@@ -29,6 +29,7 @@ const P = {
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  stopwatch: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.5l2.500 2M9.500 3h5M12 3v3M18 7.500l1.500-1.500"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   chat: '<path d="M4.5 5h15v11H9.5l-5 4z"/>',
   progress: '<path d="M3 20h18M6 20v-4h12v4M8 16v-4h8v4M10 12V8h4v4"/>',

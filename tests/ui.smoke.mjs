@@ -606,6 +606,47 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.live-head', { state: 'detached' });
   });
 
+  await check(`${lang}: stopwatch for holds: get ready, count, "stop" writes the seconds into the set (Elia 1.1)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    await page.goto(`${base}#/workout`);
+    await startEmpty(page);
+    await addExercise(page, T('פלאנק', 'plank'));
+    await page.waitForSelector('.set-row.timed .set-hold');
+    const row = page.locator('.set-row.timed').first();
+    const value = () => row.locator('.set-input').inputValue();
+    const before = await page.locator('.set-hold').count();
+    // cancelled during the get-ready: nothing is written
+    await row.locator('.set-hold').click();
+    await page.waitForSelector('.hold');
+    assert.equal(await page.locator('.hold-state').textContent(), T('להתכונן', 'Get ready'));
+    assert.equal(await page.locator('.hold-stop').isVisible(), false, 'nothing to stop yet');
+    await page.click('.hold-cancel');
+    assert.equal(await page.locator('.hold').count(), 0);
+    assert.equal(await value(), '');
+    await row.locator('.set-hold').click();
+    await page.screenshot({ path: `${shots}${lang}-hold-ready.png` });
+    await page.waitForSelector('.hold-stop', { state: 'visible', timeout: 8000 });
+    await page.waitForFunction(() => document.querySelector('.hold-big')?.textContent === '0:02', null, { timeout: 8000 });
+    await page.screenshot({ path: `${shots}${lang}-hold-running.png` });
+    await page.click('.hold-stop');
+    assert.equal(await page.locator('.hold').count(), 0);
+    assert.equal(await value(), '2', 'the seconds are in the set');
+    assert.equal(await row.locator('.set-v.on').count(), 0, 'ticking stays a separate tap');
+    await page.screenshot({ path: `${shots}${lang}-hold-row.png` });
+    await row.locator('.set-v').click();
+    await page.waitForSelector('.set-row.timed.done');
+    assert.equal(await page.locator('.set-hold').count(), before - 1, 'a ticked set has no stopwatch');
+    // leaving the workout closes it without writing
+    await page.locator('.set-row.timed:not(.done) .set-hold').first().click();
+    await page.evaluate(() => { location.hash = '#/ranks'; });
+    await page.waitForSelector('.hold', { state: 'detached' });
+    await page.goto(`${base}#/workout`);
+    await page.click('.live-head .btn-finish');
+    await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.sheet .btn-danger'); await page.click('.sheet .btn-danger');
+    await page.waitForSelector('.live-head', { state: 'detached' });
+  });
+
   await check(`${lang}: discard keeps nothing; empty finish cannot post`, async () => {
     await page.goto(`${base}#/workout`);
     await startEmpty(page);
@@ -1680,6 +1721,8 @@ for (const lang of ['he', 'en']) {
       await page.waitForSelector('.sheet .btn-primary');
       await page.locator('.sheet .btn-primary').first().click();
       await page.waitForSelector('main .stats-grid', { timeout: 8000 });
+      // a heavier lift can rank up: the dialog opens 350 ms after the result screen and, left open, covers every check after this one
+      if (await page.waitForSelector('.rankup', { timeout: 2000 }).then(() => true, () => false)) await page.click('.rankup button');
     };
     await page.goto(`${base}#/workout`);
     await page.evaluate(async ({ rid, eid }) => {
@@ -1965,6 +2008,29 @@ for (const lang of ['he', 'en']) {
     await page.getByRole('button', { name: T('קבע יעד', 'Set a goal') }).waitFor({ timeout: 8000 });
     assert.equal(await page.locator('.goal-row').count(), 0);
     await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => w.id !== 'smoke-goal-1'); });
+  });
+
+  await check(`${lang}: records by reps on the exercise page: 3, 5, 8, 10 and 12, from the whole history (Elia 1.1)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    const BENCH = 'barbell-bench-press-medium-grip';
+    await page.goto(`${base}#/ranks`);
+    await page.waitForSelector('.screen');
+    await page.evaluate(async (id) => {
+      const { store } = await import('/src/ui/store.js');
+      const set = (weight, reps, type = 'normal') => ({ done: true, weight, reps, type, metric: weight, oneRM: weight });
+      const at = (days, ...sets) => ({ id: `smoke-rec-${days}`, startedMs: Date.now() - days * 86400000, endedMs: Date.now() - days * 86400000 + 1000, entries: [{ exerciseId: id, sets }], stats: {} });
+      store.workouts.push(at(40, set(100, 3), set(80, 10)), at(2, set(90, 5), set(130, 12, 'warmup')));
+    }, BENCH);
+    await page.goto(`${base}#/exercise/plank`); // two other screens first, so the page is drawn again
+    await page.waitForSelector('.best-host');
+    assert.equal(await page.locator('.records').count(), 0, 'a timed exercise has no table');
+    await page.goto(`${base}#/exercise/${BENCH}`);
+    await page.waitForSelector('.records');
+    assert.deepEqual(await page.locator('.records-list li').evaluateAll((els) => els.map((el) => el.dataset.reps)), ['3', '5', '8', '10', '12']);
+    assert.deepEqual(await page.locator('.records-kg').allTextContents(), ['100', '90', '80', '80'].map((n) => `${n} ${T('ק״ג', 'kg')}`).concat('–'));
+    await page.locator('.records').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shots}${lang}-records.png` });
+    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !w.id.startsWith('smoke-rec-')); });
   });
 
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {

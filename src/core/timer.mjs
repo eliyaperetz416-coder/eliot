@@ -42,3 +42,10 @@ export const REST_VIBRATE = Object.freeze([200, 100, 200, 100, 400]);
 export function restAlertPlan(s) {
   return { flash: true, sound: s.restSound !== false, vibrate: s.restVibrate !== false ? [...REST_VIBRATE] : null, push: s.restPush !== false };
 }
+
+/** Stopwatch for holds (OUR DESIGN, Elia 1.1): a short get-ready, then it counts up in whole seconds. Truth = the start time. */
+export const HOLD_READY_SEC = 3;
+export function holdPhase(startedAt, now) {
+  const ms = now - startedAt - HOLD_READY_SEC * 1000;
+  return ms < 0 ? { ready: Math.ceil(-ms / 1000), sec: 0 } : { ready: 0, sec: Math.floor(ms / 1000) };
+}
