@@ -1313,6 +1313,7 @@
   "set.busy.normal": "רגיל",
   "set.busy.busy": "עמוס",
   "set.busy.hint": "מוסיף לאורך האימון זמן המתנה למכונות ולמוטות. האורך גם לומד מכמה זמן האימונים שלך באמת לוקחים.",
+  "live.prev": "פעם קודמת",
   "live.prev.kg": "{kg} × {reps}",
   "live.prev.reps": "× {reps}",
   "live.prev.aria": "פעם קודמת: {set}. לחיצה ממלאת את הסט",
