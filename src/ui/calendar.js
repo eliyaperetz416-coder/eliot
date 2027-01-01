@@ -63,7 +63,7 @@ export function calendarScreen() {
         h('span', { class: 'cal-key on' }), h('span', { text: t('cal.legend.trained') }),
         h('span', { class: 'cal-key pr' }), h('span', { text: t('cal.legend.pr') })),
       h('div', { class: 'stats-grid', style: 'padding-block-start:16px' },
-        stat(t('cal.days'), String(st.days)), stat(t('cal.workouts', { n: st.workouts }), String(st.workouts)),
+        stat(t('cal.days'), String(st.days)), stat(t('recap.workouts'), String(st.workouts)),
         stat(t('fin.volume'), `${formatNum(st.volume, 0)} ${t('unit.kg')}`), stat(t('fin.prs'), String(st.prs))),
       h('div', { class: 'cal-streak' }, list([
         listRow({ title: t('cal.streak.title'), sub: t('cal.streak.best', { n: sk.best }), icon: 'flame', end: h('span', { class: 'num', text: t('cal.streak.now', { n: sk.current }) }) }),
