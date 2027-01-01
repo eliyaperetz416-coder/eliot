@@ -7,7 +7,7 @@ import { loadData, data } from './data.js';
 import { muscleMap } from './muscle-map.js';
 import { store, noteOf } from './store.js';
 import { openNoteSheet } from './exercise-note.js';
-import { e1rmSeries } from '../core/charts.mjs';
+import { e1rmSeries, repRecords } from '../core/charts.mjs';
 import { tierFor } from '../core/ranks.mjs';
 import { openNeedSheet } from './need.js';
 import { goalRow, announceGoals } from './goals.js';
@@ -149,6 +149,7 @@ export function exerciseDetailScreen(id) {
     h('button', { class: `card tip exnote-card${noteOf(ex.id) ? ' has' : ''}`, type: 'button', onclick: () => openNoteSheet(ex, () => window.dispatchEvent(new HashChangeEvent('hashchange'))) }, icon('edit'), h('p', { text: noteOf(ex.id) || t('exnote.add') })),
     h('div', { class: 'section-label', text: t('exercise.best') }),
     bestCard(ex),
+    recordsCard(ex),
     weightHint(ex) ? h('button', { class: 'card tip weight-tip', type: 'button', onclick: () => openWeightSheet(ex, () => window.dispatchEvent(new HashChangeEvent('hashchange'))) }, icon('info'), h('p', { text: weightHint(ex) })) : null,
     h('div', { class: 'section-label', text: t('exercise.howto') }),
     steps.length ? stepsList(steps) : h('p', { class: 'row-sub', text: t('custom.nosteps') }),
@@ -176,6 +177,22 @@ function lastSession(ex) {
     if (sets?.length) return { when: w.endedMs ?? w.startedMs, text: sets.map((s) => (Number(s.weight) > 0 ? `${formatKg(s.weight)}×${s.reps}` : String(s.reps))).join(' · ') };
   }
   return null;
+}
+
+/** Records by reps (OUR DESIGN, Elia 1.1): delete this function, its one call, repRecords() and the CSS block to remove it.
+ *  Only for exercises with a weight, and only once there is one to show. A bodyweight move shows the weight added. */
+function recordsCard(ex) {
+  if (ex.type === 'time' || ex.type === 'cardio') return null;
+  const rows = repRecords(store.workouts, ex.id);
+  if (!rows.some((r) => r.best)) return null;
+  const added = ex.type === 'bodyweight' ? '+' : '';
+  return h('section', { class: 'card records' },
+    h('h2', { class: 'section-label', text: t('records.title') }),
+    h('p', { class: 'row-sub', text: t(added ? 'records.hint.added' : 'records.hint') }),
+    h('ul', { class: 'records-list' }, rows.map(({ reps, best }) => h('li', { 'data-reps': String(reps) },
+      h('span', { class: 'records-reps', text: t('records.reps', { n: reps }) }),
+      best ? h('span', { class: 'row-sub records-when', text: formatDate(best.t) }) : h('span'),
+      h('span', { class: 'records-kg display num' }, best ? h('bdi', { dir: 'ltr', text: `${added}${formatKg(best.weight)}` }) : h('span', { text: '–' }), best ? ` ${t('unit.kg')}` : null)))));
 }
 
 /** The card is redrawn in place when a goal changes. */
