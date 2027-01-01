@@ -659,3 +659,10 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A change typed while the sync is working is kept (OUR DESIGN, 2026-12-31)
 The sync prepares a merged copy and then replaces the phone's data with it. It now writes only if nothing was saved in between; otherwise it starts the round again.
+
+## Goal per exercise (Elia 21.12, saved in the account 31.12)
+- **OUR DESIGN.** A goal for one exercise is a number (more than 0, at most 5000, one decimal) compared with the best number the exercise page already shows (estimated 1RM, or reps/seconds). It never changes ranks or points. It is saved on the phone and, with an account, in the account copy and the backup file (Elia 31.12); without an account it stays on the phone. Between two phones the latest change of each goal wins, by the phone's clock (a change is always stamped later than the value it replaces). A removed goal is remembered as removed, so an older copy does not bring it back. At most 300 goals and 300 removals. The first time the best reaches it a toast says so once.
+
+## The bell and one notifications window (Elia, 31.12)
+- **OUR DESIGN.** The bell is called "Waiting for you". A downloaded update shows one card with what is in it and "Update now". After installing, a "New in the app" card shows once, only when something was added; an update with security fixes only shows no card and no dot. There is no list of past updates.
+- **OUR DESIGN.** Every phone notification has one row in Settings, Notifications: its name, one line, and a switch. The morning reminder's time and words open from its row. One button turns all of them off.

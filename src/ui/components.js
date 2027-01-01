@@ -26,6 +26,11 @@ export function listRow({ title, sub, icon: ic, end, onClick }) {
 
 export function list(rows) { return h('div', { class: 'list' }, rows); }
 
+/** An on/off switch (OUR DESIGN). */
+export function toggle({ label, checked, onChange }) {
+  return h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(!!checked), 'aria-label': label, onclick: () => onChange(!checked) }, h('i', { 'aria-hidden': 'true' }));
+}
+
 export function segmented({ options, value, onChange, label }) {
   const root = h('div', { class: 'seg', role: 'group', 'aria-label': label });
   for (const o of options) {
