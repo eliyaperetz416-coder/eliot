@@ -486,6 +486,7 @@
   "recovery.last": "Last trained: {date}",
   "recovery.disclaimer": "A rough guide, not medical advice.",
   "need.title": "What do I need?",
+  "need.title.duration": "What do I need?",
   "need.reps": "Reps",
   "need.current": "Now",
   "need.noBest": "No rated set yet",

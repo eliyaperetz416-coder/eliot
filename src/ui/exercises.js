@@ -8,7 +8,7 @@ import { muscleMap } from './muscle-map.js';
 import { store, noteOf } from './store.js';
 import { openNoteSheet } from './exercise-note.js';
 import { e1rmSeries, repRecords } from '../core/charts.mjs';
-import { tierFor } from '../core/ranks.mjs';
+import { tierFor, isDuration } from '../core/ranks.mjs';
 import { openNeedSheet } from './need.js';
 import { goalRow, announceGoals } from './goals.js';
 import { button } from './components.js';
@@ -179,6 +179,13 @@ function lastSession(ex) {
   return null;
 }
 
+/** The set behind the rating. Holds and cardio keep their seconds in `reps` and have no weight. */
+function bestSetText(ex, b) {
+  if (isDuration(ex)) return `${formatNum(b.reps, 0)} ${t('col.sec.short')}`;
+  if (Number(b.weight) > 0) return `\u2066${formatKg(b.weight)}×${b.reps}\u2069`;
+  return t('wod.score.reps', { n: b.reps });
+}
+
 /** Records by reps (OUR DESIGN, Elia 1.1): delete this function, its one call, repRecords() and the CSS block to remove it.
  *  Only for exercises with a weight, and only once there is one to show. A bodyweight move shows the weight added. */
 function recordsCard(ex) {
@@ -214,11 +221,11 @@ function bestInner(ex, redrawBest) {
     h('p', { class: 'row-sub', text: ex.ranked && ex.type !== 'time' && ex.type !== 'cardio' ? t('exercise.best.e1rm') : t('exercise.best.metric') })];
   kids.push(progressMini(series, unit)); // OUR DESIGN (round 6): removable mini chart, delete this line + progressMini() + its CSS block
   kids.push(goalRow(ex, best, unit, redrawBest)); // OUR DESIGN (Elia 21.12): a goal for this exercise, compared with the best above
-  if (b) { const tr = tierFor(b.rating); kids.push(h('p', { text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${formatKg(b.weight ?? 0)}×${b.reps}` })); }
+  if (b) { const tr = tierFor(b.rating); kids.push(h('p', { text: `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''} · ${formatNum(b.rating, 0)} · ${bestSetText(ex, b)}` })); }
   const last = lastSession(ex);
-  if (last) kids.push(h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: t('exercise.last', { date: formatDate(last.when) }) }), h('bdi', { class: 'num', dir: 'ltr', text: last.text })));
+  if (last) kids.push(h('div', { class: 'ex-last' }, h('span', { class: 'row-sub', text: t('exercise.last', { date: formatDate(last.when) }) }), h('span', {}, h('bdi', { class: 'num', dir: 'ltr', text: last.text }), isDuration(ex) ? ` ${t('col.sec.short')}` : null)));
   kids.push(h('div', { class: 'stack', style: 'padding-block-start:8px' },
-    ex.ranked ? button({ label: t('need.title'), variant: 'secondary', block: true, onClick: () => openNeedSheet(ex) }) : null,
+    ex.ranked ? button({ label: t(isDuration(ex) ? 'need.title.duration' : 'need.title'), variant: 'secondary', block: true, onClick: () => openNeedSheet(ex) }) : null,
     h('a', { class: 'btn btn-secondary btn-block', href: `#/progress/${ex.id}` }, t('progress.title'))));
   return h('section', { class: 'card' }, kids);
 }
