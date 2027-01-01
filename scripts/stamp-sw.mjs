@@ -15,9 +15,18 @@ const files = [
   ...walk(join(root, 'assets/icons')).map((p) => relative(root, p)),
 ].sort();
 
+// These two also carry the build itself (src/ui/mixcheck.js compares them), so the value is left out of the hash.
+const MARKED = { 'src/build.js': /(export const BUILD = ')[^']*(')/, 'src/styles/components.css': /(--dg-build: ")[^"]*(")/ };
+const content = (f) => (MARKED[f] ? readFileSync(join(root, f), 'utf8').replace(MARKED[f], '$1$2') : readFileSync(join(root, f)));
 const hash = createHash('sha256');
-for (const f of files) { hash.update(f); hash.update(readFileSync(join(root, f))); }
+for (const f of files) { hash.update(f); hash.update(content(f)); }
 const build = hash.digest('hex').slice(0, 10);
+
+for (const [f, mark] of Object.entries(MARKED)) {
+  const path = join(root, f), text = readFileSync(path, 'utf8');
+  if (!mark.test(text)) throw new Error(`no build marker in ${f}`);
+  writeFileSync(path, text.replace(mark, `$1${build}$2`));
+}
 
 const swPath = join(root, 'sw.js');
 const sw = readFileSync(swPath, 'utf8');

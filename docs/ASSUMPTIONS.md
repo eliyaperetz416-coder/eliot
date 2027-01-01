@@ -686,3 +686,6 @@ OUR DESIGN.
 - One sheet to scroll: workouts and time, the days trained, the biggest lift (an all-time record first, then the highest rating), the muscle group with the most working sets, the overall rank at the start and at the end of the month (worked out again from the saved workouts, bonus included, so it can go down), and workouts, time and total weight against the month before. A picture to share.
 - Each part rises in when reached, numbers count up, trained days light one by one. With reduced motion nothing moves. It changes no ranks, points or drachmas.
 - Off the real app (demo) `#/recap-preview` shows it on any day.
+
+## One version on the phone (1.1.2027)
+- **OUR DESIGN.** When the app opens, before anything is read or drawn, the code compares the build it came from with the build of the style file. If they differ, the app loads itself again, once per app session. Seen once on an iPhone after an update; the cause is not proven.

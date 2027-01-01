@@ -1,4 +1,5 @@
 import { bottomDrift } from './core/viewport.mjs';
+import { reloadIfMixed } from './ui/mixcheck.js';
 import { DEFAULT_LANG, DIR, LANGS, setDictionaries, setGender, setLanguage, t } from './core/i18n.mjs';
 import { identityOf } from './core/profile.mjs';
 import { setReady, applyUpdate, watchForUpdates, onUpdate, update } from './ui/update-state.js';
@@ -368,6 +369,7 @@ async function bootLocked() {
 }
 
 async function start() {
+  if (reloadIfMixed()) return; // half old, half new after an update: load again, once (src/ui/mixcheck.js)
   for (let i = 0; i < 3; i++) { // about 3 s in all, well before boot-guard.js (9 s) would reload the page
     try { await (LOCKED ? bootLocked() : boot()); return; } catch (err) { console.error(err); await new Promise((r) => setTimeout(r, 500 * (i + 1))); }
   }
