@@ -22,20 +22,20 @@ export function progressScreen(exId) {
     return h('main', { class: 'screen' }, back(), h('h1', { class: 'ex-title', text: t('progress.title') }), emptyState({ icon: 'history', title: t('progress.empty.title'), body: t('progress.empty.body') }));
   }
   const ex = d.byId[exId] && ids.includes(exId) ? d.byId[exId] : d.byId[ids[0]];
-  const kids = [back(), h('h1', { class: 'ex-title', text: t('progress.title') })];
+  const cards = [];
   if (ex) {
     const series = e1rmSeries(store.workouts, ex.id, d.byId);
     const unit = ex.type === 'time' || ex.type === 'cardio' ? (ex.type === 'time' ? t('col.sec.short') : t('col.sec.short')) : (ex.ranked || ex.type === 'weight' ? t('unit.kg') : '');
     const durationEx = ex.type === 'time' || ex.type === 'cardio';
-    kids.push(
+    cards.push(
       h('div', { class: 'ent-card card' }, h('div', { class: 'row-sub', text: t('progress.exercise') }), h('div', { class: 'row-title', text: nameOf(ex) }),
         button({ label: t('progress.change'), variant: 'secondary', block: true, onClick: () => openExercisePicker({ title: t('progress.change'), multi: false, ids, onPick: ([e]) => { location.hash = `#/progress/${e.id}`; } }) })),
       chartCard({ title: ex.ranked && !durationEx ? t('progress.e1rm') : t('progress.best'), subtitle: ex.ranked && !durationEx ? t('progress.e1rm.sub') : null,
-        chart: lineChart({ series, unit, title: `${t('progress.e1rm')}: ${nameOf(ex)}` }), empty: series.length ? null : t('progress.nodata') }));
+        chart: lineChart({ series, unit, title: `${t(ex.ranked && !durationEx ? 'progress.e1rm' : 'progress.best')}: ${nameOf(ex)}` }), empty: series.length ? null : t('progress.nodata') }));
   }
   const vol = weeklyVolume(store.workouts, Date.now(), 12);
-  kids.push(chartCard({ title: t('progress.volume'), subtitle: t('progress.volume.sub', { n: formatNum(vol.reduce((n, b) => n + b.v, 0), 0) }), chart: barChart({ series: vol, title: t('progress.volume') }) }));
-  kids.push(chartCard({ title: t('profile.bw'), chart: lineChart({ series: bw, unit: t('unit.kg'), title: t('profile.bw') }), empty: bw.length ? null : t('progress.nodata') }));
-  root.append(...kids);
+  cards.push(chartCard({ title: t('progress.volume'), subtitle: t('progress.volume.sub', { n: formatNum(vol.reduce((n, b) => n + b.v, 0), 0) }), chart: barChart({ series: vol, title: t('progress.volume') }) }));
+  cards.push(chartCard({ title: t('profile.bw'), chart: lineChart({ series: bw, unit: t('unit.kg'), title: t('profile.bw') }), empty: bw.length ? null : t('progress.nodata') }));
+  root.append(back(), h('h1', { class: 'ex-title', text: t('progress.title') }), h('div', { class: 'stack' }, ...cards));
   return root;
 }
