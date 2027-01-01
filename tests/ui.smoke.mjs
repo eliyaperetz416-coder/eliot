@@ -69,7 +69,9 @@ const recoverPage = async () => {
     new Promise((res) => setTimeout(res, 15000)),
   ]).catch(() => {});
 };
-const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
+// A click that times out says in Playwright's call log what was in the way (seen 1.1: a run of click timeouts from the calendar onward, cause unknown).
+const why = (e) => [...new Set(e.message.split('\n').filter((l) => /intercepts pointer|not visible|not stable|not enabled|waiting for (locator|getBy)/.test(l)).map((l) => l.trim().replace(/^- /, '')))].slice(0, 6);
+const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); for (const l of why(e)) console.error('      ', l); return recoverPage(); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
 // Settings (simplify round, 17.12): rest alerts, morning reminder, pause, simple mode, stretches and more options are rows that open a sheet
 // The store has three tabs (0 boosts, 1 look, 2 titles and sounds); the tab is remembered while the app is open, so a check picks it each time
