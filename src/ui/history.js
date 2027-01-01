@@ -47,7 +47,7 @@ export function historyDetailScreen(id) {
   const mark = () => { dirty = true; save.disabled = !w.entries.some((e) => e.sets.length); };
 
   function setLine(entry, s) {
-    const ex = byId[entry.exerciseId];
+    const type = byId[entry.exerciseId]?.type ?? 'weight'; // a deleted custom exercise must not blank the screen
     const tr = s.rating > 0 ? tierFor(s.rating) : null;
     const info = [];
     if (tr && s.type !== 'warmup') info.push(`${formatNum(s.rating, 0)} · ${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''}`);
@@ -66,10 +66,10 @@ export function historyDetailScreen(id) {
       const sh = openSheet({ title: t('settype.title'), content: h('div', { class: 'list' }, W.SET_TYPES.map((type) => h('button', { class: 'row', type: 'button', onclick: () => { s.type = type; mark(); sh.close(); draw(); } }, h('span', { class: 'row-title', text: t(`settype.${type}`) }), s.type === type ? icon('check') : null))) });
     } }, s.type === 'normal' ? String(s.idx + 1) : { warmup: 'W', drop: 'D', failure: 'F' }[s.type]);
     const cells = [typeBtn];
-    const showW = ex.type === 'weight' || ex.type === 'bodyweight';
+    const showW = type === 'weight' || type === 'bodyweight';
     if (showW) cells.push(field('weight', false, t('col.kg')));
-    if (ex.type === 'cardio') cells.push(minutesField()); // shown in minutes like the live workout, stored as seconds in `reps`
-    else cells.push(field('reps', true, t(ex.type === 'time' ? 'col.sec' : 'col.reps')));
+    if (type === 'cardio') cells.push(minutesField()); // shown in minutes like the live workout, stored as seconds in `reps`
+    else cells.push(field('reps', true, t(type === 'time' ? 'col.sec' : 'col.reps')));
     cells.push(h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('log.set.delete'), onclick: () => { entry.sets = entry.sets.filter((x) => x !== s); entry.sets.forEach((x, i) => { x.idx = i; }); mark(); draw(); } }, icon('trash')));
     return h('div', { class: 'set-wrap' }, h('div', { class: `hist-set${showW ? '' : ' no-weight'}` }, cells), info.length ? h('div', { class: 'set-fb' }, info.join(' · ')) : null);
   }
