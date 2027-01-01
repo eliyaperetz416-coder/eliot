@@ -6,7 +6,6 @@ import { t, getLanguage } from '../core/i18n.mjs';
 import { segmented, emptyState, button, showToast } from './components.js';
 import { store, todayKey, shownOverall } from './store.js';
 import { weekRecap } from '../core/recap.mjs';
-import { data } from './data.js';
 import { cardFileName } from '../core/card.mjs';
 import { tierFor, TIER_COLORS } from '../core/ranks.mjs';
 import { formatNum, fmtTime } from './format.js';
@@ -29,25 +28,6 @@ export function recapRows(r) {
   ];
 }
 
-/** The 6 numbers of a year: workouts, days, kilograms lifted, records, hours, and the heaviest set (the label names the exercise). */
-export function yearRows(r) {
-  const c = r.current, ex = r.heaviest ? data().byId[r.heaviest.id] : null;
-  return [
-    [t('recap.workouts'), String(c.workouts), null, 'workouts'],
-    [t('recap.days'), String(c.days), null, 'days'],
-    [t('fin.volume'), `${formatNum(c.volume, 0)} ${t('unit.kg')}`, null, 'volume'],
-    [t('fin.prs'), String(c.prs), null, 'prs'],
-    [t('recap.time'), t('year.hours', { n: formatNum(c.minutes / 60, 0) }), null, 'hours'],
-    [ex ? t('year.heaviest', { name: getLanguage() === 'he' ? ex.nameHe : ex.nameEn }) : t('year.heaviest.none'), r.heaviest ? `${formatNum(r.heaviest.weight, 1)} ${t('unit.kg')}` : '–', null, 'heaviest'],
-  ];
-}
-
-export const rankText = () => {
-  const o = shownOverall();
-  const tr = o && !o.pending ? tierFor(o.rating) : null;
-  return tr ? `${t(`tier.${tr.tier}`)}${tr.division ? ' ' + tr.division : ''}` : '';
-};
-
 const deltaChip = (n, key) => {
   if (n == null) return null;
   const dir = n > 0 ? 'up' : n < 0 ? 'down' : 'same';
@@ -56,8 +36,7 @@ const deltaChip = (n, key) => {
   return h('span', { class: `recap-delta ${dir}`, 'data-delta': key, dir: 'ltr', 'aria-label': `${t('recap.vs')}: ${txt}`, text: txt });
 };
 
-/** dots: [{ text, on }] the week's 7 days or the year's 12 months; rows: the 6 numbers; sub: the line under the title. */
-async function renderCard({ title, sub, dots, rows }) {
+async function renderCard(r, label) {
   try { await Promise.all([document.fonts.load('700 54px Cinzel'), document.fonts.load('700 70px Heebo'), document.fonts.load('400 32px Heebo')]); } catch { /* fonts optional */ }
   const W = 1080, H = 1080, rtl = getLanguage() === 'he';
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -72,18 +51,18 @@ async function renderCard({ title, sub, dots, rows }) {
   g.strokeStyle = `${accent}88`; g.lineWidth = 6; g.beginPath(); g.roundRect(30, 30, W - 60, H - 60, 56); g.stroke();
   g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center';
   g.fillStyle = accent; g.font = '700 50px Cinzel, serif'; g.fillText('DEMIGOD', W / 2, 125);
-  g.fillStyle = '#f4f5fa'; g.font = '700 66px Heebo, system-ui, sans-serif'; g.fillText(title, W / 2, 215, W - 160);
-  g.fillStyle = '#b0b5cc'; g.font = '400 34px Heebo, system-ui, sans-serif'; g.fillText(sub, W / 2, 270, W - 160);
-  // the seven days, or the twelve months
-  const many = dots.length > 7, gap = many ? 80 : 118, rad = many ? 30 : 38, x0 = W / 2 - gap * (dots.length - 1) / 2;
-  dots.forEach((d, i) => {
+  g.fillStyle = '#f4f5fa'; g.font = '700 66px Heebo, system-ui, sans-serif'; g.fillText(t('recap.share.title'), W / 2, 215, W - 160);
+  g.fillStyle = '#b0b5cc'; g.font = '400 34px Heebo, system-ui, sans-serif'; g.fillText(`${label} · ${rangeText(r.keys)}`, W / 2, 270, W - 160);
+  // the seven days
+  const gap = 118, x0 = W / 2 - gap * 3;
+  r.keys.forEach((k, i) => {
     const x = x0 + i * gap, y = 360;
-    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2);
-    if (d.on) { g.fillStyle = accent; g.fill(); } else { g.strokeStyle = '#3a3f58'; g.lineWidth = 4; g.stroke(); }
-    g.fillStyle = d.on ? '#0a0b12' : '#8a90ab'; g.font = `700 ${many ? 24 : 30}px Heebo, system-ui, sans-serif`; g.fillText(d.text, x, y + (many ? 9 : 11));
+    g.beginPath(); g.arc(x, y, 38, 0, Math.PI * 2);
+    if (r.trained[i]) { g.fillStyle = accent; g.fill(); } else { g.strokeStyle = '#3a3f58'; g.lineWidth = 4; g.stroke(); }
+    g.fillStyle = r.trained[i] ? '#0a0b12' : '#8a90ab'; g.font = '700 30px Heebo, system-ui, sans-serif'; g.fillText(dayName(k, 'narrow'), x, y + 11);
   });
   // the numbers: 2 columns x 3 rows
-  rows.forEach(([lab, val], i) => {
+  recapRows(r).forEach(([lab, val], i) => {
     const col = i % 2, row = Math.floor(i / 2);
     const x = col ? W / 2 + 40 : 70, w = W / 2 - 110, y = 470 + row * 150;
     g.fillStyle = '#151827'; g.beginPath(); g.roundRect(x, y, w, 126, 26); g.fill();
@@ -97,11 +76,11 @@ async function renderCard({ title, sub, dots, rows }) {
   return c;
 }
 
-export async function shareRecap(card, fileKey) {
+async function shareRecap(r, label) {
   let blob = null;
-  try { const cv = await renderCard(card); blob = await new Promise((res) => cv.toBlob(res, 'image/png')); } catch { blob = null; }
+  try { const cv = await renderCard(r, label); blob = await new Promise((res) => cv.toBlob(res, 'image/png')); } catch { blob = null; }
   if (!blob) { showToast({ message: t('share.failed') }); return; }
-  const file = new File([blob], cardFileName(fileKey), { type: 'image/png' });
+  const file = new File([blob], cardFileName('week'), { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Demigod' }); return; } catch (e) { if (e?.name === 'AbortError') return; }
   }
@@ -113,7 +92,7 @@ export async function shareRecap(card, fileKey) {
 }
 
 export function recapScreen() {
-  let back = 0; // 0 this week, 1 last week
+  let back = 0;
   const root = h('main', { class: 'screen recap' });
   function draw() {
     const r = weekRecap(store.workouts, todayKey(), { firstDay: firstDay(), back });
@@ -130,7 +109,7 @@ export function recapScreen() {
         : h('div', { class: 'stats-grid recap-grid' }, recapRows(r).map(([lab, val, dl, key]) =>
           h('div', { class: 'stat', 'data-stat': key }, h('span', { class: 'stat-v display num', text: val }), h('span', { class: 'recap-sub' }, h('span', { class: 'stat-l', text: lab }), deltaChip(dl, key))))),
       !r.empty && r.hasPrevious ? h('p', { class: 'recap-vs row-sub', text: t(r.samePoint ? 'recap.vs.same' : 'recap.vs') }) : null,
-      r.empty ? null : button({ label: t('recap.share'), icon: 'share', block: true, onClick: () => shareRecap({ title: t('recap.share.title'), sub: `${label} · ${rangeText(r.keys)}`, dots: r.keys.map((k, i) => ({ text: dayName(k, 'narrow'), on: r.trained[i] })), rows: recapRows(r) }, 'week') }));
+      r.empty ? null : button({ label: t('recap.share'), icon: 'share', block: true, onClick: () => shareRecap(r, label) }));
   }
   draw();
   return root;

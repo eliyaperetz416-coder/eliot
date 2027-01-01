@@ -1,5 +1,5 @@
 // The two sheets behind the Today screen (OUR DESIGN, redesign Today / artboard E5): the bell (what is waiting for you:
-// what is new in the app (first while unseen), crew messages, a make-up workout, today's planned rest/activities/benchmarks) and the trophy (quests and streak).
+// a downloaded update or else what is new in the app, crew messages, a make-up workout, today's planned rest/activities/benchmarks) and the trophy (quests and streak).
 import { h } from './dom.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { button, openSheet } from './components.js';
@@ -12,7 +12,6 @@ import { planText } from './schedule.js';
 import { questsCard, streakCard } from './game-ui.js';
 import { newsCard, newsUnseen, markNewsSeen, pendingList } from './whats-new.js';
 import { update, applyUpdate } from './update-state.js';
-import { yearCard, storyUnseen } from './year-story.js';
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
@@ -57,10 +56,8 @@ function makeupCard(close) {
 function updateCard() {
   if (!update.ready) return null;
   const list = pendingList(update.news);
-  return h('section', { class: 'card card-accent update-card' },
-    h('b', { text: update.news?.v ? `${t('update.ready')} · ${t('update.version', { v: update.news.v })}` : t('update.ready') }),
-    list ? h('span', { class: 'row-sub', text: t('update.whats') }) : null, list,
-    h('span', { class: 'row-sub', text: t('update.offline') }),
+  return h('section', { class: 'card card-accent stack update-card' },
+    h('div', { class: 'row-title', text: t('update.ready') }), list,
     button({ label: t('update.reload'), icon: 'refresh', block: true, onClick: () => applyUpdate() }));
 }
 
@@ -70,20 +67,27 @@ function crewCard(close) {
     h('b', { text: t('crew.unread.card', { n: crew.unread }) }), h('span', { class: 'row-sub', text: t('crew.unread.open') }));
 }
 
+/** While an update waits, its own card is the news: the installed version's card comes back after the update (OUR DESIGN, Elia 31.12). */
+const freshNews = () => !update.ready && newsUnseen();
+
 /** How many things wait behind the bell (the dot on it). */
 export function bellCount() {
   const key = todayKey();
-  return (update.ready ? 1 : 0) + (newsUnseen() ? 1 : 0) + (storyUnseen() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
+  return (update.ready ? 1 : 0) + (freshNews() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
     + planFor(store.schedule, key).filter((e) => e.kind !== 'workout' && e.kind !== 'rest' && !isDone(store.schedule, key, e.id)).length;
 }
 
 export function openBellSheet() {
   let sh = null;
   const close = () => sh?.close();
-  const items = [updateCard(), newsUnseen() ? newsCard(close) : null, yearCard(close), crewCard(close), makeupCard(close), scheduleCard(close), newsUnseen() ? null : newsCard(close)].filter(Boolean);
-  sh = openSheet({ title: t('today.bell'), content: h('div', { class: 'stack bell-list' },
-    items.length ? items : h('p', { class: 'row-sub center', text: t('today.bell.empty') })) });
-  markNewsSeen(); // v1.56: the card itself lists what changed, so opening the bell is seeing it
+  const box = h('div', { class: 'stack bell-list' });
+  const empty = () => { if (!box.children.length) box.append(h('p', { class: 'row-sub center', text: t('today.bell.empty') })); };
+  const fresh = freshNews();
+  box.append(...[updateCard(), fresh ? newsCard({ onGo: (go) => { close(); location.hash = go; }, onClose: empty }) : null,
+    crewCard(close), makeupCard(close), scheduleCard(close)].filter(Boolean));
+  empty();
+  sh = openSheet({ title: t('today.bell'), content: box });
+  if (fresh) markNewsSeen(); // the card itself says what is new, so opening the bell is seeing it
   return sh;
 }
 

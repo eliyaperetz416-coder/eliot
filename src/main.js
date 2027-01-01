@@ -1,12 +1,11 @@
 import { bottomDrift } from './core/viewport.mjs';
 import { DEFAULT_LANG, DIR, LANGS, setDictionaries, setGender, setLanguage, t } from './core/i18n.mjs';
 import { identityOf } from './core/profile.mjs';
-import { setReady, applyUpdate, watchForUpdates, onUpdate } from './ui/update-state.js';
+import { setReady, applyUpdate, watchForUpdates, onUpdate, update } from './ui/update-state.js';
 import { APP_VERSION } from './version.js';
 import { THEMES, inkFor, hexToRgb, readableOn, accentSource } from './core/themes.mjs';
 import { tierFor, TIER_COLORS, GREEK_GOD_GRADIENT } from './core/ranks.mjs';
 import { buildScreens } from './ui/screens.js';
-import { scheduleYearStory } from './ui/year-story.js';
 import { tabBar, showToast, backLink, button } from './ui/components.js';
 import { loadSettings, requestPersistence, getSettings, updateSettings, onSettings } from './ui/storage.js';
 import { loadData, data } from './ui/data.js';
@@ -171,6 +170,7 @@ function renderNow() {
   // Safety net: every sub-screen (any screen that is not a tab root) has a way back, even in empty/error states.
   if (!revived && id !== tab && !el.querySelector('.back-link')) el.prepend(backLink(`#/${tab}`, t(`tab.${tab}`)));
   drawNav();
+  syncUpdateToast();
   keepAwake(!!store.draft);
   // same screen drawn again (an update, a sync): stay where you are; back: the spot you left; anything else: the top
   const y = same || back || revived ? (scrollAt.get(hash) ?? 0) : 0;
@@ -283,7 +283,6 @@ async function boot() {
   document.documentElement.dataset.ready = '1';
   requestPersistence();
   registerServiceWorker();
-  if (store.profile && onboarded) scheduleYearStory(); // the year in numbers opens by itself, once, in its week at the end of the year (Elia 21.12)
   if (session) startSync();
 }
 
@@ -300,13 +299,22 @@ function showOtherAccount(saved) {
   registerServiceWorker();
 }
 
+/* The "new version" notice (OUR DESIGN, Elia 1.1): it never covers a live workout and it can be closed. The card behind the
+   bell stays. It is hidden only on the workout tab, so a forgotten unfinished workout does not hide updates for ever. */
+let updateToast = null, closedFor = null; // closedFor: the waiting version whose notice the person closed
+function syncUpdateToast() {
+  const waiting = update.ready ? update.reg?.waiting : null;
+  const show = !!waiting && waiting !== closedFor && !(store.draft && currentTab === 'workout');
+  if (show && !updateToast) {
+    updateToast = showToast({ message: t('update.ready'), actionLabel: t('update.reload'), duration: 0, onAction: () => applyUpdate(), onClose: () => { closedFor = update.reg?.waiting; updateToast = null; } });
+  } else if (!show && updateToast) { updateToast.remove(); updateToast = null; }
+}
+onUpdate(syncUpdateToast);
+
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   // v1.52: a downloaded update is announced (a notice + a card behind the bell), and installs even without internet
-  const ready = (reg) => {
-    setReady(reg);
-    showToast({ message: t('update.ready'), actionLabel: t('update.reload'), duration: 0, onAction: () => applyUpdate() });
-  };
+  const ready = (reg) => setReady(reg); // the notice follows (syncUpdateToast), and the card behind the bell
   // the new worker asks open pages for their version: an answer means this page will show the notice (old pages never answer,
   // so the worker takes over by itself and nobody is left on an old version)
   navigator.serviceWorker.addEventListener('message', (e) => {

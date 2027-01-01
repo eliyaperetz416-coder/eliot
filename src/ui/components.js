@@ -26,6 +26,11 @@ export function listRow({ title, sub, icon: ic, end, onClick }) {
 
 export function list(rows) { return h('div', { class: 'list' }, rows); }
 
+/** An on/off switch (OUR DESIGN). */
+export function toggle({ label, checked, onChange }) {
+  return h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': String(!!checked), 'aria-label': label, onclick: () => onChange(!checked) }, h('i', { 'aria-hidden': 'true' }));
+}
+
 export function segmented({ options, value, onChange, label }) {
   const root = h('div', { class: 'seg', role: 'group', 'aria-label': label });
   for (const o of options) {
@@ -176,11 +181,12 @@ export function openSheet({ title, content, tall = false }) {
 }
 
 /* ---------- toast ---------- */
-export function showToast({ message, actionLabel, onAction, duration = 4000 }) {
+export function showToast({ message, actionLabel, onAction, onClose, duration = 4000 }) {
   const root = document.getElementById('toast-root');
   const el = h('div', { class: 'toast', role: 'status' }, h('span', { text: message }));
   const remove = () => el.remove();
   if (actionLabel) el.append(button({ label: actionLabel, variant: 'primary', onClick: () => { onAction?.(); remove(); } }));
+  if (onClose) el.append(h('button', { class: 'icon-btn toast-x', type: 'button', 'aria-label': t('common.close'), onclick: () => { remove(); onClose(); } }, icon('close')));
   root.append(el);
   if (duration) setTimeout(remove, duration);
   return { remove };

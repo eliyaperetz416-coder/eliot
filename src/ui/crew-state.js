@@ -4,6 +4,7 @@ import { rpc, newToken } from './crew-api.js';
 import { ensureSubscription } from './push.js';
 import { store, todayKey, saveGame } from './store.js';
 import { showToast } from './components.js';
+import { setBadge } from './badge.js';
 import { t } from '../core/i18n.mjs';
 import { statsFromState, planPayload, unreadCount, errorKey, cleanWinners } from '../core/crew.mjs';
 import { view } from '../core/streak.mjs';
@@ -16,11 +17,14 @@ const listeners = new Set();
 export const onCrew = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = () => listeners.forEach((fn) => fn());
 const persist = () => dbPut('kv', crew.local, 'crew');
+// the number on the app icon follows the unread messages, only while crew alerts are on (OUR DESIGN, Elia 1.1)
+const showBadge = () => setBadge(crew.local?.push ? crew.unread : 0);
 
 export async function initCrew() {
   crew.local = (await dbGet('kv', 'crew').catch(() => null)) ?? null;
   // the leader's rating change and suspension are gone (Elia, 25.11): forget what an older version kept on this phone
   for (const k of ['adjust', 'lock']) if (await dbGet('kv', k).catch(() => null)) await dbPut('kv', null, k).catch(() => {});
+  if (!crew.local?.push) showBadge(); // with alerts on, wait for the true count: what arrived while closed stays shown
   if (crew.local) { fetchView().catch(() => {}); refreshUnread(); syncStats(true); claimGifts(); }
 }
 
@@ -42,6 +46,7 @@ export async function leaveCrew() {
   try { await rpc('leave_group', { p_token: crew.local.token }); } catch (e) { if (errorKey(e) !== 'not_member') throw e; }
   crew.local = null; crew.unread = 0;
   await dbPut('kv', null, 'crew');
+  showBadge();
   emit();
 }
 
@@ -85,8 +90,9 @@ export const fetchMessages = (after = 0, limit = 60) => rpc('get_messages', { p_
 export const sendMessage = (kind, body) => rpc('post_message', { p_token: tok(), p_kind: kind, p_body: body });
 
 export async function markSeen(id) {
-  if (!crew.local || !(id > crew.local.lastSeenId)) { if (crew.unread) { crew.unread = 0; emit(); } return; }
+  if (!crew.local || !(id > crew.local.lastSeenId)) { if (crew.unread) { crew.unread = 0; emit(); } showBadge(); return; }
   crew.local.lastSeenId = id; crew.unread = 0;
+  showBadge();
   await persist(); emit();
 }
 
@@ -95,7 +101,10 @@ export async function refreshUnread() {
   try {
     const msgs = await fetchMessages(crew.local.lastSeenId, 100);
     const n = unreadCount(msgs, crew.local.lastSeenId, crew.local.memberId);
-    if (n !== crew.unread) { crew.unread = n; emit(); }
+    const changed = n !== crew.unread;
+    crew.unread = n;
+    showBadge(); // also when unchanged: the count kept by sw.js may be out of date (read on another phone)
+    if (changed) emit();
   } catch { /* offline or removed: try again later */ }
 }
 
@@ -151,12 +160,12 @@ export async function enablePush() {
   if (await pushStatus() === 'unsupported') throw new Error('unsupported');
   const sub = await ensureSubscription(); // the same subscription serves the account (rest alarm) and the crew
   await rpc('save_push', { p_token: tok(), p_sub: sub.toJSON() });
-  crew.local.push = true; await persist(); emit();
+  crew.local.push = true; await persist(); showBadge(); emit();
 }
 
 export async function disablePush() {
   // The phone's subscription is shared with the account's rest alarm (push.js), so only the crew's copy is removed here.
   // OUR DESIGN (24.12): off only when the server took it, or the switch would say "off" while messages still arrive
-  if (crew.local) { try { await rpc('delete_push', { p_token: tok() }); } catch { return false; } crew.local.push = false; await persist(); emit(); }
+  if (crew.local) { try { await rpc('delete_push', { p_token: tok() }); } catch { return false; } crew.local.push = false; await persist(); showBadge(); emit(); }
   return true;
 }

@@ -69,14 +69,9 @@ const recoverPage = async () => {
     new Promise((res) => setTimeout(res, 15000)),
   ]).catch(() => {});
 };
-// From 31 December to 6 January the year summary opens by itself once, over whatever a check is doing (all of 31.12 went red on it).
-// Every check starts with it marked as seen; the year check clears that mark and tests the pop-up itself, with its own dates.
-const quietYearStory = () => lastPage?.evaluate(async () => {
-  const { dbPut } = await import('/src/ui/db.js');
-  const d = new Date();
-  await dbPut('kv', d.getMonth() === 11 ? d.getFullYear() : d.getFullYear() - 1, 'yearstory');
-}).catch(() => {});
-const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, Promise.resolve(quietYearStory()).then(fn))).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); return recoverPage(); });
+// A click that times out says in Playwright's call log what was in the way (seen 1.1: a run of click timeouts from the calendar onward, cause unknown).
+const why = (e) => [...new Set(e.message.split('\n').filter((l) => /intercepts pointer|not visible|not stable|not enabled|waiting for (locator|getBy)/.test(l)).map((l) => l.trim().replace(/^- /, '')))].slice(0, 6);
+const check = (name, fn) => (ONLY && !name.includes(ONLY) && !name.includes('onboarding') ? Promise.resolve() : withLimit(name, fn())).then(() => console.log('ok  ', name), (e) => { failed++; console.error('FAIL', name, '-', (/\(stuck\)/.test(e.message) ? e.message : e.message.split('\n')[0]), (e.stack.match(/ui\.smoke\.mjs:\d+/) ?? [''])[0]); for (const l of why(e)) console.error('      ', l); return recoverPage(); });
 const L = (lang, he, en) => (lang === 'he' ? he : en);
 // Settings (simplify round, 17.12): rest alerts, morning reminder, pause, simple mode, stretches and more options are rows that open a sheet
 // The store has three tabs (0 boosts, 1 look, 2 titles and sounds); the tab is remembered while the app is open, so a check picks it each time
@@ -129,7 +124,8 @@ async function onboard(page, lang, shotPrefix) {
   await head('מתקינים את Demigod', 'Install Demigod');
   await shot('6-install');
   await page.click('.ob-actions .btn-ghost');
-  await head('להתריע כשהמנוחה נגמרת?', 'Alert you when the rest is over?');
+  await head('להפעיל התראות?', 'Turn on notifications?');
+  assert.equal(await page.locator('.ob-list li').count(), 2, 'rest and morning; no crew yet (Elia, 1.1)');
   await shot('7-notify');
   await page.click('.ob-actions .btn-ghost');
   await page.waitForSelector('.tour-list');
@@ -291,20 +287,22 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.today-week .day.today').count(), 1);
     assert.equal(await page.locator('.today-next').count(), 0, 'nothing planned yet: no next-workout row');
     assert.ok(await page.locator('.today-start.choose-other').count() === 1, 'start opens the chooser while nothing is planned');
-    // what is new (Elia 27.11): a card behind the bell for everyone, with a dot until its details were seen once
+    // what is new (Elia 31.12): a card behind the bell until it was seen once, with a dot; no list of past updates
     assert.equal(await page.locator('.today-bell .bell-dot').count(), 1, 'the update notice puts a dot on the bell');
     await page.click('.today-bell');
-    await page.waitForSelector('.sheet .bell-list .news-card.card-accent');
-    await page.click('.sheet .news-card .btn');
-    await page.waitForSelector('.sheet .news-list');
-    const newsCount = (await (await fetch(`${base}src/data/news.json`)).json()).length;
-    assert.equal(await page.locator('.sheet .news-all .news-list').count(), newsCount, 'every update, each under its version, as one paragraph (v1.56, 10.12)');
+    await page.waitForSelector('.sheet .bell-list .news-card');
+    assert.match(await page.textContent('.sheet .news-card'), new RegExp(lang === 'he' ? 'חדש באפליקציה' : 'New in the app'));
+    assert.equal(await page.locator('.sheet .news-card .btn').count(), 1, '"got it" only: no list of past updates');
     await page.screenshot({ path: `${shots}${lang}-whats-new.png` });
+    await page.click('.sheet .news-card .btn');
+    assert.equal(await page.locator('.sheet .news-card').count(), 0, '"got it" removes the card');
+    assert.equal(await page.locator('.sheet .bell-list > p').count(), 1, 'nothing else waits: the empty line');
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => !document.querySelector('.sheet'));
     assert.equal(await page.locator('.today-bell .bell-dot').count(), 0, 'seen: no dot');
     await page.click('.today-bell');
-    await page.waitForSelector('.sheet .bell-list .news-card:not(.card-accent)');
+    await page.waitForSelector('.sheet .bell-list');
+    assert.equal(await page.locator('.sheet .news-card').count(), 0, 'seen once: the card does not come back');
     await page.keyboard.press('Escape');
     await page.click('.today-quests');
     await page.waitForSelector('.sheet .quests');
@@ -525,14 +523,19 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/profile`);
     await page.waitForSelector('main .profile-hero');
     assert.equal(await page.locator('.profile-records').count(), 0, 'no "My records" card');
-    // last time under each open set; a tap fills the set with it
+    // last time inside each set's row; a tap fills the set with it
     await page.goto(`${base}#/workout`);
     await startEmpty(page);
     await addExercise(page, 'barbell bench press');
     await page.waitForSelector('.set-prev');
     assert.match(await page.textContent('.set-prev .num'), /100 × 5/);
+    assert.equal(await page.locator('.set-row .set-prev').count(), await page.locator('.set-prev').count(), 'last time is part of the row');
     await page.locator('.set-prev').first().click();
     await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '100');
+    await page.locator('.set-row .set-v').first().click();
+    await page.waitForSelector('.set-row.done .set-prev-done');
+    assert.match(await page.textContent('.set-row.done .set-prev-done'), /100 × 5/, 'a ticked set still shows last time');
+    assert.equal(await page.locator('.set-row.done .set-prev').count(), 0, 'and a stray tap cannot change what was done');
     // tapping the rest bar opens the big ring timer; the chevron closes it
     await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).startRestTimer(90, 'x'));
     await page.click('.rest-bar .rest-mid');
@@ -573,7 +576,8 @@ for (const lang of ['he', 'en']) {
     await page.click('.live-actions .btn-secondary');
     await addExercise(page, 'barbell squat');
     await page.waitForSelector('.live-bar');
-    assert.equal(await page.locator('.col-prev, .set-prev').count(), 0, 'no "previous" column: the last numbers are the placeholders');
+    assert.equal(await page.locator('.set-prev, .set-prev-done').count(), 0, 'no history for these exercises: the column shows a dash');
+    assert.ok(await page.locator('.set-row .set-prev-none').count() > 0);
     const sets = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets.length);
     for (let i = 0; i < sets; i++) await logSet(page, 0, 150, 5, i);
     assert.ok(await page.locator('.ent-card').first().locator('.set-fb.flash').count() >= 1, 'the last set shows its feedback too, before the exercise folds');
@@ -1603,6 +1607,13 @@ for (const lang of ['he', 'en']) {
     await page.waitForTimeout(250);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets[0].weight);
     assert.equal(stored, 100, 'the set stores exactly what you typed');
+    // plates are shown only under the set you are on, and move with it to the next set
+    const wraps = page.locator('.ent-card .set-wrap');
+    assert.equal(await wraps.nth(0).locator('.set-plates').count(), 0, 'a ticked set no longer shows plates');
+    await wraps.nth(1).locator('.set-input').nth(0).fill('100');
+    await page.waitForFunction(() => /20 \+ 20/.test(document.querySelector('.set-plates')?.textContent ?? ''));
+    assert.equal(await page.locator('.ent-card .set-plates').count(), 1, 'only one set shows plates');
+    assert.equal(await wraps.nth(1).locator('.set-plates').count(), 1, 'and it is the next set');
     // a lighter bar changes the plates, not the weight
     await chip.click();
     await page.waitForSelector('#wb-input');
@@ -1905,86 +1916,6 @@ for (const lang of ['he', 'en']) {
     assert.equal(url, 'function');
   });
 
-  await check(`${lang}: year summary opens by itself in its week, once, and the bell card opens it again (Elia 21.12)`, async () => {
-    const T = (he, en) => L(lang, he, en);
-    const BENCH = 'barbell-bench-press-medium-grip';
-    await page.goto(`${base}#/ranks`);
-    await page.evaluate(async (id) => {
-      const { store, todayKey } = await import('/src/ui/store.js');
-      const set = { done: true, weight: 100, reps: 5, type: 'normal', metric: 116.7, oneRM: 116.7 };
-      store.workouts.push({ id: 'smoke-year-1', dateKey: todayKey(), startedMs: Date.now() - 5000, endedMs: Date.now() - 4000, entries: [{ exerciseId: id, sets: [set, set] }], stats: { workingSets: 2, volume: 1000, prs: 1, durationSec: 3600 } });
-      // older days this year, lighter then, so the story has months, weeks in a row and a jump to tell
-      const y = todayKey().slice(0, 4);
-      ['03-01', '03-08', '03-15', '05-03'].forEach((md, i) => store.workouts.unshift({ id: `smoke-year-old-${i}`, dateKey: `${y}-${md}`, startedMs: new Date(`${y}-${md}T18:00:00`).getTime(), endedMs: new Date(`${y}-${md}T19:10:00`).getTime(), entries: [{ exerciseId: id, sets: [{ ...set, weight: 60 + i * 5, metric: 70 + i * 6, oneRM: 70 + i * 6 }] }], stats: { workingSets: 1, volume: 2400, prs: 1, durationSec: 4200 } }));
-    }, BENCH);
-    // the year in numbers jumps in by itself in its one week (31 Dec to 6 Jan); no screen to dig for
-    await page.goto(`${base}#/workout`);
-    await page.waitForSelector('.today-bell');
-    const year = await page.evaluate(async () => (await import('/src/ui/store.js')).todayKey().slice(0, 4));
-    assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).storyYear(`${y}-06-15`), year), null, 'outside its week: nothing to show');
-    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearstory'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
-    await page.waitForSelector('.year-story[data-slide="hello"]', { timeout: 8000 });
-    const rtl = lang === 'he', w = page.viewportSize().width;
-    const tap = (where) => page.mouse.click(where === 'next' ? (rtl ? 40 : w - 40) : (rtl ? w - 40 : 40), 420);
-    const slide = () => page.getAttribute('.year-story', 'data-slide');
-    const count = await page.locator('.ys-progress span').count();
-    const seen = [];
-    for (let i = 0; i < count; i++) {
-      seen.push(await slide());
-      await page.waitForTimeout(2600);
-      await page.screenshot({ path: `${shots}${lang}-year-${String(i).padStart(2, '0')}-${seen.at(-1)}.png` });
-      if (i < count - 1) await tap('next');
-    }
-    for (const key of ['hello', 'workouts', 'days', 'time', 'volume', 'months', 'when', 'muscles', 'fav', 'heavy', 'gain', 'prs', 'end']) assert.ok(seen.includes(key), `the ${key} scene (${seen.join(' ')})`);
-    assert.equal(await page.locator('.year-story .recap-grid .stat').count(), 6, 'the last scene sums it up');
-    assert.match(await page.textContent('.year-story [data-stat="heaviest"] .stat-v'), /^\d[\d.,]*\s/, 'the heaviest set shows a weight (other checks may have done heavier ones)');
-    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('.year-story .ys-share')]); // headless Chromium cannot share files, so the picture downloads
-    assert.match(dl.suggestedFilename(), /year/, 'the year picture');
-    await dl.saveAs(`${shots}${lang}-year-card.png`);
-    // the stage stays dark on the light theme too
-    await page.evaluate(async () => { document.documentElement.dataset.theme = 'marble'; const { THEMES } = await import('/src/core/themes.mjs'); document.documentElement.style.setProperty('--text', THEMES.marble.text); document.documentElement.style.setProperty('--surface-1', THEMES.marble.surface1); });
-    await page.screenshot({ path: `${shots}${lang}-year-end-light.png` });
-    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.year-story .recap-grid .stat-v')).color), 'rgb(244, 245, 250)', 'light text on the dark stage');
-    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.style.removeProperty('--text'); document.documentElement.style.removeProperty('--surface-1'); });
-    await page.click('.year-story .ys-again');
-    assert.equal(await slide(), 'hello', 'watch again starts over');
-    await tap('next'); await tap('next'); await tap('back');
-    assert.equal(await slide(), seen[1], 'the near edge goes back');
-    // holding pauses, and letting go does not jump ahead
-    await page.mouse.move(w / 2, 420); await page.mouse.down(); await page.waitForTimeout(500);
-    assert.equal(await page.locator('.year-story.paused').count(), 1, 'held: paused');
-    await page.mouse.up();
-    assert.equal(await page.locator('.year-story.paused').count(), 0);
-    assert.equal(await slide(), seen[1], 'a hold is not a tap');
-    // left alone it moves on by itself
-    await page.waitForFunction((k) => document.querySelector('.year-story')?.dataset.slide === k, seen[2], { timeout: 9000 });
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.year-story'));
-    assert.equal(await page.evaluate(() => document.getElementById('app').inert), false, 'the app answers again');
-    // it opens by itself only once, and the bell card opens it again during the week
-    await page.evaluate(async (y) => { const m = await import('/src/ui/year-story.js'); await m.scheduleYearStory({ today: `${y}-12-31` }); }, year);
-    await page.waitForTimeout(3200);
-    assert.equal(await page.locator('.year-story').count(), 0, 'not a second time');
-    assert.equal(await page.evaluate(async (y) => !!(await import("/src/ui/year-story.js")).yearCard(() => {}, `${y}-12-31`), year), true, 'the bell card is there during the week');
-    assert.equal(await page.evaluate(async (y) => (await import('/src/ui/year-story.js')).yearCard(() => {}, `${y}-06-15`), year), null, 'and gone outside it');
-    // the preview link (demo only) shows the bell card and opens the pop-up on any day; it must not use up the real once-only pop-up
-    await page.evaluate(async () => { const { dbDelete } = await import('/src/ui/db.js'); await dbDelete('kv', 'yearstory'); });
-    await page.goto(`${base}#/year-preview`);
-    await page.waitForSelector('.year-card');
-    await page.waitForTimeout(1000);
-    await page.screenshot({ path: `${shots}${lang}-year-preview.png` });
-    await page.click('.year-card .btn');
-    await page.waitForSelector('.year-story');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.year-story'));
-    assert.equal(await page.evaluate(async () => await (await import('/src/ui/db.js')).dbGet('kv', 'yearstory')), undefined, 'the preview does not mark the real pop-up as seen');
-    // the recap screen is only the weeks again
-    await page.goto(`${base}#/recap`);
-    await page.waitForSelector('.recap-week');
-    assert.equal(await page.locator('.seg button').count(), 2, 'this week, last week');
-    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !w.id.startsWith('smoke-year-')); });
-  });
-
   await check(`${lang}: goal for an exercise: saved in the account, the latest change wins, a removed goal stays removed (Elia 31.12)`, async () => {
     const T = (he, en) => L(lang, he, en);
     const BENCH = 'barbell-bench-press-medium-grip';
@@ -2096,7 +2027,14 @@ for (const lang of ['he', 'en']) {
       await p2.fill('#crew-say', 'Legs today, who is in?'); await p2.keyboard.press('Enter');
       await p2.waitForFunction(() => document.querySelectorAll('.crew-msg').length === 2);
       // my phone: unread appears on the workout home and the profile tab, then clears when I open the feed
-      await page.evaluate(async () => { const m = await import('./src/ui/crew-state.js'); await m.refreshUnread(); });
+      // the number on the app icon follows the unread count while crew alerts are on (Elia 1.1)
+      await page.evaluate(async () => {
+        window.__badge = [];
+        navigator.setAppBadge = async (n) => { window.__badge.push(n); };
+        navigator.clearAppBadge = async () => { window.__badge.push(0); };
+        const m = await import('./src/ui/crew-state.js'); m.crew.local.push = true; await m.refreshUnread();
+      });
+      assert.equal(await page.evaluate(() => window.__badge.at(-1)), 2, 'two unread messages on the icon');
       await page.goto(`${base}#/workout`);
       await page.waitForSelector('.today-bell .bell-dot');
       await page.click('.today-bell');
@@ -2107,6 +2045,8 @@ for (const lang of ['he', 'en']) {
       assert.equal(await page.locator('.tab[href="#/crew"] .tab-dot').count(), 1, 'the unread dot sits on the crew tab');
       await page.goto(`${base}#/crew`);
       await page.waitForSelector('#crew-say');
+      await page.waitForFunction(() => window.__badge.at(-1) === 0); // reading the chat clears the number
+      await page.evaluate(async () => { const m = await import('./src/ui/crew-state.js'); m.crew.local.push = false; });
       await openBoard(page);
       await page.waitForSelector('.crew-board');
       assert.equal(await page.locator('.crew-row').count(), 2);
@@ -2656,7 +2596,9 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('main .btn-primary');
     // your own morning text: the workout's name goes in, the preview shows it, it is saved, and it can go back to the app's text
     await page.goto(`${base}#/settings`);
-    await openSetRow(page, T('תזכורת בוקר', 'Morning reminder'));
+    await openSetRow(page, T('התראות', 'Notifications'));
+    await page.click('.sheet [data-notify="morning"] .notify-main');
+    await page.waitForSelector('#morning-time');
     await page.locator('.sheet .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
     await page.waitForSelector('#mt-train-t');
     await page.fill('#mt-train-t', T('יאללה ', 'Go '));
@@ -2666,12 +2608,12 @@ for (const lang of ['he', 'en']) {
     assert.equal(await page.locator('.morning-preview b').first().textContent(), T('יאללה רגליים', 'Go Legs'));
     await page.screenshot({ path: `${shots}${lang}-morning-edit.png`, fullPage: true });
     await page.locator('.sheet').getByRole('button', { name: T('שמירה', 'Save') }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1); // back in the morning-reminder sheet
+    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 2); // back in the morning-reminder sheet, over the notifications window
     const saved = await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom);
     assert.equal(saved?.train?.title, T('יאללה {אימון}', 'Go {workout}'));
     await page.locator('.sheet .row', { hasText: T('עריכת ההודעה', 'Edit the message') }).first().click();
     await page.locator('.sheet').getByRole('button', { name: T('חזרה לטקסט של האפליקציה', "Back to the app's text") }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('.sheet').length === 2);
     assert.equal(await page.evaluate(async () => (await import('./src/ui/storage.js')).getSettings().morningCustom), null);
     // an update that is waiting shows a card behind the bell
     await page.goto(`${base}#/workout`); await page.waitForSelector('.today-top');
@@ -2690,10 +2632,28 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.today-bell'); await page.locator('.today-bell').click();
     const pending = page.locator('.sheet .update-card:has(.news-pending)');
     await pending.waitFor({ timeout: 5000 });
-    assert.match(await pending.textContent(), /9\.9\.9/);
+    assert.ok(!(await pending.textContent()).includes('9.9.9'), 'no version numbers behind the bell (Elia, 31.12)');
     assert.match(await pending.textContent(), new RegExp(T('שורה לבדיקה', 'A test line')));
     await page.keyboard.press('Escape');
+    // the notice at the bottom can be closed, and it never covers a live workout (Elia, 1.1)
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    const notice = page.locator('.toast:has(.toast-x)');
+    await notice.locator('.toast-x').click();
+    await notice.waitFor({ state: 'detached' });
+    await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady({ waiting: { postMessage() {} } }); }); // a newer one
+    await notice.waitFor();
+    // the notice may sit over these buttons, so they are pressed directly
+    await page.locator('.choose-other').dispatchEvent('click');
+    await page.locator('.sheet .row', { hasText: /Empty workout|אימון ריק/ }).dispatchEvent('click');
+    await notice.waitFor({ state: 'detached' });
+    // an empty workout opens the exercise picker by itself: close it, or it stays on top of every check after this one
+    await page.waitForSelector('.sheet .picker'); await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    await page.goto(`${base}#/profile`); await notice.waitFor(); // elsewhere in the app it is still offered
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); });
+    await page.goto(`${base}#/workout`); await page.waitForSelector('.today-top'); await notice.waitFor();
     await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady(null); });
+    await notice.waitFor({ state: 'detached' });
   });
 
   await check(`${lang}: shop: app colour, title on the profile, rest sound preview, drachma boost`, async () => {
@@ -3201,21 +3161,22 @@ await check('accounts: the notifications window switches each notification off, 
   await onboard(p, 'he');
   await p.evaluate(async () => {
     const fakeSub = { endpoint: 'https://push.example/this-phone', toJSON: () => ({ endpoint: 'https://push.example/this-phone', keys: { p256dh: 'x', auth: 'y' } }) };
-    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted', configurable: true });
     Notification.requestPermission = async () => 'granted';
     Object.defineProperty(navigator.serviceWorker, 'ready', { value: Promise.resolve({ pushManager: { getSubscription: async () => fakeSub } }) });
     (await import('./src/ui/crew-state.js')).crew.local = { token: 'x', code: 'x', name: 'x', nickname: 'x', memberId: 'x', lastSeenId: 0, push: true };
     location.hash = '#/settings';
   });
   await p.locator('.row', { hasText: 'התראות' }).first().click();
-  const sw = (k, yes) => p.locator(`.sheet [data-notify="${k}"] button`).nth(yes ? 0 : 1);
-  const isOn = async (k) => (await sw(k, true).getAttribute('aria-pressed')) === 'true';
+  const sw = (k) => p.locator(`.sheet [data-notify="${k}"] .switch`);
+  const isOn = async (k) => (await sw(k).getAttribute('aria-checked')) === 'true';
+  const allOff = () => p.locator('.sheet [data-notify="all"] button');
   const settings = () => p.evaluate(async () => { const s = (await import('./src/ui/storage.js')).getSettings(); return [s.restPush, s.morningReminder]; });
   const last = (key) => acct.pushes.filter((x) => x && key in x).at(-1)?.[key];
   await p.waitForSelector('.sheet [data-notify="crew"]');
-  assert.deepEqual([await isOn('all'), await isOn('rest'), await isOn('morning'), await isOn('crew')], [true, true, true, true]);
+  assert.deepEqual([await allOff().count(), await isOn('rest'), await isOn('morning'), await isOn('crew')], [1, true, true, true]);
   await p.screenshot({ path: `${shots}he-notifications.png` });
-  await sw('rest', false).click();
+  await sw('rest').click();
   await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().restPush === false);
   await p.waitForTimeout(500);
   assert.equal(last('rest_enabled'), false, 'the server was told: no rest reminder');
@@ -3226,25 +3187,33 @@ await check('accounts: the notifications window switches each notification off, 
   assert.equal(acct.pushes.slice(sent).some((x) => x?.rest_enabled === true), false);
   assert.equal(acct.alarms.some((a) => a.method === 'POST'), false, 'no reminder is scheduled');
   // the server does not answer for the crew: the switch stays on and says so, then works
-  await sw('crew', false).click();
+  await sw('crew').click();
   await p.locator('.toast', { hasText: 'אין חיבור' }).waitFor();
   assert.equal(await isOn('crew'), true);
   crewOk = true;
-  await sw('crew', false).click();
-  await p.waitForFunction(() => document.querySelector('.sheet [data-notify="crew"] button:nth-child(2)')?.getAttribute('aria-pressed') === 'true');
-  await sw('all', false).click();
+  await sw('crew').click();
+  await p.waitForFunction(() => document.querySelector('.sheet [data-notify="crew"] .switch')?.getAttribute('aria-checked') === 'false');
+  await allOff().click();
   await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().morningReminder === false);
   await p.waitForTimeout(500);
   assert.deepEqual(await settings(), [false, false]);
   assert.equal(last('morning_on'), false);
   assert.equal(last('rest_enabled'), false);
-  assert.equal(await isOn('all'), false);
+  assert.equal(await allOff().count(), 0, 'nothing is on: no "turn all off"');
   // one back on: only that one
-  await sw('morning', true).click();
+  await sw('morning').click();
   await p.waitForFunction(async () => (await import('./src/ui/storage.js')).getSettings().morningReminder !== false);
   await p.waitForTimeout(500);
   assert.equal(last('morning_on'), true);
   assert.equal(last('rest_enabled'), false, 'rest stays off');
+  // blocked in the phone: the window says why, and where to allow it (Elia, 1.1)
+  assert.equal(await p.locator('.sheet [data-notify="blocked"]').count(), 0);
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !document.querySelector('.sheet'));
+  await p.evaluate(() => Object.defineProperty(Notification, 'permission', { get: () => 'denied', configurable: true }));
+  await p.locator('.row', { hasText: 'התראות' }).first().click();
+  assert.match(await p.textContent('.sheet [data-notify="blocked"]'), /ההתראות חסומות/);
+  assert.equal(await isOn('morning'), false);
   await c.close();
 });
 
@@ -3292,7 +3261,7 @@ await check('accounts: the morning reminder gets the seven messages from the wee
   assert.match(last.morning_msgs[new Date().getDay()].title, /יום רגליים/, "today's message names the planned workout");
   assert.equal(last.morning_minute, 480, '08:00 by default');
   assert.ok(last.tz && !('morning_on' in last), 'a phone with no push address never switches the reminder on');
-  await p.goto(`${base}#/settings`); await p.locator('button.row', { hasText: 'תזכורת בוקר' }).first().click(); await p.waitForSelector('#morning-time');
+  await p.goto(`${base}#/settings`); await p.locator('button.row', { hasText: 'התראות' }).first().click(); await p.click('.sheet [data-notify="morning"] .notify-main'); await p.waitForSelector('#morning-time');
   await p.fill('#morning-time', '07:30'); await p.locator('#morning-time').dispatchEvent('change');
   await p.waitForTimeout(3000);
   assert.equal(msgs().at(-1).morning_minute, 450, 'the new time');
