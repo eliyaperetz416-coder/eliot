@@ -126,10 +126,10 @@ export function openChooseWorkout() {
       body.append(h('div', { class: 'list' }, g.routines.map((r) => row(r.name || t('routines.untitled'), t('routines.count', { n: r.entries.length }), 'workout', pick(() => startFromRoutine(r))))));
     }
   }
-  const last = store.workouts[store.workouts.length - 1];
+  const last = R.lastRepeatable(store.workouts, data().byId);
   body.append(h('div', { class: 'section-label', text: t('choose.other') }),
     h('div', { class: 'list' },
-      last ? row(t('wk.repeat'), last.name || null, 'refresh', pick(() => begin(R.draftFromEntries(last.entries.map((e) => ({ exerciseId: e.exerciseId, sets: e.sets.length, repsMin: 8, repsMax: 12, restSec: e.restSec, ...(e.bar !== undefined ? { bar: e.bar } : {}) })), { name: last.name, previous: (id, bar) => previousPerformance(store.workouts, id, Infinity, bar) })))) : null,
+      last ? row(t('wk.repeat'), last.name || null, 'refresh', pick(() => startAgain(last))) : null, // the same as History > "do it again": warm-ups stay warm-ups, supersets stay
       row(t('choose.empty'), t('choose.empty.sub'), 'close', pick(() => { import('./workout.js').then((m) => m.startWorkout()); }))));
 }
 
