@@ -69,7 +69,7 @@ export function scheduleScreen() {
   function draw() {
     const today = new Date().getDay();
     root.replaceChildren(
-      backLink('#/workout', t('tab.workout')),
+      backLink('#/workouts', t('tab.workouts')),
       h('header', { class: 'screen-head' }, icon('history', 'mark'), h('h1', { text: t('sched.title') })),
       h('p', { class: 'row-sub', text: t('sched.intro') }),
       h('div', { class: 'list sched-list', style: 'margin-block-start:12px' }, order.map((d) => {

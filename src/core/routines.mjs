@@ -237,6 +237,8 @@ export function entriesFromWorkout(workout, byId) {
     };
   });
 }
+/** The newest workout that can be done again (a WOD has no exercises to repeat). `workouts` are oldest first. */
+export const lastRepeatable = (workouts, byId) => [...workouts].reverse().find((w) => !w.wod && repeatable(w, byId).length) ?? null;
 /** The saved workout made from a finished one. Supersets are not kept: a saved workout has none. */
 export function routineFromWorkout(workout, byId, { name = '', now = Date.now() } = {}) {
   const r = newRoutine({ name: capText(name, NAME_MAX), now });
