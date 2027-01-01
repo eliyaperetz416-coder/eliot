@@ -2982,6 +2982,23 @@ for (const lang of ['he', 'en']) {
     await page.waitForFunction(() => !document.querySelector('.sheet'));
   });
 
+  await check(`${lang}: code and styles from different builds: the app loads again once, never in a loop (Elia 1.1)`, async () => {
+    const other = await langContext(lang, { viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await installFakeSupabase(other);
+    await other.route('**/src/styles/components.css', async (route) => {
+      const res = await route.fetch();
+      await route.fulfill({ response: res, body: (await res.text()).replace(/--dg-build: "[^"]*"/, '--dg-build: "older"') });
+    });
+    const p = await other.newPage();
+    let loads = 0;
+    p.on('request', (r) => { if (r.isNavigationRequest()) loads++; }); // the reload comes before the first "load" event
+    await p.goto(base);
+    await p.waitForSelector('html[data-ready="1"]');
+    await p.waitForTimeout(1500);
+    assert.equal(loads, 2, `one reload, and no second one although the mix is still there (got ${loads})`);
+    await other.close();
+  });
+
   await check(`${lang}: manifest + service worker + works offline after first load`, async () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();
