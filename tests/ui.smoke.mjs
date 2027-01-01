@@ -1933,8 +1933,13 @@ for (const lang of ['he', 'en']) {
     });
     const p = await page.context().newPage();
     const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+    // a pretend date for this tab only: p.clock belongs to the whole context and stayed on the 4th for every check after this one
+    const pretend = (iso) => p.addInitScript((t) => {
+      const Real = window.__RealDate ?? Date; window.__RealDate = Real;
+      window.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } };
+    }, new Date(iso).getTime());
     try {
-      await p.clock.setFixedTime(new Date('2026-12-01T10:00:00'));
+      await pretend('2026-12-01T10:00:00');
       await p.goto(`${base}#/workout`);
       await p.waitForSelector('.sheet .month-recap', { timeout: 20000 });
       assert.match(await p.textContent('.mr-title'), T(/נובמבר שלך/, /Your November/));
@@ -1972,7 +1977,7 @@ for (const lang of ['he', 'en']) {
       const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.sheet .month-recap .btn-block').evaluate((b) => b.click())]);
       await dl.saveAs(`${shots}${lang}-month-share.png`);
       // the 4th: gone
-      await p.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
+      await pretend('2026-12-04T10:00:00');
       await p.goto(`${base}#/workout`); await p.reload();
       await p.waitForSelector('.today-bell');
       await p.click('.today-bell');
@@ -1993,6 +1998,7 @@ for (const lang of ['he', 'en']) {
       await page.evaluate(async () => { const { dbDelete, dbAll } = await import('/src/ui/db.js'); for (const w of await dbAll('workouts')) if (w.id.startsWith('smoke-month-')) await dbDelete('workouts', w.id); await dbDelete('kv', 'recapseen'); });
       await page.reload();
     }
+    assert.ok(Math.abs(await page.evaluate(() => Date.now()) - Date.now()) < 60000, 'no pretend date left behind');
   });
 
   await check(`${lang}: goal for an exercise: saved in the account, the latest change wins, a removed goal stays removed (Elia 31.12)`, async () => {
