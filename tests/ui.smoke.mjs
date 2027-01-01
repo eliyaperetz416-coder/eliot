@@ -1982,7 +1982,7 @@ for (const lang of ['he', 'en']) {
       await p.locator('.prog-tabs button').nth(2).click();
       await p.locator('main .row-title', { hasText: T('הסיכום החודשי', 'Monthly recap') }).click();
       await p.waitForSelector('.sheet .month-recap');
-      const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.month-recap .btn-block').evaluate((b) => b.click())]);
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.sheet .month-recap .btn-block').evaluate((b) => b.click())]);
       await dl.saveAs(`${shots}${lang}-month-share.png`);
       // the 4th: gone
       await p.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
