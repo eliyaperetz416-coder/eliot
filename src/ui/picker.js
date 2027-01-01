@@ -3,7 +3,7 @@ import { h } from './dom.js';
 import { icon } from './icons.js';
 import { t, getLanguage } from '../core/i18n.mjs';
 import { searchExercises } from '../core/search.mjs';
-import { button, openSheet } from './components.js';
+import { button, openSheet, emptyState } from './components.js';
 import { data } from './data.js';
 import { openMissingSheet } from './missing.js';
 import { store } from './store.js';
@@ -47,6 +47,7 @@ export function openExercisePicker({ title, multi = true, ids = null, onPick }) 
         h('span', { class: 'row-main' }, h('span', { class: 'row-title', text: nameOf(ex) }), h('span', { class: 'row-sub', text: `${t(`group.${ex.muscleGroup}`)} · ${t(`equipment.${ex.equipment}`)}` })),
         multi ? h('span', { class: `check${on ? ' on' : ''}` }, on ? icon('check') : null) : null);
     }));
+    if (!items.length) list.append(emptyState({ icon: 'exercises', title: t('exercises.none.title'), body: t('exercises.none.body') }));
     addBtn.replaceChildren(t('pick.add', { n: chosen.size }));
     addBtn.disabled = chosen.size === 0;
     footer.hidden = !multi;

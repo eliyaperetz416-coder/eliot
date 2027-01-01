@@ -211,6 +211,7 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 /* ---------- picker ---------- */
 .sheet-tall { height: 86dvh; display: flex; flex-direction: column; }
 .picker { display: flex; flex-direction: column; gap: var(--s-3); min-height: 0; flex: 1; }
+.picker > .search-box { flex: none; } /* .search-box is flex: 1 for the search row of the exercises screen; in this column it took half the list */
 .pick-groups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-block-end: 2px; margin-inline: calc(var(--s-4) * -1); padding-inline: var(--s-4); }
 .pick-groups .chip { flex: none; }
 .pick-list { flex: 1; overflow-y: auto; min-height: 0; display: grid; align-content: start; }
