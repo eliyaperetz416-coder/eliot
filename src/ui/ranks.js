@@ -19,6 +19,7 @@ import { muscleMap } from './muscle-map.js';
 import { emblem } from './emblem.js';
 import { openNeedSheet } from './need.js';
 import { formatDateTime, formatKg, formatNum } from './format.js';
+import { monthOnShow, openMonthRecap } from './recap.js';
 
 const nameOf = (ex) => (getLanguage() === 'he' ? ex.nameHe : ex.nameEn);
 const tierText = (tr) => (tr.division ? `${t(`tier.${tr.tier}`)} ${tr.division}` : t(`tier.${tr.tier}`));
@@ -169,7 +170,7 @@ export function ranksScreen() {
   function dataTab() {
     return [...summary(),
       h('div', { style: 'padding-block-start:12px' }, list([
-        store.workouts.length ? listRow({ title: t('recap.title'), sub: t('recap.row.sub'), icon: 'progress', onClick: () => { location.hash = '#/recap'; } }) : null,
+        monthOnShow() ? listRow({ title: t('month.sheet'), sub: t('month.card.body'), icon: 'progress', onClick: () => openMonthRecap() }) : null, // days 1 to 3 only
         store.workouts.length ? listRow({ title: t('seasons.title'), sub: t('seasons.row.sub'), icon: 'trophy', onClick: () => { location.hash = '#/seasons'; } }) : null,
         listRow({ title: t('progress.link'), sub: t('progress.sub'), icon: 'history', onClick: () => { location.hash = '#/progress'; } }),
       ]))];
