@@ -2612,6 +2612,9 @@ for (const lang of ['he', 'en']) {
     await page.locator('.choose-other').dispatchEvent('click');
     await page.locator('.sheet .row', { hasText: /Empty workout|אימון ריק/ }).dispatchEvent('click');
     await notice.waitFor({ state: 'detached' });
+    // an empty workout opens the exercise picker by itself: close it, or it stays on top of every check after this one
+    await page.waitForSelector('.sheet .picker'); await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
     await page.goto(`${base}#/profile`); await notice.waitFor(); // elsewhere in the app it is still offered
     await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); });
     await page.goto(`${base}#/workout`); await page.waitForSelector('.today-top'); await notice.waitFor();
