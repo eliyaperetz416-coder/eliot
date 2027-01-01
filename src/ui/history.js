@@ -57,13 +57,19 @@ export function historyDetailScreen(id) {
       el.addEventListener('input', () => { const n = el.value.trim() === '' ? null : Number(el.value.replace(',', '.')); s[key] = key === 'weight' || key === 'reps' ? W.saneSetValue(key, n) : (Number.isFinite(n) ? n : null); mark(); });
       return el;
     };
+    const minutesField = () => {
+      const el = h('input', { class: 'set-input', type: 'text', inputmode: 'decimal', 'aria-label': t('col.min'), dir: 'ltr', maxlength: 5, value: s.reps == null ? '' : String(Math.round((s.reps / 60) * 10) / 10) });
+      el.addEventListener('input', () => { const n = el.value.trim() === '' ? null : Number(el.value.replace(',', '.')); s.reps = Number.isFinite(n) ? W.saneSetValue('reps', Math.round(n * 60)) : null; mark(); });
+      return el;
+    };
     const typeBtn = h('button', { class: `set-num type-${s.type}`, type: 'button', 'aria-label': t('settype.title'), onclick: () => {
       const sh = openSheet({ title: t('settype.title'), content: h('div', { class: 'list' }, W.SET_TYPES.map((type) => h('button', { class: 'row', type: 'button', onclick: () => { s.type = type; mark(); sh.close(); draw(); } }, h('span', { class: 'row-title', text: t(`settype.${type}`) }), s.type === type ? icon('check') : null))) });
     } }, s.type === 'normal' ? String(s.idx + 1) : { warmup: 'W', drop: 'D', failure: 'F' }[s.type]);
     const cells = [typeBtn];
     const showW = ex.type === 'weight' || ex.type === 'bodyweight';
     if (showW) cells.push(field('weight', false, t('col.kg')));
-    cells.push(field('reps', true, t(ex.type === 'time' ? 'col.sec' : ex.type === 'cardio' ? 'col.sec' : 'col.reps')));
+    if (ex.type === 'cardio') cells.push(minutesField()); // shown in minutes like the live workout, stored as seconds in `reps`
+    else cells.push(field('reps', true, t(ex.type === 'time' ? 'col.sec' : 'col.reps')));
     cells.push(h('button', { class: 'icon-btn', type: 'button', 'aria-label': t('log.set.delete'), onclick: () => { entry.sets = entry.sets.filter((x) => x !== s); entry.sets.forEach((x, i) => { x.idx = i; }); mark(); draw(); } }, icon('trash')));
     return h('div', { class: 'set-wrap' }, h('div', { class: `hist-set${showW ? '' : ' no-weight'}` }, cells), info.length ? h('div', { class: 'set-fb' }, info.join(' · ')) : null);
   }
