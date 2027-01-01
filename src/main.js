@@ -23,6 +23,7 @@ import { dbGet } from './ui/db.js';
 import { LOCKED } from './core/maintenance.mjs';
 import { maintenanceScreen, keepEager } from './ui/maintenance.js';
 import { loadNews } from './ui/whats-new.js';
+import { scheduleMonthRecap } from './ui/recap.js';
 import { watchTitle, edgeSwipeBack } from './ui/feel.js';
 
 const TABS = [
@@ -282,6 +283,7 @@ async function boot() {
   onUpdate(() => { dataGen++; if (!store.draft && (location.hash === '' || location.hash.startsWith('#/workout'))) render(); }); // the bell on Today gets its dot (never mid-workout)
   document.documentElement.dataset.ready = '1';
   requestPersistence();
+  if (store.profile && onboarded) scheduleMonthRecap(); // days 1 to 3: the recap of the month that ended opens by itself, once
   registerServiceWorker();
   if (session) startSync();
 }

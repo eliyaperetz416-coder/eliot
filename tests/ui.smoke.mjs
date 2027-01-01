@@ -523,19 +523,14 @@ for (const lang of ['he', 'en']) {
     await page.goto(`${base}#/profile`);
     await page.waitForSelector('main .profile-hero');
     assert.equal(await page.locator('.profile-records').count(), 0, 'no "My records" card');
-    // last time inside each set's row; a tap fills the set with it
+    // last time under each open set; a tap fills the set with it
     await page.goto(`${base}#/workout`);
     await startEmpty(page);
     await addExercise(page, 'barbell bench press');
     await page.waitForSelector('.set-prev');
     assert.match(await page.textContent('.set-prev .num'), /100 × 5/);
-    assert.equal(await page.locator('.set-row .set-prev').count(), await page.locator('.set-prev').count(), 'last time is part of the row');
     await page.locator('.set-prev').first().click();
     await page.waitForFunction(() => document.querySelector('.set-row .set-input')?.value === '100');
-    await page.locator('.set-row .set-v').first().click();
-    await page.waitForSelector('.set-row.done .set-prev-done');
-    assert.match(await page.textContent('.set-row.done .set-prev-done'), /100 × 5/, 'a ticked set still shows last time');
-    assert.equal(await page.locator('.set-row.done .set-prev').count(), 0, 'and a stray tap cannot change what was done');
     // tapping the rest bar opens the big ring timer; the chevron closes it
     await page.evaluate(async () => (await import('./src/ui/rest-timer.js')).startRestTimer(90, 'x'));
     await page.click('.rest-bar .rest-mid');
@@ -576,8 +571,7 @@ for (const lang of ['he', 'en']) {
     await page.click('.live-actions .btn-secondary');
     await addExercise(page, 'barbell squat');
     await page.waitForSelector('.live-bar');
-    assert.equal(await page.locator('.set-prev, .set-prev-done').count(), 0, 'no history for these exercises: the column shows a dash');
-    assert.ok(await page.locator('.set-row .set-prev-none').count() > 0);
+    assert.equal(await page.locator('.col-prev, .set-prev').count(), 0, 'no "previous" column: the last numbers are the placeholders');
     const sets = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets.length);
     for (let i = 0; i < sets; i++) await logSet(page, 0, 150, 5, i);
     assert.ok(await page.locator('.ent-card').first().locator('.set-fb.flash').count() >= 1, 'the last set shows its feedback too, before the exercise folds');
@@ -1648,13 +1642,6 @@ for (const lang of ['he', 'en']) {
     await page.waitForTimeout(250);
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('dg.draft')).entries[0].sets[0].weight);
     assert.equal(stored, 100, 'the set stores exactly what you typed');
-    // plates are shown only under the set you are on, and move with it to the next set
-    const wraps = page.locator('.ent-card .set-wrap');
-    assert.equal(await wraps.nth(0).locator('.set-plates').count(), 0, 'a ticked set no longer shows plates');
-    await wraps.nth(1).locator('.set-input').nth(0).fill('100');
-    await page.waitForFunction(() => /20 \+ 20/.test(document.querySelector('.set-plates')?.textContent ?? ''));
-    assert.equal(await page.locator('.ent-card .set-plates').count(), 1, 'only one set shows plates');
-    assert.equal(await wraps.nth(1).locator('.set-plates').count(), 1, 'and it is the next set');
     // a lighter bar changes the plates, not the weight
     await chip.click();
     await page.waitForSelector('#wb-input');
@@ -1922,41 +1909,90 @@ for (const lang of ['he', 'en']) {
     assert.equal(left, 0);
   });
 
-  await check(`${lang}: weekly recap opens from the profile, shows the week, switches to last week, shares a picture`, async () => {
+  await check(`${lang}: monthly recap: opens by itself once on days 1-3, waits behind the bell and on Progress, gone from the 4th (Elia 27.12, 1.1)`, async () => {
     const T = (he, en) => L(lang, he, en);
-    if (ONLY) await postThree(page);
-    await page.goto(`${base}#/ranks`);
-    // two bigger workouts exactly a week ago (in memory only), so the changes against last week have numbers to show
+    await page.goto(`${base}#/workout`);
+    await page.waitForSelector('.screen');
+    // two months of training, saved the way finishing a workout saves them
     await page.evaluate(async () => {
-      const { store, todayKey } = await import('/src/ui/store.js');
-      const d = new Date(`${todayKey()}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7);
-      const key = d.toISOString().slice(0, 10);
-      for (const n of [1, 2]) store.workouts.push({ id: `smoke-recap-${n}`, dateKey: key, startedMs: d.getTime() + n, endedMs: d.getTime() + n + 1, entries: [], stats: { workingSets: 30, volume: 20000, prs: 7, durationSec: 4000 } });
+      const W = await import('/src/core/workout.mjs'); const { postWorkout } = await import('/src/core/post.mjs');
+      const { data } = await import('/src/ui/data.js'); const { dbPut, dbDelete } = await import('/src/ui/db.js');
+      const byId = data().byId; let list = [];
+      const add = (day, lifts) => {
+        const now = new Date(`${day}T18:00:00`).getTime();
+        const draft = W.newWorkout({ now: now - 3600000 });
+        for (const [id, weight, reps] of lifts) { const e = W.addEntry(draft, byId[id], { sets: 3 }); for (const s of e.sets) Object.assign(s, { weight, reps, done: true, bwAtSet: 80, doneAt: now }); }
+        const r = postWorkout({ draft, workouts: list, now, byId });
+        r.workout.id = `smoke-month-${day}`; list = r.workouts.map((w) => (w.startedMs === r.workout.startedMs ? r.workout : w));
+      };
+      const three = (kg) => [['barbell-bench-press-medium-grip', kg, 5], ['barbell-squat', kg + 20, 5], ['barbell-deadlift', kg + 40, 5]];
+      add('2026-10-06', three(50)); add('2026-10-20', three(52.5));
+      add('2026-11-03', three(60)); add('2026-11-10', [...three(70), ['barbell-bench-press-medium-grip', 70, 6]]); add('2026-11-24', three(90));
+      for (const w of list) await dbPut('workouts', w);
+      await dbDelete('kv', 'recapseen');
     });
-    await page.locator('.prog-tabs button').nth(2).click();
-    await page.getByText(T('סיכום שבועי', 'Weekly recap')).first().click();
-    await page.waitForSelector('.recap-week');
-    assert.ok(await page.locator('.recap-delta').count() >= 1, 'the changes against last week are shown');
-    assert.equal(await page.locator('.recap-day').count(), 7);
-    assert.ok(await page.locator('.recap-day.on').count() >= 1, 'a trained day is filled this week');
-    assert.ok(await page.locator('.recap-grid .stat').count() === 6, 'six numbers');
-    await page.waitForTimeout(1200); // the screen's entrance animation
-    // the change against the week before sits beside the label, never on top of the big number (Elia, iPhone 15.12)
-    const overlap = await page.evaluate(() => [...document.querySelectorAll('.recap-grid .stat')].filter((st) => {
-      const d = st.querySelector('.recap-delta'); if (!d) return false;
-      const a = d.getBoundingClientRect(), b = st.querySelector('.stat-v').getBoundingClientRect();
-      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-    }).length);
-    assert.equal(overlap, 0, 'a change number covers a big number');
-    await page.screenshot({ path: `${shots}${lang}-recap.png`, fullPage: true });
-    await page.getByRole('button', { name: T('שבוע שעבר', 'Last week') }).click();
-    await page.waitForFunction(() => document.querySelector('.seg button[aria-pressed="true"]')?.textContent.length > 0);
-    assert.equal(await page.locator('.recap-day').count(), 7);
-    await page.getByRole('button', { name: T('השבוע', 'This week'), exact: true }).click();
-    await page.waitForSelector('.recap-grid');
-    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !String(w.id).startsWith('smoke-recap-')); });
-    const url = await page.evaluate(async () => { const m = await import('/src/ui/recap.js'); return typeof m.recapScreen; });
-    assert.equal(url, 'function');
+    const p = await page.context().newPage();
+    const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+    try {
+      await p.clock.setFixedTime(new Date('2026-12-01T10:00:00'));
+      await p.goto(`${base}#/workout`);
+      await p.waitForSelector('.sheet .month-recap', { timeout: 20000 });
+      assert.match(await p.textContent('.mr-title'), T(/נובמבר שלך/, /Your November/));
+      const parts = await p.locator('.month-recap [data-part]').evaluateAll((els) => els.map((el) => el.dataset.part));
+      assert.deepEqual(parts, ['workouts', 'time', 'days', 'record', 'muscle', 'rank', 'versus']);
+      assert.equal(await p.locator('.mr-day.on').count(), 3);
+      await p.waitForSelector('.month-recap [data-part="workouts"].in');
+      await p.waitForTimeout(1500);
+      assert.equal(await p.textContent('[data-part="workouts"] .mr-big'), '3');
+      assert.equal(await p.locator('[data-part="versus"].in').count(), 0, 'a part waits until it is reached');
+      await p.screenshot({ path: `${shots}${lang}-month-top.png` });
+      for (const part of ['record', 'muscle', 'rank', 'versus']) {
+        await p.locator(`.month-recap [data-part="${part}"]`).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await p.waitForSelector(`.month-recap [data-part="${part}"].in`);
+        await p.waitForTimeout(1500);
+        await p.screenshot({ path: `${shots}${lang}-month-${part}.png` });
+      }
+      assert.equal(await p.textContent('[data-part="record"] .mr-big'), '90', 'the strongest all-time record of the month (bench ranks above the heavier squat and deadlift)');
+      assert.ok(await p.locator('[data-part="muscle"] .mm-primary').count() > 0, 'a muscle is lit');
+      assert.equal((await p.locator('.mr-vs[data-vs="workouts"] b').textContent()).replace(/[\u2066\u2069]/g, ''), '+1');
+      // once: a reload does not open it again, the bell and Progress still do
+      await p.reload();
+      await p.waitForSelector('.today-bell');
+      await p.waitForTimeout(3500);
+      assert.equal(await p.locator('.sheet').count(), 0, 'it opens by itself only once');
+      await p.click('.today-bell');
+      await p.waitForSelector('.sheet .month-card');
+      await p.click('.sheet .month-card .btn');
+      await p.waitForSelector('.sheet .month-recap');
+      await p.keyboard.press('Escape');
+      await p.goto(`${base}#/ranks`);
+      await p.locator('.prog-tabs button').nth(2).click();
+      await p.locator('main .row-title', { hasText: T('הסיכום החודשי', 'Monthly recap') }).click();
+      await p.waitForSelector('.sheet .month-recap');
+      const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('.sheet .month-recap .btn-block').evaluate((b) => b.click())]);
+      await dl.saveAs(`${shots}${lang}-month-share.png`);
+      // the 4th: gone
+      await p.clock.setFixedTime(new Date('2026-12-04T10:00:00'));
+      await p.goto(`${base}#/workout`); await p.reload();
+      await p.waitForSelector('.today-bell');
+      await p.click('.today-bell');
+      await p.waitForSelector('.sheet .bell-list');
+      assert.equal(await p.locator('.sheet .month-card').count(), 0);
+      await p.keyboard.press('Escape');
+      await p.goto(`${base}#/ranks`);
+      await p.locator('.prog-tabs button').nth(2).click();
+      assert.equal(await p.locator('main .row-title', { hasText: T('הסיכום החודשי', 'Monthly recap') }).count(), 0);
+      await p.goto(`${base}#/recap`);
+      await p.waitForSelector('.screen.recap .empty');
+      await p.goto(`${base}#/recap-preview`); // the demo can look on any day
+      await p.locator('.screen.recap .btn').click();
+      await p.waitForSelector('.sheet .month-recap');
+      assert.deepEqual(errors, []);
+    } finally {
+      await p.close();
+      await page.evaluate(async () => { const { dbDelete, dbAll } = await import('/src/ui/db.js'); for (const w of await dbAll('workouts')) if (w.id.startsWith('smoke-month-')) await dbDelete('workouts', w.id); await dbDelete('kv', 'recapseen'); });
+      await page.reload();
+    }
   });
 
   await check(`${lang}: goal for an exercise: saved in the account, the latest change wins, a removed goal stays removed (Elia 31.12)`, async () => {

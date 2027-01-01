@@ -675,11 +675,14 @@ OUR DESIGN.
 - When the phone blocks notifications, the notifications window says so and where to allow them.
 - The morning reminder stays daily, also on days with nothing planned (Elia's choice).
 
-## The set row on the workout screen (25.12)
-- **OUR DESIGN.** On the workout screen "Previous" (the last time) sits inside each set's row; a tap on it fills a set that is not ticked yet. The plates per side are shown only under the set you are on, and follow the number in the box, typed or grey.
-
 ## Records by reps (Elia 1.1.2027)
 - **OUR DESIGN.** The exercise page shows a table with rows for 3, 5, 8, 10 and 12 reps: the heaviest weight lifted for at least that many reps, from the whole history, with the date. Done working sets only (no warm-ups), weights above 0 and up to 1000 kg. Bodyweight moves show the weight added. Exercises measured in time have no table, and it appears only once there is something in it. It changes no ranks or points.
 
 ## Stopwatch for holds (Elia 1.1.2027)
 - **OUR DESIGN.** In exercises measured in time (plank, side bridge) every set that is not ticked has a stopwatch button. It opens full screen: 3 seconds to get ready, a sound, then it counts up. "Stop" writes the whole seconds into the set; ticking the set stays a separate tap. "Cancel" or leaving the screen records nothing. A rest that is still running ends when the hold starts. The sound follows the rest-sound setting.
+
+## Monthly recap (Elia 27.12 and 1.1.2027)
+- **OUR DESIGN.** Takes the place of the weekly recap. On days 1 to 3 of a month, if the month that ended has a workout: it opens by itself once on that phone (never over a workout or another window), a card waits behind the bell, and a row on Progress > Data opens it. From the 4th it is gone until next month.
+- One sheet to scroll: workouts and time, the days trained, the biggest lift (an all-time record first, then the highest rating), the muscle group with the most working sets, the overall rank at the start and at the end of the month (worked out again from the saved workouts, bonus included, so it can go down), and workouts, time and total weight against the month before. A picture to share.
+- Each part rises in when reached, numbers count up, trained days light one by one. With reduced motion nothing moves. It changes no ranks, points or drachmas.
+- Off the real app (demo) `#/recap-preview` shows it on any day.

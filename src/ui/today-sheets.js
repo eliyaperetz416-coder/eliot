@@ -12,6 +12,7 @@ import { planText } from './schedule.js';
 import { questsCard, streakCard } from './game-ui.js';
 import { newsCard, newsUnseen, markNewsSeen, pendingList } from './whats-new.js';
 import { update, applyUpdate } from './update-state.js';
+import { recapCard, recapUnseen } from './recap.js';
 
 const rerender = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
 
@@ -73,7 +74,7 @@ const freshNews = () => !update.ready && newsUnseen();
 /** How many things wait behind the bell (the dot on it). */
 export function bellCount() {
   const key = todayKey();
-  return (update.ready ? 1 : 0) + (freshNews() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
+  return (update.ready ? 1 : 0) + (freshNews() ? 1 : 0) + (recapUnseen() ? 1 : 0) + (crew.local && crew.unread ? 1 : 0) + (activeMakeup() ? 1 : 0)
     + planFor(store.schedule, key).filter((e) => e.kind !== 'workout' && e.kind !== 'rest' && !isDone(store.schedule, key, e.id)).length;
 }
 
@@ -84,7 +85,7 @@ export function openBellSheet() {
   const empty = () => { if (!box.children.length) box.append(h('p', { class: 'row-sub center', text: t('today.bell.empty') })); };
   const fresh = freshNews();
   box.append(...[updateCard(), fresh ? newsCard({ onGo: (go) => { close(); location.hash = go; }, onClose: empty }) : null,
-    crewCard(close), makeupCard(close), scheduleCard(close)].filter(Boolean));
+    recapCard(close), crewCard(close), makeupCard(close), scheduleCard(close)].filter(Boolean));
   empty();
   sh = openSheet({ title: t('today.bell'), content: box });
   if (fresh) markNewsSeen(); // the card itself says what is new, so opening the bell is seeing it

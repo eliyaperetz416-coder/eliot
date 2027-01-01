@@ -25,7 +25,7 @@ import { numbersScreen } from './numbers.js';
 import { privacyScreen } from './privacy.js';
 import { requestsScreen } from './requests.js';
 import { calendarScreen } from './calendar.js';
-import { recapScreen } from './recap.js';
+import { recapScreen, recapPreviewScreen } from './recap.js';
 import { seasonsScreen } from './seasons.js';
 import { bodyScreen } from './body.js';
 import { crewScreen } from './crew.js';
@@ -101,6 +101,7 @@ export function buildScreens(ctx) {
     requests: requestsScreen,
     calendar: calendarScreen,
     recap: recapScreen,
+    ...(location.hostname === 'eliot-three.vercel.app' ? {} : { 'recap-preview': recapPreviewScreen }), // the monthly recap on any day: every address except the real app (as for Elia's earlier previews)
     seasons: seasonsScreen,
     body: bodyScreen,
     crew: crewScreen,
