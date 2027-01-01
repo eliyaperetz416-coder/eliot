@@ -265,14 +265,30 @@ self.addEventListener('fetch', (e) => {
   })());
 });
 
+// The number on the app icon while the app is closed (OUR DESIGN, Elia 1.1): one more for each crew message. The app writes the
+// true count when it is open (src/ui/badge.js, the same cache entry).
+let badgeQueue = Promise.resolve();
+function countBadge() {
+  if (typeof self.navigator?.setAppBadge !== 'function') return badgeQueue;
+  badgeQueue = badgeQueue.then(async () => {
+    const c = await caches.open('dg-badge');
+    const had = await c.match(u('dg-badge-count'));
+    const n = (Number(had ? await had.text() : 0) || 0) + 1;
+    await c.put(u('dg-badge-count'), new Response(String(n)));
+    await self.navigator.setAppBadge(n);
+  }).catch(() => {});
+  return badgeQueue;
+}
+
 // Crew notifications (Web Push). The server sends { title, body, tag, url }.
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Demigod', {
+  const shown = self.registration.showNotification(d.title || 'Demigod', {
     body: d.body || '', tag: d.tag || 'crew', renotify: true,
     icon: u('assets/icons/icon-192.png'), badge: u('assets/icons/icon-192.png'), data: { url: d.url || '#/crew' },
-  }));
+  });
+  e.waitUntil(String(d.tag || '').startsWith('crew-') ? Promise.all([shown, countBadge()]) : shown);
 });
 
 self.addEventListener('notificationclick', (e) => {

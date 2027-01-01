@@ -275,7 +275,10 @@ function notifyBody(refresh) {
       h('div', { class: 'row-sub', text: t(`set.notify.${k}.hint`, morning ? { time: getSettings().morningTime ?? '08:00' } : {}) })];
     return morning ? h('button', { class: 'notify-main', type: 'button', onclick: () => settingsSheet(t('set.morning'), morningBody, refresh) }, text) : h('div', { class: 'notify-main' }, text);
   };
+  // blocked in the phone: say why every switch is off and where to allow it (OUR DESIGN, Elia 1.1)
+  const blocked = typeof Notification !== 'undefined' && Notification.permission === 'denied';
   return [
+    blocked ? h('div', { class: 'card card-accent', role: 'status', 'data-notify': 'blocked' }, h('p', { text: t('crew.push.state.denied') })) : null,
     list(kinds.map((k) => h('div', { class: 'row', 'data-notify': k }, main(k), toggle({ label: t(`set.notify.${k}`), checked: state[k], onChange: (on) => change([k], on) })))),
     Object.values(state).some(Boolean) ? h('div', { 'data-notify': 'all' }, button({ label: t('set.notify.off'), variant: 'ghost', block: true, onClick: () => change(kinds, false) })) : null,
   ];

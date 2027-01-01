@@ -16,7 +16,7 @@ import { getSession, startGoogleSignIn, signOut } from './auth.js';
 import { syncNow, recordConsent, syncedOnce } from './sync.js';
 import { enablePush } from './push.js';
 import { crew, enablePush as enableCrewPush } from './crew-state.js';
-import { updateSettings } from './storage.js';
+import { updateSettings, getSettings } from './storage.js';
 import { PRIVACY_VERSION } from './privacy.js';
 
 const KEY = 'onboarding';
@@ -196,7 +196,10 @@ export function onboarding({ onLanguage, onDone, installPrompt = () => null, sig
           button({ label: t('ob.later'), variant: 'ghost', block: true, onClick: () => go({ installSkipped: true }) })));
     },
 
-    notify: () => step(t('ob.notify.title'), mark(), h('p', { class: 'ob-lead', text: t('ob.notify.body') }),
+    // names everything the button turns on (OUR DESIGN, Elia 1.1); crew messages only for someone who is in a crew
+    notify: () => step(t('ob.notify.title'), mark(), h('ul', { class: 'ob-lead ob-list' },
+      h('li', { text: t('ob.notify.rest') }), h('li', { text: t('ob.notify.morning', { time: getSettings().morningTime ?? '08:00' }) }),
+      crew.local ? h('li', { text: t('ob.notify.crew') }) : null),
       actions(button({ label: t('ob.notify.on'), block: true, onClick: async () => {
         await enablePush();
         if (crew.local) { try { await enableCrewPush(); } catch { /* the crew switch stays in the crew settings */ } }
