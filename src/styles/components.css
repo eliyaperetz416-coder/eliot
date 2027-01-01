@@ -149,6 +149,7 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 .center { text-align: center; padding-block-start: var(--s-2); }
 .steps { margin: 0; padding-inline-start: 1.4em; display: grid; gap: var(--s-2); color: var(--text-dim); }
 .steps li::marker { color: var(--accent); font-weight: 700; }
+.steps-wrap { display: grid; gap: var(--s-3); } /* the "show all steps" button sat on the last step */
 
 /* ---------- muscle map ---------- */
 .mmap { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s-4) var(--s-3) var(--s-3); }
@@ -384,6 +385,7 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 .plan-card { display: grid; gap: 4px; text-decoration: none; color: inherit; margin-block-end: var(--s-2); }
 .plan-day.done { opacity: .6; }
 .plan-day.next { border-color: rgb(var(--accent-rgb) / .6); }
+.plan-day .btn-block + .btn-block { margin-block-start: var(--s-2); }
 .plan-list { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: var(--s-3); color: var(--text); font-size: 15px; }
 .plan-list li { display: flex; align-items: center; gap: var(--s-3); }
 .plan-list .thumb { border-radius: 10px; }
@@ -661,6 +663,7 @@ button.ent-fact:active { background: var(--surface-2); }
 .ladder-now { font-size: 26px; }
 .ladder-summary { display: grid; gap: 4px; }
 .ladder-summary p { margin: 0; }
+.ladder-summary + .row-sub { margin-block-start: var(--s-3); }
 .ladder-list { list-style: none; margin: var(--s-3) 0; padding: 0; display: grid; gap: var(--s-2); }
 .ladder-row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3); background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--r-md); position: relative; }
 .ladder-row.locked .emblem { opacity: .45; } /* locked: the crest dims, the text stays readable */
