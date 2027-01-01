@@ -2178,6 +2178,8 @@ for (const lang of ['he', 'en']) {
       // a friend who has not opened the app for 7+ days is shown grey with the number of days; nothing else changes (v1.61)
       const dan = [...fake.groups.values()][0].members.find((m) => m.nickname === 'Dan'); dan.statsAtMs = Date.now() - 9 * 86400000;
       await page.reload(); await page.waitForSelector('#crew-say'); await openBoard(page); await page.waitForSelector('.sheet .crew-board');
+      // right after a reload the board can still show the saved copy from before: open it again until the fresh one arrived
+      for (let i = 0; i < 6 && !(await page.locator('.crew-row.crew-idle').count()); i++) { await closeAll(page); await page.waitForTimeout(700); await openBoard(page); }
       assert.equal(await page.locator('.crew-row.crew-idle').count(), 1, 'only the friend who is away is grey');
       assert.equal(await page.locator('.crew-row.crew-idle[data-nick="Dan"]').count(), 1);
       assert.equal(await page.locator('.crew-row.me.crew-idle').count(), 0, 'never me');
@@ -2500,7 +2502,8 @@ for (const lang of ['he', 'en']) {
     await page.waitForSelector('.sheet .btn-primary');
     await page.click('.sheet .btn-primary');
     await page.waitForSelector('main .stats-grid');
-    if (await page.locator('.rankup').count()) await page.click('.rankup button');
+    // the rank-up opens 350 ms after the result screen: wait for it, or it opens over the bell a moment later
+    if (await page.waitForSelector('.rankup', { timeout: 2000 }).then(() => true, () => false)) await page.click('.rankup button');
     await page.goto(`${base}#/workout`);
     await page.waitForSelector('.today-bell .bell-dot');
     await page.click('.today-bell');
