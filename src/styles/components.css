@@ -97,6 +97,7 @@ button.row:active { background: var(--surface-2); }
 #toast-root { position: fixed; inset-inline: 0; inset-block-end: calc(var(--tabbar-space) + 12px); z-index: 50; display: grid; justify-items: center; gap: var(--s-2); padding-inline: var(--gutter); pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: var(--s-3); max-width: 480px; background: var(--material); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); border: 1px solid rgb(var(--accent-rgb) / .35); border-radius: var(--r-xl); padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); padding-inline: var(--s-4) var(--s-2); box-shadow: 0 10px 40px -10px rgb(0 0 0 / .7); animation: rise var(--dur-3) var(--ease) both; }
 .toast .btn { min-height: var(--tap); padding-inline: var(--s-4); }
+.toast .toast-x { flex: none; background: none; }
 
 /* ---------- misc ---------- */
 .tip { display: flex; gap: var(--s-3); align-items: flex-start; }
@@ -183,6 +184,7 @@ button.chip { cursor: pointer; min-height: var(--tap); padding-inline: 14px; fon
 .ob-mark svg { width: 52px; height: 52px; }
 .ob-title { font-size: 30px; text-align: center; line-height: 1.15; }
 .ob-lead { text-align: center; color: var(--text-dim); }
+.ob-list { list-style: inside disc; margin: 0; padding: 0; }
 .ob-actions { display: grid; gap: var(--s-2); margin-block-start: var(--s-4); }
 .lang-card { display: flex; align-items: center; justify-content: space-between; min-height: 64px; padding-inline: var(--s-5); border-radius: var(--r-md); background: var(--surface-1); border: 1px solid var(--line); font-size: 20px; font-weight: 700; }
 .lang-card[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
