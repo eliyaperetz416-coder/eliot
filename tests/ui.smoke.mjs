@@ -124,7 +124,8 @@ async function onboard(page, lang, shotPrefix) {
   await head('מתקינים את Demigod', 'Install Demigod');
   await shot('6-install');
   await page.click('.ob-actions .btn-ghost');
-  await head('להתריע כשהמנוחה נגמרת?', 'Alert you when the rest is over?');
+  await head('להפעיל התראות?', 'Turn on notifications?');
+  assert.equal(await page.locator('.ob-list li').count(), 2, 'rest and morning; no crew yet (Elia, 1.1)');
   await shot('7-notify');
   await page.click('.ob-actions .btn-ghost');
   await page.waitForSelector('.tour-list');
@@ -2013,7 +2014,14 @@ for (const lang of ['he', 'en']) {
       await p2.fill('#crew-say', 'Legs today, who is in?'); await p2.keyboard.press('Enter');
       await p2.waitForFunction(() => document.querySelectorAll('.crew-msg').length === 2);
       // my phone: unread appears on the workout home and the profile tab, then clears when I open the feed
-      await page.evaluate(async () => { const m = await import('./src/ui/crew-state.js'); await m.refreshUnread(); });
+      // the number on the app icon follows the unread count while crew alerts are on (Elia 1.1)
+      await page.evaluate(async () => {
+        window.__badge = [];
+        navigator.setAppBadge = async (n) => { window.__badge.push(n); };
+        navigator.clearAppBadge = async () => { window.__badge.push(0); };
+        const m = await import('./src/ui/crew-state.js'); m.crew.local.push = true; await m.refreshUnread();
+      });
+      assert.equal(await page.evaluate(() => window.__badge.at(-1)), 2, 'two unread messages on the icon');
       await page.goto(`${base}#/workout`);
       await page.waitForSelector('.today-bell .bell-dot');
       await page.click('.today-bell');
@@ -2024,6 +2032,8 @@ for (const lang of ['he', 'en']) {
       assert.equal(await page.locator('.tab[href="#/crew"] .tab-dot').count(), 1, 'the unread dot sits on the crew tab');
       await page.goto(`${base}#/crew`);
       await page.waitForSelector('#crew-say');
+      await page.waitForFunction(() => window.__badge.at(-1) === 0); // reading the chat clears the number
+      await page.evaluate(async () => { const m = await import('./src/ui/crew-state.js'); m.crew.local.push = false; });
       await openBoard(page);
       await page.waitForSelector('.crew-board');
       assert.equal(await page.locator('.crew-row').count(), 2);
@@ -2591,7 +2601,22 @@ for (const lang of ['he', 'en']) {
     assert.ok(!(await pending.textContent()).includes('9.9.9'), 'no version numbers behind the bell (Elia, 31.12)');
     assert.match(await pending.textContent(), new RegExp(T('שורה לבדיקה', 'A test line')));
     await page.keyboard.press('Escape');
+    // the notice at the bottom can be closed, and it never covers a live workout (Elia, 1.1)
+    await page.waitForFunction(() => !document.querySelector('.sheet'));
+    const notice = page.locator('.toast:has(.toast-x)');
+    await notice.locator('.toast-x').click();
+    await notice.waitFor({ state: 'detached' });
+    await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady({ waiting: { postMessage() {} } }); }); // a newer one
+    await notice.waitFor();
+    // the notice may sit over these buttons, so they are pressed directly
+    await page.locator('.choose-other').dispatchEvent('click');
+    await page.locator('.sheet .row', { hasText: /Empty workout|אימון ריק/ }).dispatchEvent('click');
+    await notice.waitFor({ state: 'detached' });
+    await page.goto(`${base}#/profile`); await notice.waitFor(); // elsewhere in the app it is still offered
+    await page.evaluate(async () => { const { clearDraft } = await import('./src/ui/store.js'); await clearDraft(); });
+    await page.goto(`${base}#/workout`); await page.waitForSelector('.today-top'); await notice.waitFor();
     await page.evaluate(async () => { const u = await import('./src/ui/update-state.js'); u.setReady(null); });
+    await notice.waitFor({ state: 'detached' });
   });
 
   await check(`${lang}: shop: app colour, title on the profile, rest sound preview, drachma boost`, async () => {
@@ -3099,7 +3124,7 @@ await check('accounts: the notifications window switches each notification off, 
   await onboard(p, 'he');
   await p.evaluate(async () => {
     const fakeSub = { endpoint: 'https://push.example/this-phone', toJSON: () => ({ endpoint: 'https://push.example/this-phone', keys: { p256dh: 'x', auth: 'y' } }) };
-    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted', configurable: true });
     Notification.requestPermission = async () => 'granted';
     Object.defineProperty(navigator.serviceWorker, 'ready', { value: Promise.resolve({ pushManager: { getSubscription: async () => fakeSub } }) });
     (await import('./src/ui/crew-state.js')).crew.local = { token: 'x', code: 'x', name: 'x', nickname: 'x', memberId: 'x', lastSeenId: 0, push: true };
@@ -3144,6 +3169,14 @@ await check('accounts: the notifications window switches each notification off, 
   await p.waitForTimeout(500);
   assert.equal(last('morning_on'), true);
   assert.equal(last('rest_enabled'), false, 'rest stays off');
+  // blocked in the phone: the window says why, and where to allow it (Elia, 1.1)
+  assert.equal(await p.locator('.sheet [data-notify="blocked"]').count(), 0);
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !document.querySelector('.sheet'));
+  await p.evaluate(() => Object.defineProperty(Notification, 'permission', { get: () => 'denied', configurable: true }));
+  await p.locator('.row', { hasText: 'התראות' }).first().click();
+  assert.match(await p.textContent('.sheet [data-notify="blocked"]'), /ההתראות חסומות/);
+  assert.equal(await isOn('morning'), false);
   await c.close();
 });
 

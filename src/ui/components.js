@@ -181,11 +181,12 @@ export function openSheet({ title, content, tall = false }) {
 }
 
 /* ---------- toast ---------- */
-export function showToast({ message, actionLabel, onAction, duration = 4000 }) {
+export function showToast({ message, actionLabel, onAction, onClose, duration = 4000 }) {
   const root = document.getElementById('toast-root');
   const el = h('div', { class: 'toast', role: 'status' }, h('span', { text: message }));
   const remove = () => el.remove();
   if (actionLabel) el.append(button({ label: actionLabel, variant: 'primary', onClick: () => { onAction?.(); remove(); } }));
+  if (onClose) el.append(h('button', { class: 'icon-btn toast-x', type: 'button', 'aria-label': t('common.close'), onclick: () => { remove(); onClose(); } }, icon('close')));
   root.append(el);
   if (duration) setTimeout(remove, duration);
   return { remove };

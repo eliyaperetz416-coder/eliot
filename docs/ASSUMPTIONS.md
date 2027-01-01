@@ -666,3 +666,11 @@ The sync prepares a merged copy and then replaces the phone's data with it. It n
 ## The bell and one notifications window (Elia, 31.12)
 - **OUR DESIGN.** The bell is called "Waiting for you". A downloaded update shows one card with what is in it and "Update now". After installing, a "New in the app" card shows once, only when something was added; an update with security fixes only shows no card and no dot. There is no list of past updates.
 - **OUR DESIGN.** Every phone notification has one row in Settings, Notifications: its name, one line, and a switch. The morning reminder's time and words open from its row. One button turns all of them off.
+
+## Notification extras: the update notice, the icon number, the first-run question, the blocked phone (Elia, 1.1)
+OUR DESIGN.
+- The "new version" notice at the bottom of the screen can be closed, and it is hidden on the workout tab while a workout is running. It is still shown on the other tabs, so a workout that was never finished cannot hide updates for ever. The card behind the bell is unchanged.
+- The app icon shows the number of unread crew messages, only while crew alerts are on. It needs the app on the home screen and notifications allowed (iPhone 16.4 or later). A message read on another phone stays counted here until the app is opened on this phone.
+- The first-run question is titled "Turn on notifications?" and lists what the button turns on. The crew line appears only for someone who is already in a crew.
+- When the phone blocks notifications, the notifications window says so and where to allow them.
+- The morning reminder stays daily, also on days with nothing planned (Elia's choice).
