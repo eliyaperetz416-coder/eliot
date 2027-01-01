@@ -1721,6 +1721,8 @@ for (const lang of ['he', 'en']) {
       await page.waitForSelector('.sheet .btn-primary');
       await page.locator('.sheet .btn-primary').first().click();
       await page.waitForSelector('main .stats-grid', { timeout: 8000 });
+      // a heavier lift can rank up: the dialog opens 350 ms after the result screen and, left open, covers every check after this one
+      if (await page.waitForSelector('.rankup', { timeout: 2000 }).then(() => true, () => false)) await page.click('.rankup button');
     };
     await page.goto(`${base}#/workout`);
     await page.evaluate(async ({ rid, eid }) => {
