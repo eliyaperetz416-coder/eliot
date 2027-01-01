@@ -1268,18 +1268,8 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 /* What's new reads as one short paragraph (Elia 10.12) */
 .news-text { margin: 0; line-height: 1.6; }
 
-/* Weekly recap (OUR DESIGN, 15.12) */
+/* The monthly recap’s page (route "recap") */
 .recap { display: grid; gap: var(--s-3); align-content: start; }
-.recap-range { margin: 0; text-align: center; }
-.recap-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.recap-day { display: grid; place-items: center; aspect-ratio: 1; min-height: 40px; border-radius: 50%; border: 1px solid var(--line); color: var(--text-mute); font-size: 13px; }
-.recap-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; }
-.recap-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text-mute); }
-.recap-day.on.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
-.recap-sub { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
-.recap-delta { flex: none; font-size: 13px; font-weight: 700; color: var(--text-mute); }
-.recap-delta.up { color: var(--ok); }
-.recap-vs { margin: 0; text-align: center; }
 
 /* Seasons (OUR DESIGN, 15.12) */
 .seasons { display: grid; gap: var(--s-3); align-content: start; }
@@ -1399,3 +1389,47 @@ button.notify-main { min-height: 44px; }
 .hold-big { margin: 0; font-size: clamp(96px, 32vw, 180px); line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
 .hold-stop { width: 100%; max-width: 340px; min-height: 96px; font-size: 30px; }
 .hold-cancel { min-width: 140px; }
+
+/* Monthly recap (OUR DESIGN, Elia 27.12 and 1.1) */
+.month-recap { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; gap: var(--s-3); padding-block-end: var(--s-5); }
+.mr-head { text-align: center; }
+.mr-title { margin: 0; font-size: 42px; font-weight: 900; line-height: 1.05; }
+.mr-sub { margin: 0; text-align: center; color: var(--text-dim); font-weight: 600; }
+.mr-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+.mr-card { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--s-2); padding: var(--s-4) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); text-align: center; }
+.mr-card > * { position: relative; }
+.mr-k { margin: 0; font-size: 13px; font-weight: 700; color: var(--text-dim); }
+.mr-big { font-size: 52px; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.mr-huge { font-size: 76px; }
+.mr-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; width: 100%; }
+.mr-wd { font-size: 11px; color: var(--text-mute); }
+.mr-day { display: grid; place-items: center; aspect-ratio: 1; border-radius: 9px; border: 1px solid var(--line); font-size: 11px; color: var(--text-mute); }
+.mr-day.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 800; box-shadow: 0 0 12px rgb(var(--accent-rgb) / .5); }
+.mr-glow::before { content: ""; position: absolute; inset: -30%; background: radial-gradient(closest-side, rgb(var(--accent-rgb) / .3), transparent 70%); }
+.mr-rank { margin: 0; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: var(--s-3); font-size: 24px; font-weight: 900; }
+.mr-was { color: var(--text-mute); }
+.mr-now { color: var(--accent); }
+.month-recap .mmap { width: 100%; border: 0; background: transparent; padding: 0; }
+.month-recap .mmap-info, .month-recap .mmap-chips, .month-recap .mmap-legend { display: none; }
+.month-recap .mmap-fig svg { max-height: 220px; }
+.mr-vs { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 4.5em; align-items: center; gap: var(--s-2); width: 100%; text-align: start; font-size: 14px; }
+.mr-vs b { text-align: end; color: var(--accent); white-space: nowrap; }
+.mr-bars { display: grid; gap: 3px; }
+.mr-bar { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; display: flex; }
+.mr-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+.mr-bar.was i { background: var(--text-mute); }
+/* the movement: parts wait, rise when reached; only then do their insides play */
+.mr-reveal { opacity: 0; transform: translateY(30px) scale(.97); }
+.mr-reveal.still { opacity: 1; transform: none; }
+.mr-reveal.in { animation: mr-rise .6s cubic-bezier(.2, .8, .2, 1) forwards; }
+.mr-reveal.in .mr-day.on { animation: mr-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.mr-reveal.in.mr-glow::before { animation: mr-bloom 1.2s .1s ease-out both; }
+.mr-reveal.in .mr-now { animation: mr-pop .6s .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.mr-reveal.in .mr-bar i { animation: mr-grow .9s .2s cubic-bezier(.2, .8, .2, 1) both; transform-origin: left; }
+[dir="rtl"] .mr-reveal.in .mr-bar i { transform-origin: right; }
+.mr-reveal.in .mm-primary { animation: mr-flare 1.4s .3s ease-out both; }
+@keyframes mr-rise { to { opacity: 1; transform: none; } }
+@keyframes mr-pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes mr-bloom { from { opacity: 0; transform: scale(.4); } }
+@keyframes mr-grow { from { transform: scaleX(0); } }
+@keyframes mr-flare { from { opacity: .2; } 60% { opacity: 1; filter: drop-shadow(0 0 4px #ff2d4a); } }
