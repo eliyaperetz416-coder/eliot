@@ -11,4 +11,8 @@ export function formatDuration(sec) {
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}` : formatClock(sec);
 }
-export const formatKg = (kg) => formatNum(Math.round(kg * 10) / 10);
+/** One decimal, except quarter kilos: a 1.25 plate must not read as "1.3", nor a side of 36.25 as "36.3". */
+export const formatKg = (kg) => {
+  const q = Math.round(kg * 100) / 100;
+  return Number.isInteger(q * 4) ? formatNum(q, 2) : formatNum(Math.round(kg * 10) / 10);
+};
