@@ -2019,7 +2019,8 @@ for (const lang of ['he', 'en']) {
       const { store } = await import('/src/ui/store.js');
       const set = (weight, reps, type = 'normal') => ({ done: true, weight, reps, type, metric: weight, oneRM: weight });
       const at = (days, ...sets) => ({ id: `smoke-rec-${days}`, startedMs: Date.now() - days * 86400000, endedMs: Date.now() - days * 86400000 + 1000, entries: [{ exerciseId: id, sets }], stats: {} });
-      store.workouts.push(at(40, set(100, 3), set(80, 10)), at(2, set(90, 5), set(130, 12, 'warmup')));
+      window.__history = store.workouts; // earlier checks leave their own bench history: this table is checked on a known one
+      store.workouts = [at(40, set(100, 3), set(80, 10)), at(2, set(90, 5), set(130, 12, 'warmup'))];
     }, BENCH);
     await page.goto(`${base}#/exercise/plank`); // two other screens first, so the page is drawn again
     await page.waitForSelector('.best-host');
@@ -2030,7 +2031,7 @@ for (const lang of ['he', 'en']) {
     assert.deepEqual(await page.locator('.records-kg').allTextContents(), ['100', '90', '80', '80'].map((n) => `${n} ${T('ק״ג', 'kg')}`).concat('–'));
     await page.locator('.records').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${shots}${lang}-records.png` });
-    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !w.id.startsWith('smoke-rec-')); });
+    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = window.__history; });
   });
 
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {
