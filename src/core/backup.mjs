@@ -1,5 +1,6 @@
 // Backup file format, validation and merge rules. Pure: no DOM, no storage (see src/ui/backup.js).
 import { cleanNotes } from './notes.mjs';
+import { mergeGoals, GOALS_MAX } from './goals.mjs';
 import { stripCoercers } from './draft.mjs';
 import { MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, workoutRewards } from './game.mjs';
 import { MILESTONES } from './streak.mjs';
@@ -273,6 +274,8 @@ export function validData(d) {
   for (const k of ['blobs', 'renames', 'bases']) if (d[k] && Object.keys(d[k]).length > 2000) return false;
   if (!obj(d.blobs) || !obj(d.renames) || !obj(d.bases) || !obj(d.notes) || !obj(d.model)) return false;
   if (!renamesOk(d.renames) || !basesOk(d.bases)) return false;
+  // goals per exercise: a small map (goals plus removals); what is inside is cleaned when it is read
+  if (d.goals != null && (typeof d.goals !== 'object' || Array.isArray(d.goals) || Object.keys(d.goals).length > 2 * GOALS_MAX)) return false;
   if (d.profile != null && typeof d.profile !== 'object') return false;
   // Security nightly 2026-12-18 (OUR DESIGN): a profile name that is not text (number, object) crashed the Profile screen for good. Text up to 40 characters, like the input.
   if (d.profile && !profileNameOk(d.profile.name)) return false;
@@ -378,6 +381,8 @@ export function mergeData(cur, inc) {
     crew: c.crew ?? i.crew ?? null, // the crew spot on this phone wins
     schedule: Object.keys(c.schedule?.days ?? {}).length ? c.schedule : (i.schedule ?? c.schedule ?? null),
   };
+  // Goals per exercise (Elia 31.12): the latest change wins; a copy without any keeps the key away, so nothing changes for those who have none
+  if (c.goals !== undefined || i.goals !== undefined) out.goals = mergeGoals(c.goals, i.goals);
   if (fresh || !c.profile) out.profile = i.profile ?? c.profile;
   if (fresh || !c.game) out.game = i.game ?? c.game;
   else if (i.game) {

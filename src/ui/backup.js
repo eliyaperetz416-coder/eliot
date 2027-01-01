@@ -4,6 +4,7 @@ import { store } from './store.js';
 import { getSettings, updateSettings, forgetSettings } from './storage.js';
 import { cleanPauses } from '../core/pause.mjs';
 import { cleanNotes } from '../core/notes.mjs';
+import { cleanGoals } from '../core/goals.mjs';
 import { stripCoercers } from '../core/draft.mjs';
 import { APP_VERSION } from '../version.js';
 import { buildBackup, mergeData, validateBackup, cleanRenames, cleanBases, repairWorkout } from '../core/backup.mjs';
@@ -26,8 +27,8 @@ const pickSettings = (src) => Object.fromEntries(SYNCED_SETTINGS.filter((k) => s
 
 /** Everything that belongs to the user, as plain JSON (photos become data URLs). The draft is not included. */
 export async function collectData() {
-  const [profile, bodyweight, workouts, routines, folders, plans, custom, game, renames, requests, bases, notes, schedule, crew, deleted] = await Promise.all([
-    dbGet('profile', 'me'), dbAll('bodyweight'), dbAll('workouts'), dbAll('routines'), dbAll('folders'), dbAll('plans'), dbAll('custom'), dbGet('game', 'me'), dbGet('kv', 'renames'), dbGet('kv', 'requests'), dbGet('kv', 'bases'), dbGet('kv', 'notes'), dbGet('kv', 'schedule'), dbGet('kv', 'crew'), dbGet('kv', 'deleted'),
+  const [profile, bodyweight, workouts, routines, folders, plans, custom, game, renames, requests, bases, notes, schedule, crew, deleted, goals] = await Promise.all([
+    dbGet('profile', 'me'), dbAll('bodyweight'), dbAll('workouts'), dbAll('routines'), dbAll('folders'), dbAll('plans'), dbAll('custom'), dbGet('game', 'me'), dbGet('kv', 'renames'), dbGet('kv', 'requests'), dbGet('kv', 'bases'), dbGet('kv', 'notes'), dbGet('kv', 'schedule'), dbGet('kv', 'crew'), dbGet('kv', 'deleted'), dbGet('kv', 'goals'),
   ]);
   const blobs = {};
   for (const ex of custom) {
@@ -35,7 +36,8 @@ export async function collectData() {
     const b = await dbGet('blobs', ex.imageBlobId);
     if (b) blobs[ex.imageBlobId] = await blobToDataUrl(b);
   }
-  return { profile: profile ?? null, bodyweight, workouts, routines, folders, plans, custom, blobs, game: game ?? null, renames: cleanRenames(renames), requests: requests ?? [], bases: cleanBases(bases), notes: cleanNotes(notes), schedule: schedule ?? null, crew: crew ?? null, deleted: { workouts: Array.isArray(deleted?.workouts) ? deleted.workouts : [] }, settings: pickSettings(getSettings()) };
+  const kept = cleanGoals(goals); // left out when there are none, so an update alone does not mark every phone as changed
+  return { ...(Object.keys(kept).length ? { goals: kept } : {}), profile: profile ?? null, bodyweight, workouts, routines, folders, plans, custom, blobs, game: game ?? null, renames: cleanRenames(renames), requests: requests ?? [], bases: cleanBases(bases), notes: cleanNotes(notes), schedule: schedule ?? null, crew: crew ?? null, deleted: { workouts: Array.isArray(deleted?.workouts) ? deleted.workouts : [] }, settings: pickSettings(getSettings()) };
 }
 
 export const backupFileName = (now = Date.now()) => `demigod-backup-${new Date(now).toISOString().slice(0, 10)}.json`;
@@ -80,6 +82,7 @@ export async function applyImport(backup, mode, { since = null } = {}) {
   if (data.game) ops.push(['put', 'game', data.game, 'me']);
   ops.push(['put', 'kv', data.renames ?? {}, 'renames'], ['put', 'kv', data.requests ?? [], 'requests'], ['put', 'kv', data.bases ?? {}, 'bases'], ['put', 'kv', cleanNotes(data.notes), 'notes'], ['put', 'kv', data.schedule ?? null, 'schedule'], ['put', 'kv', { workouts: Array.isArray(data.deleted?.workouts) ? data.deleted.workouts : [] }, 'deleted']);
   if (data.crew) ops.push(['put', 'kv', data.crew, 'crew']);
+  if (data.goals !== undefined) ops.push(['put', 'kv', cleanGoals(data.goals), 'goals']); // a copy without goals leaves the phone's alone
   await openDb();
   if (await dbBatch(ops, { since }) === false) return false; // something was written while this was prepared
   try { localStorage.removeItem('dg.draft'); } catch { /* ignore */ }
