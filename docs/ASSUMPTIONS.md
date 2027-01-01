@@ -677,3 +677,6 @@ OUR DESIGN.
 
 ## The set row on the workout screen (25.12)
 - **OUR DESIGN.** On the workout screen "Previous" (the last time) sits inside each set's row; a tap on it fills a set that is not ticked yet. The plates per side are shown only under the set you are on, and follow the number in the box, typed or grey.
+
+## Records by reps (Elia 1.1.2027)
+- **OUR DESIGN.** The exercise page shows a table with rows for 3, 5, 8, 10 and 12 reps: the heaviest weight lifted for at least that many reps, from the whole history, with the date. Done working sets only (no warm-ups), weights above 0 and up to 1000 kg. Bodyweight moves show the weight added. Exercises measured in time have no table, and it appears only once there is something in it. It changes no ranks or points.

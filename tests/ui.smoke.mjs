@@ -1967,6 +1967,29 @@ for (const lang of ['he', 'en']) {
     await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => w.id !== 'smoke-goal-1'); });
   });
 
+  await check(`${lang}: records by reps on the exercise page: 3, 5, 8, 10 and 12, from the whole history (Elia 1.1)`, async () => {
+    const T = (he, en) => L(lang, he, en);
+    const BENCH = 'barbell-bench-press-medium-grip';
+    await page.goto(`${base}#/ranks`);
+    await page.waitForSelector('.screen');
+    await page.evaluate(async (id) => {
+      const { store } = await import('/src/ui/store.js');
+      const set = (weight, reps, type = 'normal') => ({ done: true, weight, reps, type, metric: weight, oneRM: weight });
+      const at = (days, ...sets) => ({ id: `smoke-rec-${days}`, startedMs: Date.now() - days * 86400000, endedMs: Date.now() - days * 86400000 + 1000, entries: [{ exerciseId: id, sets }], stats: {} });
+      store.workouts.push(at(40, set(100, 3), set(80, 10)), at(2, set(90, 5), set(130, 12, 'warmup')));
+    }, BENCH);
+    await page.goto(`${base}#/exercise/plank`); // two other screens first, so the page is drawn again
+    await page.waitForSelector('.best-host');
+    assert.equal(await page.locator('.records').count(), 0, 'a timed exercise has no table');
+    await page.goto(`${base}#/exercise/${BENCH}`);
+    await page.waitForSelector('.records');
+    assert.deepEqual(await page.locator('.records-list li').evaluateAll((els) => els.map((el) => el.dataset.reps)), ['3', '5', '8', '10', '12']);
+    assert.deepEqual(await page.locator('.records-kg').allTextContents(), ['100', '90', '80', '80'].map((n) => `${n} ${T('ק״ג', 'kg')}`).concat('–'));
+    await page.locator('.records').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shots}${lang}-records.png` });
+    await page.evaluate(async () => { const { store } = await import('/src/ui/store.js'); store.workouts = store.workouts.filter((w) => !w.id.startsWith('smoke-rec-')); });
+  });
+
   await check(`${lang}: crew (friends): create, join, leaderboard, status + chat, unread dot, errors, leave`, async () => {
     const T = (he, en) => L(lang, he, en);
     // the chat refreshes every few seconds and redraws the strip: a tap that lands mid-redraw is tried again

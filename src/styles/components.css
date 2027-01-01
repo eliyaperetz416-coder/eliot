@@ -1357,6 +1357,14 @@ button.rest-mid { border: 0; background: none; color: inherit; font: inherit; mi
 .bonus-more .bonus-row { padding-block: 4px; }
 .wod-tap { cursor: pointer; }
 
+/* Records by reps (OUR DESIGN, Elia 1.1) */
+.records { display: grid; gap: var(--s-2); margin-block-start: var(--s-3); }
+.records .section-label { margin: 0; padding: 0; }
+.records-list { list-style: none; margin: 0; padding: 0; }
+.records-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(6.5em, auto); gap: var(--s-3); align-items: center; min-height: 40px; border-block-start: 1px solid var(--line); }
+.records-reps { font-weight: 600; }
+.records-when { margin: 0; }
+.records-kg { font-size: 20px; text-align: end; white-space: nowrap; }
 /* Goal for one exercise (OUR DESIGN, 21.12) */
 .goal-row { display: grid; gap: 6px; width: 100%; padding: 10px 0 2px; background: none; border: 0; color: var(--text); text-align: start; font: inherit; cursor: pointer; }
 .goal-text { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }

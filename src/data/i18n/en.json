@@ -1464,5 +1464,9 @@
   "goal.ph": "Target number",
   "goal.save": "Save goal",
   "goal.hint": "The same number as your best above. It never changes your rank.",
+  "records.title": "Records by reps",
+  "records.hint": "The heaviest weight you lifted for at least this many reps.",
+  "records.hint.added": "The heaviest added weight for at least this many reps.",
+  "records.reps": "{n} reps",
   "goal.toast": "Goal reached: {name} {n}"
 }
