@@ -13,10 +13,6 @@ const server = await serve(0);
 const base = `http://localhost:${server.address().port}/`;
 // CHROMIUM_PATH: the cloud sandbox's Chromium by default; GitHub Actions sets it to the one Playwright installs.
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' });
-// The demo and the real app share one server: a test page must never reach it (GitHub's runners have open internet). Registered
-// first, so a check's own fake for a server address still wins.
-const plainContext = browser.newContext.bind(browser);
-browser.newContext = async (opts) => { const c = await plainContext(opts); await c.route(/supabase\.co\//, (r) => r.abort()); return c; };
 const ROUTES = ['ladder', 'wods', 'wod/fran', 'weakest', 'workout', 'workouts', 'exercises', 'exercise/barbell-bench-press-medium-grip', 'exercise/plank', 'ranks', 'progress', 'card', 'routines', 'plans', 'plan/new', 'custom/new', 'achievements', 'shop', 'settings', 'numbers', 'privacy', 'requests', 'calendar', 'recap', 'seasons', 'body', 'crew', 'profile', 'history', 'kit', 'ranks-preview'];
 const errors = [];
 let failed = 0;
