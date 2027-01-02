@@ -21,6 +21,8 @@ import { completeSignIn, getSession, onAuth, startGoogleSignIn } from './ui/auth
 import { startSync, claimPhone, takeOverPhone } from './ui/sync.js';
 import { dbGet } from './ui/db.js';
 import { LOCKED } from './core/maintenance.mjs';
+import { WAR, warSeen, markWarSeen } from './core/war.mjs';
+import { warScreen, warCard } from './ui/war.js';
 import { maintenanceScreen, keepEager } from './ui/maintenance.js';
 import { loadNews } from './ui/whats-new.js';
 import { watchTitle, edgeSwipeBack } from './ui/feel.js';
@@ -138,6 +140,15 @@ function renderNow() {
   const back = !same && trail.length > 1 && trail[trail.length - 2] === hash;
   if (back) trail.pop(); else if (!same) trail.push(hash);
   if (trail.length > 40) trail.splice(0, trail.length - 40);
+  // Wartime (OUR DESIGN, core/war.mjs): every visit opens on the emergency screen; one tap goes on to the app
+  if (WAR && !warSeen(sessionStorage)) {
+    app.replaceChildren(warScreen({
+      onContinue: () => { markWarSeen(sessionStorage); render(); },
+      onSwitch: () => changeLanguage(document.documentElement.lang === 'he' ? 'en' : 'he'),
+    }));
+    nav.replaceChildren();
+    return;
+  }
   // Sign-in is needed once (spec 4.1); the privacy page stays readable from the sign-in screen. After that the app never
   // locks on a lost session: it keeps working on this phone and offers to sign in again (banner below).
   if ((!store.profile || !onboarded) && route().id !== 'privacy') {
@@ -164,6 +175,7 @@ function renderNow() {
   dispose = el._dispose ?? null;
   if (!session && !revived) el.prepend(h('div', { class: 'card card-accent signin-banner', role: 'status' },
     h('p', { text: t('sync.banner') }), button({ label: t('sync.banner.go'), icon: 'refresh', onClick: () => startGoogleSignIn() })));
+  if (WAR && !revived && id === 'workout') el.prepend(warCard({ onOpen: () => { markWarSeen(sessionStorage, false); render(); } }));
   app.replaceChildren(el);
   const tab = { exercises: 'workouts', exercise: 'workouts', custom: 'workouts', requests: 'workouts', routines: 'workouts', routine: 'workouts', plans: 'workouts', plan: 'workouts', schedule: 'workouts', wods: 'workouts', wod: 'workouts', history: 'workouts', achievements: 'profile', settings: 'profile', calendar: 'profile', numbers: 'profile', privacy: 'profile', result: 'workout', progress: 'ranks', ladder: 'ranks', weakest: 'ranks', card: 'ranks', shop: 'profile', }[id] ?? id;
   currentTab = tab;

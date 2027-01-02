@@ -3174,6 +3174,30 @@ await check('maintenance lock: only "Updating." with the return time and a langu
   } finally { lockServer.close(); }
 });
 
+await check('war screen: a visit opens on the emergency screen (official site, numbers), "continue" goes on, Today keeps a card', async () => {
+  const c = await phone();
+  await installFakeSupabase(c);
+  const p = watch(await c.newPage());
+  await onboard(p, 'he');
+  await c.route(/src\/core\/war\.mjs/, async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace('WAR = false', 'WAR = true') }); });
+  await reloadPage(p);
+  await p.waitForSelector('main.war');
+  assert.equal(await p.locator('#nav-root .tabbar').count(), 0, 'no tab bar on the screen');
+  assert.equal(await p.getAttribute('main.war a.btn', 'href'), 'https://www.oref.org.il/');
+  assert.deepEqual(await p.locator('.war-phone').evaluateAll((els) => els.map((e) => e.getAttribute('href'))), ['tel:104', 'tel:101', 'tel:100', 'tel:102']);
+  await p.screenshot({ path: `${shots}war-he.png` });
+  await p.click('.war-continue');
+  await p.waitForSelector('.war-card');
+  assert.equal(await p.locator('.tabbar').count(), 1);
+  await p.screenshot({ path: `${shots}war-today-he.png` });
+  await reloadPage(p);
+  await p.waitForSelector('.war-card');
+  assert.equal(await p.locator('main.war').count(), 0, 'the same visit does not ask again');
+  await p.click('.war-card button');
+  await p.waitForSelector('main.war');
+  await c.close();
+});
+
 await check('installed iPhone app with a short screen (iOS reports it shorter by the status bar): the bar drops to the edge and casts no shadow into the strip', async () => {
   const c = await phone({ viewport: { width: 393, height: 793 }, screen: { width: 393, height: 852 } });
   await installFakeSupabase(c);
