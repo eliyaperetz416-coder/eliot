@@ -22,6 +22,8 @@ import { completeSignIn, getSession, onAuth, startGoogleSignIn } from './ui/auth
 import { startSync, claimPhone, takeOverPhone } from './ui/sync.js';
 import { dbGet } from './ui/db.js';
 import { LOCKED } from './core/maintenance.mjs';
+import { warOn } from './core/war.mjs';
+import { warScreen } from './ui/war.js';
 import { maintenanceScreen, keepEager } from './ui/maintenance.js';
 import { loadNews } from './ui/whats-new.js';
 import { scheduleMonthRecap } from './ui/recap.js';
@@ -280,6 +282,9 @@ async function boot() {
   });
   onCrew(() => { dataGen++; drawNav(); });
   startCrewWatcher();
+  // Wartime, finishing a workout that was open: once it is saved (or dropped), the next screen is the closed one again.
+  // On the change of address only, so saving itself is never cut in the middle.
+  if (warOn()) window.addEventListener('hashchange', () => { if (!store.draft && route().id !== 'result') { finishing(false); location.reload(); } });
   window.addEventListener('hashchange', render);
   onUpdate(() => { dataGen++; if (!store.draft && (location.hash === '' || location.hash.startsWith('#/workout'))) render(); }); // the bell on Today gets its dot (never mid-workout)
   document.documentElement.dataset.ready = '1';
@@ -351,7 +356,7 @@ function savedLanguage() {
   try { const l = JSON.parse(localStorage.getItem('dg.settings'))?.lang; return LANGS.includes(l) ? l : null; } catch { return null; }
 }
 
-async function bootLocked() {
+async function bootClosed(screen) {
   const [he, en] = await Promise.all(LANGS.map((l) => fetch(`src/data/i18n/${l}.json`).then((r) => r.json())));
   setDictionaries({ he, en });
   const draw = (lang) => {
@@ -359,7 +364,7 @@ async function bootLocked() {
     document.documentElement.lang = lang;
     document.documentElement.dir = DIR[lang];
     document.title = t('app.name');
-    app.replaceChildren(maintenanceScreen({ onSwitch: () => draw(lang === 'he' ? 'en' : 'he') }));
+    app.replaceChildren(screen({ onSwitch: () => draw(lang === 'he' ? 'en' : 'he') }));
   };
   draw(savedLanguage() ?? DEFAULT_LANG);
   nav.replaceChildren();
@@ -368,10 +373,21 @@ async function bootLocked() {
   keepEager();
 }
 
+// Wartime (OUR DESIGN, core/war.mjs): the app is closed, but a workout that was already open can be finished and saved.
+const FINISH = 'dg.war.finish';
+function finishing(on) {
+  try { if (on === true) sessionStorage.setItem(FINISH, '1'); else if (on === false) sessionStorage.removeItem(FINISH); return sessionStorage.getItem(FINISH) === '1'; } catch { return false; }
+}
+function openWorkout() {
+  try { return !!localStorage.getItem('dg.draft'); } catch { return false; }
+}
+const bootWar = () => bootClosed((props) => warScreen({ ...props, onFinish: openWorkout() ? () => { finishing(true); location.hash = '#/workout'; location.reload(); } : null }));
+const bootOpen = () => (LOCKED ? bootClosed(maintenanceScreen) : warOn() && !(finishing() && openWorkout()) ? bootWar() : boot());
+
 async function start() {
   if (reloadIfMixed()) return; // half old, half new after an update: load again, once (src/ui/mixcheck.js)
   for (let i = 0; i < 3; i++) { // about 3 s in all, well before boot-guard.js (9 s) would reload the page
-    try { await (LOCKED ? bootLocked() : boot()); return; } catch (err) { console.error(err); await new Promise((r) => setTimeout(r, 500 * (i + 1))); }
+    try { await bootOpen(); return; } catch (err) { console.error(err); await new Promise((r) => setTimeout(r, 500 * (i + 1))); }
   }
   const retry = h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => location.reload(), text: 'נסה שוב / Try again' });
   app.replaceChildren(h('main', { class: 'screen' }, h('h1', { class: 'display', text: 'Demigod' }),
