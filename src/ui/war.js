@@ -12,10 +12,9 @@ export function warScreen({ onSwitch, onFinish }) {
   return h('main', { class: 'maint war', role: 'status' }, mark,
     h('h1', { class: 'display', text: t('war.title') }),
     h('p', { text: t('war.body') }),
-    h('p', { class: 'war-saved', text: t('war.saved') }),
-    h('p', { class: 'war-bye', text: t('war.bye') }),
+    h('p', { class: 'war-safe', text: t('war.safe') }),
+    h('p', { class: 'war-rest', text: t('war.rest') }),
     onFinish ? h('button', { class: 'btn btn-primary war-finish', type: 'button', onclick: onFinish, text: t('war.finish') }) : null,
     h('button', { class: 'btn btn-ghost maint-lang', type: 'button', onclick: onSwitch, text: t('maint.other') }),
-    h('p', { class: 'war-why', text: t('war.why') }),
     h('a', { class: 'war-site', href: WAR_SITE, target: '_blank', rel: 'noopener noreferrer', text: t('war.site') }));
 }

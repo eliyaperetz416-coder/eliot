@@ -86,6 +86,6 @@ test('a quest finished just before the war is still collected after it', () => {
 
 test('every wartime text exists in both languages', () => {
   const keys = Object.keys(dict('he')).filter((k) => k.startsWith('war.'));
-  assert.equal(keys.length, 7);
+  assert.equal(keys.length, 6);
   assert.deepEqual(Object.keys(dict('en')).filter((k) => k.startsWith('war.')), keys);
 });
