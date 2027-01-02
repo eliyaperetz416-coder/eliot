@@ -659,3 +659,8 @@ Plan: `docs/superpowers/plans/2026-11-23-redesign.md`; spec: `docs/superpowers/s
 
 ## A change typed while the sync is working is kept (OUR DESIGN, 2026-12-31)
 The sync prepares a merged copy and then replaces the phone's data with it. It now writes only if nothing was saved in between; otherwise it starts the round again.
+
+## Wartime: the app is closed and nothing runs out (OUR DESIGN, Elia 2027-01-02)
+- While a wartime period is open, the app shows one screen, like "Updating.": no workouts for now, nothing deleted or broken, and a small link to the Home Front Command. It gives no alerts and no safety instructions. A workout that was already open can be finished and saved first.
+- Wartime days do not count for the workout streak, for the days left to buy a broken streak back, for the part of the rank that fades, or for collecting quests finished before. They are not one of your two pauses of the year.
+- A season's medal is not frozen: the days of the war are simply days without a workout.

@@ -994,14 +994,10 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 [data-motion="reduce"] .maint-mark { animation: none; }
 @media (prefers-reduced-motion: reduce) { .maint-mark { animation: none; } }
 .maint .maint-lang { margin-block-start: var(--s-4); }
-/* wartime emergency screen (OUR DESIGN) */
-.war > .btn-block { width: min(100%, 320px); }
-.war a.btn { text-decoration: none; }
-.war-phones { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); width: min(100%, 320px); }
-.war-phone { display: grid; justify-items: center; gap: 2px; text-decoration: none; color: inherit; margin: 0; }
-.war-phone strong { font-size: 26px; color: var(--accent); }
-.war .war-note { font-weight: 700; color: var(--text); }
-.war-card a.btn { text-decoration: none; }
+/* wartime screen (OUR DESIGN): the update lock plus a small official link */
+.war .war-safe { color: var(--accent); font-weight: 700; }
+.war .war-finish { margin-block-start: var(--s-3); }
+.war .war-site { margin-block-start: var(--s-5); color: var(--text-dim); font-size: 14px; }
 /* WOD time cap + progress (v1.51, OUR DESIGN) */
 .wod-cap { display: grid; gap: var(--s-2); }
 .wod-progress { display: grid; gap: var(--s-3); padding-block-start: var(--s-2); }

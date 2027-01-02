@@ -71,7 +71,7 @@ test('the lock release takes over at once, the next one asks as usual (ACTIVATE_
   const m = readFileSync(r('src/core/maintenance.mjs'), 'utf8');
   const locked = /export const LOCKED = true/.test(m);
   // the release that switches the emergency screen on (core/war.mjs) may also take over at once
-  const war = /export const WAR = true/.test(readFileSync(r('src/core/war.mjs'), 'utf8'));
+  const war = /^export const WAR_PERIODS = .*to: null/m.test(readFileSync(r('src/core/war.mjs'), 'utf8'));
   assert.match(sw, new RegExp(`const ACTIVATE_NOW = ${!locked && war ? '(true|false)' : locked};`));
 });
 

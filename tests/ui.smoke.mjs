@@ -3174,27 +3174,38 @@ await check('maintenance lock: only "Updating." with the return time and a langu
   } finally { lockServer.close(); }
 });
 
-await check('war screen: a visit opens on the emergency screen (official site, numbers), "continue" goes on, Today keeps a card', async () => {
+await check('war screen: the app is closed on one screen (no tabs, one small official link); an open workout can be finished first, then it closes again', async () => {
   const c = await phone();
   await installFakeSupabase(c);
   const p = watch(await c.newPage());
   await onboard(p, 'he');
-  await c.route(/src\/core\/war\.mjs/, async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace('WAR = false', 'WAR = true') }); });
+  const war = (route) => route.fetch().then(async (r) => route.fulfill({ response: r, body: (await r.text()).replace(/export const WAR_PERIODS = Object\.freeze\(.*\);/, "export const WAR_PERIODS = Object.freeze([{ from: '2026-01-01', to: null }]);") }));
+  await p.goto(`${base}#/workout`);
+  await startEmpty(p);
+  await addExercise(p, 'barbell bench press');
+  await logSet(p, 0, 60, 5);
+  await p.waitForTimeout(600);
+  await c.route(/src\/core\/war\.mjs/, war);
   await reloadPage(p);
   await p.waitForSelector('main.war');
-  assert.equal(await p.locator('#nav-root .tabbar').count(), 0, 'no tab bar on the screen');
-  assert.equal(await p.getAttribute('main.war a.btn', 'href'), 'https://www.oref.org.il/');
-  assert.deepEqual(await p.locator('.war-phone').evaluateAll((els) => els.map((e) => e.getAttribute('href'))), ['tel:104', 'tel:101', 'tel:100', 'tel:102']);
+  assert.equal(await p.locator('.tabbar').count(), 0, 'no tab bar');
+  assert.equal(await p.locator('#app a').count(), 1);
+  assert.equal(await p.getAttribute('main.war a', 'href'), 'https://www.oref.org.il/');
+  assert.equal(await p.locator('#app button').count(), 2, 'finish the open workout, and the language');
+  await p.screenshot({ path: `${shots}war-open-workout-he.png` });
+  await p.click('.war-finish');
+  await p.waitForSelector('.live-head .btn');
+  await p.click('.live-head .btn');
+  await p.waitForSelector('.sheet .btn-primary');
+  await p.click('.sheet .btn-primary');
+  await p.waitForSelector('main .stats-grid');
+  await p.waitForTimeout(800);
+  if (await p.locator('.rankup').count()) await p.click('.rankup button');
+  await p.evaluate(() => { location.hash = '#/profile'; });
+  await p.waitForSelector('main.war');
+  assert.equal(await p.locator('#app button').count(), 1, 'nothing open any more: only the language');
   await p.screenshot({ path: `${shots}war-he.png` });
-  await p.click('.war-continue');
-  await p.waitForSelector('.war-card');
-  assert.equal(await p.locator('.tabbar').count(), 1);
-  await p.screenshot({ path: `${shots}war-today-he.png` });
-  await reloadPage(p);
-  await p.waitForSelector('.war-card');
-  assert.equal(await p.locator('main.war').count(), 0, 'the same visit does not ask again');
-  await p.click('.war-card button');
-  await p.waitForSelector('main.war');
+  assert.equal(await p.evaluate(() => new Promise((res) => { const r = indexedDB.open('demigod'); r.onsuccess = () => { const q = r.result.transaction('workouts').objectStore('workouts').count(); q.onsuccess = () => res(q.result); }; })), 1, 'the finished workout is saved');
   await c.close();
 });
 

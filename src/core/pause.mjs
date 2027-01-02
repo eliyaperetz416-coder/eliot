@@ -60,6 +60,16 @@ export function endPause(pauses, todayKey) {
 /** Pauses as [startMs, endMs) in this phone's local time. */
 export const intervals = (pauses) => cleanPauses(pauses).map((p) => [localMs(p.from), localMs(p.to, 1)]);
 
+/** Overlapping intervals become one, so no day is cut twice. */
+function merge(ivs) {
+  const out = [];
+  for (const [a, b] of [...ivs].sort((x, y) => x[0] - y[0])) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b); else out.push([a, b]);
+  }
+  return out;
+}
+
 /** A time moved back by the length of the pauses before it. A time inside a pause lands on the start of that pause. */
 export function shiftTime(ms, ivs) {
   let cut = 0;
@@ -68,8 +78,8 @@ export function shiftTime(ms, ivs) {
 }
 
 /** The inputs of the rank bonus on the shifted timeline. With no pauses the same objects come back untouched. */
-export function shiftInputs({ workouts, claims, now }, pauses) {
-  const ivs = intervals(pauses);
+export function shiftInputs({ workouts, claims, now }, pauses, extra = []) {
+  const ivs = merge([...intervals(pauses), ...extra]); // `extra`: wartime (war.mjs), not counted against the yearly pauses
   if (!ivs.length) return { workouts, claims, now };
   const sh = (ms) => (Number.isFinite(ms) ? shiftTime(ms, ivs) : ms);
   return {

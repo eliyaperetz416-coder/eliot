@@ -5,6 +5,7 @@ import { dateKey } from './workout.mjs';
 import { isValid, workingSetsOf, prSetsOf } from './game.mjs';
 import { RANK_GROUPS } from './ranks.mjs';
 import { addDays } from './streak.mjs';
+import { frozenBetween } from './war.mjs';
 
 export const DAILY_COUNT = 3;
 
@@ -86,8 +87,10 @@ export function autoClaimPast(game, pool, todayKey, nowMs, workouts, byId) {
   if (!pool?.daily?.length || !pool?.weekly?.length || !game?.quests?.claimed) return null;
   const mine = [];
   const seen = new Set();
-  for (let i = 1; i <= AUTO_CLAIM_DAYS; i++) {
+  // wartime days do not count towards the look-back: the app was closed, nobody could tap "collect"
+  for (let i = 1, counted = 0; counted < AUTO_CLAIM_DAYS && i <= 400; i++) {
     const day = addDays(todayKey, -i);
+    counted += 1 - frozenBetween(addDays(day, -1), day);
     mine.push(...dailyQuests(pool, day).map((q) => ({ q, endMs: localMs(q.key, 1) - 1 })));
     const wq = weeklyQuest(pool, day, nowMs);
     if (!seen.has(wq.claimKey)) { seen.add(wq.claimKey); mine.push({ q: wq, endMs: localMs(wq.key, 7) - 1 }); }

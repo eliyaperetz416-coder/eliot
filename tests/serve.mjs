@@ -26,7 +26,7 @@ export function serve(port = 0, { locked = false, war = false } = {}) {
     try {
       let body = await readFile(file);
       if (locked !== null && p === '/src/core/maintenance.mjs') body = Buffer.from(body.toString().replace(/export const LOCKED = (true|false)/, `export const LOCKED = ${locked}`));
-      if (war !== null && p === '/src/core/war.mjs') body = Buffer.from(body.toString().replace(/export const WAR = (true|false)/, `export const WAR = ${war}`));
+      if (war !== null && p === '/src/core/war.mjs') body = Buffer.from(body.toString().replace(/export const WAR_PERIODS = Object\.freeze\(.*\);/, `export const WAR_PERIODS = Object.freeze(${JSON.stringify(war ? [{ from: '2026-01-01', to: null }] : [])});`));
       res.writeHead(200, { ...Object.fromEntries(SECURITY), 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(body);
     } catch { res.writeHead(404).end('not found'); }
   });
