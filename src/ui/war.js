@@ -13,6 +13,7 @@ export function warScreen({ onSwitch, onFinish }) {
     h('h1', { class: 'display', text: t('war.title') }),
     h('p', { text: t('war.body') }),
     h('p', { class: 'war-safe', text: t('war.safe') }),
+    h('p', { class: 'war-rest', text: t('war.rest') }),
     onFinish ? h('button', { class: 'btn btn-primary war-finish', type: 'button', onclick: onFinish, text: t('war.finish') }) : null,
     h('button', { class: 'btn btn-ghost maint-lang', type: 'button', onclick: onSwitch, text: t('maint.other') }),
     h('a', { class: 'war-site', href: WAR_SITE, target: '_blank', rel: 'noopener noreferrer', text: t('war.site') }));
