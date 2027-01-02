@@ -995,9 +995,11 @@ button.chip:active, .seg button:active, .tab:active { opacity: .65; }
 @media (prefers-reduced-motion: reduce) { .maint-mark { animation: none; } }
 .maint .maint-lang { margin-block-start: var(--s-4); }
 /* wartime screen (OUR DESIGN): the update lock plus a small official link */
-.war .war-safe { color: var(--accent); font-weight: 700; }
+.war .war-saved { color: var(--text); }
+.war .war-bye { color: var(--accent); font-weight: 700; }
+.war .war-why { margin-block-start: var(--s-5); font-size: 14px; }
 .war .war-finish { margin-block-start: var(--s-3); }
-.war .war-site { margin-block-start: var(--s-5); color: var(--text-dim); font-size: 14px; }
+.war .war-site { color: var(--text-dim); font-size: 14px; }
 /* WOD time cap + progress (v1.51, OUR DESIGN) */
 .wod-cap { display: grid; gap: var(--s-2); }
 .wod-progress { display: grid; gap: var(--s-3); padding-block-start: var(--s-2); }
