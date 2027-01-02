@@ -1,4 +1,4 @@
-:root { --dg-build: "071f775f94"; } /* written by npm run stamp (src/ui/mixcheck.js) */
+:root { --dg-build: "c5a914ef41"; } /* written by npm run stamp (src/ui/mixcheck.js) */
 /* ---------- button ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
