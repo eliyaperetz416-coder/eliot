@@ -689,3 +689,8 @@ OUR DESIGN.
 
 ## One version on the phone (1.1.2027)
 - **OUR DESIGN.** When the app opens, before anything is read or drawn, the code compares the build it came from with the build of the style file. If they differ, the app loads itself again, once per app session. Seen once on an iPhone after an update; the cause is not proven.
+
+## Wartime: the app is closed and nothing runs out (OUR DESIGN, Elia 2027-01-02)
+- While a wartime period is open, the app shows one screen, like "Updating.": no workouts for now, nothing deleted or broken, and a small link to the Home Front Command. It gives no alerts and no safety instructions. A workout that was already open can be finished and saved first.
+- Wartime days do not count for the workout streak, for the days left to buy a broken streak back, for the part of the rank that fades, or for collecting quests finished before. They are not one of your two pauses of the year.
+- A season's medal is not frozen: the days of the war are simply days without a workout.

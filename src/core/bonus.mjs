@@ -6,6 +6,7 @@ import { muscleRatings } from './ranks.mjs';
 import { isValidWorkout } from './game.mjs';
 import { dateKey } from './workout.mjs';
 import { shiftInputs } from './pause.mjs';
+import { warIntervals } from './war.mjs';
 
 export const PARTS = Object.freeze({
   // v1.54 (Elia 01.12: "a mix of everything"): strength stays the base, permanent activity points (up to 100) replace the
@@ -134,7 +135,7 @@ export function goalBonus(workouts, now, goal = defaultGoal) {
 export function rankBonus(args = {}) {
   const { byId, ratings, weeklyGoal } = args;
   // Paused days are cut out of the timeline (pause.mjs): with no pause the very same objects come back.
-  const { workouts, now, claims } = shiftInputs({ workouts: args.workouts, claims: args.claims ?? questClaims, now: args.now ?? Date.now() }, pauseList);
+  const { workouts, now, claims } = shiftInputs({ workouts: args.workouts, claims: args.claims ?? questClaims, now: args.now ?? Date.now() }, pauseList, warIntervals());
   const consistency = consistencyBonus(workouts, now);
   const volume = volumeBonus(workouts, now);
   const balance = balanceBonus(workouts, byId, ratings, now);

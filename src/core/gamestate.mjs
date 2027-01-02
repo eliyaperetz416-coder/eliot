@@ -1,5 +1,5 @@
 // The player's game state and the orchestration of what happens when a workout is posted. Pure (explicit `now`).
-import { newStreak, recordWorkout, view, settle, diffDays, addDays, STREAK_MAX_GAP_DAYS } from './streak.mjs';
+import { newStreak, recordWorkout, view, settle, addDays, countedDays, STREAK_MAX_GAP_DAYS } from './streak.mjs';
 import { dateKey as keyOf } from './workout.mjs';
 import { newInventory } from './shop.mjs';
 import { isValidWorkout, workoutRewards, levelFromXp, MAX_REWARDED_PER_DAY, XP_SHAKE_MULTIPLIER, XP_MAX } from './game.mjs';
@@ -61,7 +61,7 @@ export function historyStreak(workouts, todayKey) {
   const days = [...new Set(workouts.filter((w) => isValidWorkout(w)).map(keyOfW).filter((k) => k && k <= todayKey))].sort();
   if (!days.length) return { current: 0, lastWorkoutDate: null, firstDate: null, days: [] };
   let i = days.length - 1;
-  while (i > 0 && diffDays(days[i - 1], days[i]) <= STREAK_MAX_GAP_DAYS) i--;
+  while (i > 0 && countedDays(days[i - 1], days[i]) <= STREAK_MAX_GAP_DAYS) i--;
   const run = days.slice(i);
   return { current: run.length, lastWorkoutDate: run[run.length - 1], firstDate: run[0], days: run };
 }

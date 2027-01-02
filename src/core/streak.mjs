@@ -1,5 +1,7 @@
 // Streak with restores. OUR interpretation of Liftoff's wording. Dates are local calendar keys (YYYY-MM-DD); all day maths is UTC based,
 // so time zones and daylight-saving changes cannot shift a day. Pure; every function takes the date it should act on.
+import { frozenBetween } from './war.mjs';
+
 export const STREAK_MAX_GAP_DAYS = 3;        // distance between consecutive workout days <= 3 keeps the streak alive
 export const RESTORE_WINDOW_DAYS = 7;
 export const MILESTONES = Object.freeze({ 7: 50, 30: 200, 100: 500 }); // drachmas, paid once per streak
@@ -13,24 +15,31 @@ export function addDays(key, n) {
 }
 export const diffDays = (a, b) => dayNumber(b) - dayNumber(a);
 
+/** Days from a to b that count: wartime days do not (war.mjs). */
+export const countedDays = (a, b) => diffDays(a, b) - (b > a ? frozenBetween(a, b) : 0);
+
 export const newStreak = () => ({ current: 0, best: 0, lastWorkoutDate: null, milestonesPaid: [], broken: null });
+
+/** Days left to buy a broken streak back, today included. The window is as long as it was written, counted without wartime days. */
+const restoreDaysLeft = (b, todayKey) => diffDays(b.brokenOn, b.expiresOn) - countedDays(b.brokenOn, todayKey) + 1;
 
 /** Applies passive changes for `todayKey`: a streak dies when more than 3 days passed, a missed restore window expires. Returns a new object. */
 export function settle(streak, todayKey) {
   const s = { ...streak, milestonesPaid: [...streak.milestonesPaid], broken: streak.broken ? { ...streak.broken } : null };
-  if (s.lastWorkoutDate && s.current > 0 && diffDays(s.lastWorkoutDate, todayKey) > STREAK_MAX_GAP_DAYS) {
-    const brokenOn = addDays(s.lastWorkoutDate, STREAK_MAX_GAP_DAYS + 1);
+  if (s.lastWorkoutDate && s.current > 0 && countedDays(s.lastWorkoutDate, todayKey) > STREAK_MAX_GAP_DAYS) {
+    let brokenOn = addDays(s.lastWorkoutDate, STREAK_MAX_GAP_DAYS + 1);
+    while (countedDays(s.lastWorkoutDate, brokenOn) <= STREAK_MAX_GAP_DAYS) brokenOn = addDays(brokenOn, 1);
     s.broken = { lostLength: s.current, brokenOn, expiresOn: addDays(brokenOn, RESTORE_WINDOW_DAYS - 1), milestonesPaid: s.milestonesPaid };
     s.current = 0; s.milestonesPaid = [];
   }
-  if (s.broken && diffDays(s.broken.expiresOn, todayKey) > 0) s.broken = null;
+  if (s.broken && restoreDaysLeft(s.broken, todayKey) <= 0) s.broken = null;
   return s;
 }
 
 /** What to show today: { current, best, broken: {lostLength, daysLeft} | null } */
 export function view(streak, todayKey) {
   const s = settle(streak, todayKey);
-  return { current: s.current, best: s.best, lastWorkoutDate: s.lastWorkoutDate, broken: s.broken ? { lostLength: s.broken.lostLength, daysLeft: diffDays(todayKey, s.broken.expiresOn) + 1, expiresOn: s.broken.expiresOn } : null };
+  return { current: s.current, best: s.best, lastWorkoutDate: s.lastWorkoutDate, broken: s.broken ? { lostLength: s.broken.lostLength, daysLeft: restoreDaysLeft(s.broken, todayKey), expiresOn: s.broken.expiresOn } : null };
 }
 
 /** A valid workout was done on dateKey. Returns { streak, milestones: [{days, drachmas}], extended }. */
@@ -50,7 +59,7 @@ export function recordWorkout(streak, dateKey) {
 export function canRestore(streak, kind, todayKey) {
   const s = settle(streak, todayKey);
   const r = RESTORES[kind];
-  return !!(r && s.broken && diffDays(todayKey, s.broken.expiresOn) >= 0 && s.broken.lostLength <= r.maxLength);
+  return !!(r && s.broken && s.broken.lostLength <= r.maxLength); // settle() dropped an expired one
 }
 
 /** Reinstates the lost streak as if there had been no gap: the days worked since the break are added on top. One restore per break. */
