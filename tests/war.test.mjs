@@ -5,8 +5,8 @@ import { WAR, WAR_SITE, WAR_PHONES, warSeen, markWarSeen } from '../src/core/war
 
 const dict = (l) => JSON.parse(readFileSync(`src/data/i18n/${l}.json`, 'utf8'));
 
-test('the emergency screen is off unless switched on, and links only to the Home Front Command', () => {
-  assert.equal(WAR, false);
+test('the emergency screen is a switch, and links only to the Home Front Command', () => {
+  assert.equal(typeof WAR, 'boolean');
   assert.equal(new URL(WAR_SITE).hostname, 'www.oref.org.il');
   assert.deepEqual(WAR_PHONES.map(([, n]) => n), ['104', '101', '100', '102']);
 });

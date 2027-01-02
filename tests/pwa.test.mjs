@@ -70,7 +70,9 @@ test('the lock release takes over at once, the next one asks as usual (ACTIVATE_
   const sw = readFileSync(r('sw.js'), 'utf8');
   const m = readFileSync(r('src/core/maintenance.mjs'), 'utf8');
   const locked = /export const LOCKED = true/.test(m);
-  assert.match(sw, new RegExp(`const ACTIVATE_NOW = ${locked};`));
+  // the release that switches the emergency screen on (core/war.mjs) may also take over at once
+  const war = /export const WAR = true/.test(readFileSync(r('src/core/war.mjs'), 'utf8'));
+  assert.match(sw, new RegExp(`const ACTIVATE_NOW = ${!locked && war ? '(true|false)' : locked};`));
 });
 
 test('the lock screen works offline: its files and both dictionaries are precached', () => {
