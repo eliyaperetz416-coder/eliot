@@ -4,7 +4,7 @@
 //
 // SWITCH ON:  add { from: 'YYYY-MM-DD', to: null }.
 // SWITCH OFF: write the last day in `to`. NEVER delete a period that went live: its days would start counting again.
-export const WAR_PERIODS = Object.freeze([]);
+export const WAR_PERIODS = Object.freeze([{ from: '2027-01-02', to: null }]);
 
 /** The national emergency portal of the Home Front Command. */
 export const WAR_SITE = 'https://www.oref.org.il/';
